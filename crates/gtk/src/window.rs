@@ -1,0 +1,1713 @@
+//! The main window: project list, the open project, and the pages for
+//! editing, confirming, backups and settings. All data goes through the
+//! shared `Store`; this module builds widgets and maps keys and clicks.
+
+use crate::pages::{self, BACKUPS, CONFIRM, ConfirmPage, EDIT, EditPage, ListPage, MAIN, SETTINGS};
+use crate::widgets::{self, MenuItem};
+use argvus_theme_selector::picker;
+use argvus_todo_core::backup::{self, BackupEntry, BackupKind};
+use argvus_todo_core::board::{self, BoardRow};
+use argvus_todo_core::config::{Config, Interface};
+use argvus_todo_core::paths::Paths;
+use argvus_todo_core::prompts::{self, Prompt};
+use argvus_todo_core::texts::Texts;
+use argvus_todo_core::{
+  Direction, Error, ProjectId, ProjectSummary, ProjectView, SectionId, Store, TaskId, export,
+};
+use gtk::prelude::*;
+use gtk::{gdk, gio, glib};
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::time::Duration;
+
+const WINDOW_TITLE: &str = "ARGVUS TODO";
+/// How often the window looks for changes made by the TUI or the CLI.
+const POLL: Duration = Duration::from_secs(1);
+/// Indent of the rows inside a section, so their checkbox lines up with the
+/// section name after its icon.
+const TASK_INDENT: i32 = 28;
+
+/// Indents the content of a row that belongs to a section.
+fn indent(row: &gtk::ListBoxRow) {
+  if let Some(content) = row.child() {
+    content.set_margin_start(TASK_INDENT);
+  }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SidebarRow {
+  Project(ProjectId),
+  NewProject,
+  Backups,
+  Settings,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum EditTarget {
+  NewProject,
+  RenameProject(ProjectId),
+  NewSection(ProjectId),
+  RenameSection(SectionId),
+  NewTask(SectionId),
+  EditTask(TaskId),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Pending {
+  DeleteProject(ProjectId),
+  DeleteSection(SectionId),
+  DeleteTask(TaskId),
+  Restore(PathBuf),
+  Import(PathBuf),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BackupAction {
+  Create,
+  ExportJson,
+  ExportJsonTo,
+  ImportJson,
+  RestoreFile,
+  Restore(usize),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SettingsAction {
+  Interface,
+  ShowCompleted,
+  OpenFolder,
+}
+
+/// Which list should get the keyboard after the next render.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Focus {
+  Keep,
+  Sidebar,
+  Board,
+}
+
+#[derive(Default)]
+struct State {
+  projects: Vec<ProjectSummary>,
+  sidebar_rows: Vec<SidebarRow>,
+  project: Option<ProjectId>,
+  view: Option<ProjectView>,
+  board_rows: Vec<BoardRow>,
+  /// The row to select in the board after the next render.
+  board_cursor: Option<BoardRow>,
+  board_index: usize,
+  completed_shown: HashMap<SectionId, bool>,
+  editing: Option<EditTarget>,
+  pending: Option<Pending>,
+  backups: Vec<BackupEntry>,
+  backup_actions: Vec<BackupAction>,
+}
+
+pub struct Ui {
+  window: gtk::ApplicationWindow,
+  texts: Texts,
+  paths: Paths,
+  store: RefCell<Store>,
+  config: RefCell<Config>,
+  pages: gtk::Stack,
+  sidebar: gtk::ListBox,
+  board: gtk::ListBox,
+  board_title: gtk::Label,
+  board_counts: gtk::Label,
+  notice: gtk::Label,
+  footer: gtk::Box,
+  edit: EditPage,
+  confirm: ConfirmPage,
+  backups: ListPage,
+  settings: ListPage,
+  state: RefCell<State>,
+  /// Set while lists are rebuilt, so selection signals are ignored.
+  rendering: Cell<bool>,
+  /// The page a confirmation or the editor returns to.
+  return_page: Cell<&'static str>,
+}
+
+impl Ui {
+  pub fn build(
+    application: &gtk::Application,
+    texts: Texts,
+    paths: Paths,
+  ) -> Result<Rc<Self>, Error> {
+    let store = Store::open(&paths.database())?;
+    let config = Config::load_with_desktop(&paths.config_file());
+    let window = gtk::ApplicationWindow::builder()
+      .application(application)
+      .title(WINDOW_TITLE)
+      .decorated(false)
+      .build();
+    let toplevel: &gtk::Window = window.upcast_ref();
+    picker::style_toplevel(toplevel, &texts.locale());
+    widgets::install_css(toplevel);
+    let panel = picker::panel(toplevel, &texts.tr("app.title"));
+
+    let sidebar = gtk::ListBox::builder()
+      .selection_mode(gtk::SelectionMode::Single)
+      .build();
+    sidebar.update_property(&[gtk::accessible::Property::Label(&texts.tr("project.list"))]);
+    let sidebar_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    sidebar_box.add_css_class("todo-sidebar");
+    sidebar_box.append(&widgets::label(&texts.tr("project.list"), "todo-caption"));
+    sidebar_box.append(&picker::scroll(&sidebar));
+
+    let board = gtk::ListBox::builder()
+      .selection_mode(gtk::SelectionMode::Single)
+      .build();
+    let board_title = widgets::label("", "heading");
+    let board_counts = widgets::label("", "todo-counts");
+    let project_icon = gtk::Image::from_icon_name("folder-symbolic");
+    project_icon.add_css_class("row-icon");
+    project_icon.set_valign(gtk::Align::Center);
+    let titles = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    titles.append(&board_title);
+    titles.append(&board_counts);
+    let project_header = gtk::Box::new(gtk::Orientation::Horizontal, 14);
+    project_header.add_css_class("todo-project-header");
+    project_header.append(&project_icon);
+    project_header.append(&titles);
+    let board_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    board_box.add_css_class("todo-board");
+    board_box.append(&project_header);
+    board_box.append(&picker::scroll(&board));
+
+    let paned = gtk::Paned::builder()
+      .orientation(gtk::Orientation::Horizontal)
+      .start_child(&sidebar_box)
+      .end_child(&board_box)
+      .resize_start_child(false)
+      .shrink_start_child(false)
+      .position(300)
+      .vexpand(true)
+      .css_classes(["todo-main"])
+      .build();
+
+    let stack = gtk::Stack::builder()
+      .vexpand(true)
+      .transition_type(gtk::StackTransitionType::None)
+      .build();
+    let edit = pages::edit_page(&texts);
+    let confirm = pages::confirm_page(&texts);
+    let backups = pages::list_page(&texts.tr("backup.title"));
+    let settings = pages::list_page(&texts.tr("settings.title"));
+    stack.add_named(&paned, Some(MAIN));
+    stack.add_named(&edit.root, Some(EDIT));
+    stack.add_named(&confirm.root, Some(CONFIRM));
+    stack.add_named(&backups.root, Some(BACKUPS));
+    stack.add_named(&settings.root, Some(SETTINGS));
+    stack.set_visible_child_name(MAIN);
+    panel.append(&stack);
+
+    let notice = widgets::notice();
+    panel.append(&notice);
+    let footer = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    panel.append(&footer);
+
+    let ui = Rc::new(Self {
+      window,
+      texts,
+      paths,
+      store: RefCell::new(store),
+      config: RefCell::new(config),
+      pages: stack,
+      sidebar,
+      board,
+      board_title,
+      board_counts,
+      notice,
+      footer,
+      edit,
+      confirm,
+      backups,
+      settings,
+      state: RefCell::new(State::default()),
+      rendering: Cell::new(false),
+      return_page: Cell::new(MAIN),
+    });
+    ui.connect_signals();
+    ui.reload(Focus::Sidebar);
+    ui.update_footer();
+    ui.start_polling();
+    Ok(ui)
+  }
+
+  pub fn present(&self) {
+    self.window.present();
+    self.focus_list(&self.sidebar);
+  }
+
+  // Signals -------------------------------------------------------------------
+
+  fn connect_signals(self: &Rc<Self>) {
+    let ui = Rc::downgrade(self);
+    self.sidebar.connect_row_selected(move |_, row| {
+      let Some(ui) = ui.upgrade() else { return };
+      if ui.rendering.get() {
+        return;
+      }
+      let selected = row
+        .and_then(|row| usize::try_from(row.index()).ok())
+        .and_then(|index| ui.state.borrow().sidebar_rows.get(index).copied());
+      if let Some(SidebarRow::Project(id)) = selected
+        && ui.state.borrow().project != Some(id)
+      {
+        {
+          let mut state = ui.state.borrow_mut();
+          state.project = Some(id);
+          state.board_cursor = None;
+          state.board_index = 0;
+        }
+        ui.reload(Focus::Keep);
+      }
+    });
+
+    let ui = Rc::downgrade(self);
+    self.sidebar.connect_row_activated(move |_, row| {
+      let Some(ui) = ui.upgrade() else { return };
+      let selected = usize::try_from(row.index())
+        .ok()
+        .and_then(|index| ui.state.borrow().sidebar_rows.get(index).copied());
+      match selected {
+        Some(SidebarRow::Project(_)) => ui.focus_list(&ui.board),
+        Some(SidebarRow::NewProject) => ui.open_editor(EditTarget::NewProject),
+        Some(SidebarRow::Backups) => ui.show_backups(),
+        Some(SidebarRow::Settings) => ui.show_settings(),
+        None => {}
+      }
+    });
+
+    let ui = Rc::downgrade(self);
+    self.board.connect_row_activated(move |_, row| {
+      let Some(ui) = ui.upgrade() else { return };
+      let selected = usize::try_from(row.index())
+        .ok()
+        .and_then(|index| ui.state.borrow().board_rows.get(index).copied());
+      match selected {
+        Some(BoardRow::AddTask(section)) => ui.open_editor(EditTarget::NewTask(section)),
+        Some(BoardRow::AddSection) => ui.new_section(),
+        Some(BoardRow::Completed(section)) => ui.toggle_completed_area(section),
+        Some(row @ (BoardRow::Section(_) | BoardRow::Task(_) | BoardRow::CompletedTask(_))) => {
+          ui.edit_board_row(row);
+        }
+        Some(BoardRow::NoPending(_)) | None => {}
+      }
+    });
+
+    let entry_ui = Rc::downgrade(self);
+    self.edit.entry.connect_activate(move |_| {
+      if let Some(ui) = entry_ui.upgrade() {
+        ui.save_edit();
+      }
+    });
+    let ui = Rc::downgrade(self);
+    self.edit.choices.connect_row_activated(move |_, row| {
+      let Some(ui) = ui.upgrade() else { return };
+      if row == &ui.edit.save {
+        ui.save_edit();
+      } else {
+        ui.close_editor();
+      }
+    });
+
+    let ui = Rc::downgrade(self);
+    self.confirm.choices.connect_row_activated(move |_, row| {
+      let Some(ui) = ui.upgrade() else { return };
+      let pending = ui.state.borrow_mut().pending.take();
+      ui.show_page(ui.return_page.get());
+      if row.index() > 0
+        && let Some(pending) = pending
+      {
+        ui.run_confirmed(pending);
+      }
+    });
+
+    let ui = Rc::downgrade(self);
+    self.backups.list.connect_row_activated(move |_, row| {
+      let Some(ui) = ui.upgrade() else { return };
+      let action = usize::try_from(row.index())
+        .ok()
+        .and_then(|index| ui.state.borrow().backup_actions.get(index).copied());
+      if let Some(action) = action {
+        ui.backup_action(action);
+      }
+    });
+
+    let ui = Rc::downgrade(self);
+    self.settings.list.connect_row_activated(move |_, row| {
+      let Some(ui) = ui.upgrade() else { return };
+      let action = match row.index() {
+        0 => SettingsAction::Interface,
+        1 => SettingsAction::ShowCompleted,
+        _ => SettingsAction::OpenFolder,
+      };
+      ui.settings_action(action);
+    });
+
+    let keys = gtk::EventControllerKey::new();
+    keys.set_propagation_phase(gtk::PropagationPhase::Capture);
+    let ui = Rc::downgrade(self);
+    keys.connect_key_pressed(move |_, key, _, modifiers| {
+      let Some(ui) = ui.upgrade() else {
+        return glib::Propagation::Proceed;
+      };
+      ui.key_pressed(key, modifiers)
+    });
+    self.window.add_controller(keys);
+  }
+
+  fn start_polling(self: &Rc<Self>) {
+    let ui = Rc::downgrade(self);
+    glib::timeout_add_local(POLL, move || {
+      let Some(ui) = ui.upgrade() else {
+        return glib::ControlFlow::Break;
+      };
+      let changed = ui.store.borrow().has_changed();
+      match changed {
+        Ok(true) => {
+          ui.reload(Focus::Keep);
+          if ui.current_page() == BACKUPS {
+            ui.render_backups();
+          }
+        }
+        Ok(false) => {}
+        Err(error) => ui.fail(&error),
+      }
+      glib::ControlFlow::Continue
+    });
+  }
+
+  // Keyboard ------------------------------------------------------------------
+
+  fn key_pressed(
+    self: &Rc<Self>,
+    key: gdk::Key,
+    modifiers: gdk::ModifierType,
+  ) -> glib::Propagation {
+    let page = self.current_page();
+    let control = modifiers.contains(gdk::ModifierType::CONTROL_MASK);
+    let alt = modifiers.contains(gdk::ModifierType::ALT_MASK);
+    let typing = GtkWindowExt::focus(&self.window)
+      .is_some_and(|widget| widget.is::<gtk::Text>() || widget.is::<gtk::TextView>());
+    let handled = match page {
+      EDIT => match key {
+        gdk::Key::Escape => {
+          self.close_editor();
+          true
+        }
+        gdk::Key::s | gdk::Key::Return | gdk::Key::KP_Enter if control => {
+          self.save_edit();
+          true
+        }
+        _ => false,
+      },
+      CONFIRM if key == gdk::Key::Escape => {
+        self.state.borrow_mut().pending = None;
+        self.show_page(self.return_page.get());
+        true
+      }
+      BACKUPS | SETTINGS => match key {
+        gdk::Key::Escape | gdk::Key::BackSpace => {
+          self.show_main(Focus::Sidebar);
+          true
+        }
+        gdk::Key::c if page == BACKUPS => {
+          self.backup_action(BackupAction::Create);
+          true
+        }
+        gdk::Key::x if page == BACKUPS => {
+          self.backup_action(BackupAction::ExportJson);
+          true
+        }
+        _ => false,
+      },
+      MAIN if !typing => self.main_key(key, alt),
+      _ => false,
+    };
+    if handled {
+      glib::Propagation::Stop
+    } else {
+      glib::Propagation::Proceed
+    }
+  }
+
+  fn main_key(self: &Rc<Self>, key: gdk::Key, alt: bool) -> bool {
+    let in_board = self.board.focus_child().is_some();
+    match key {
+      gdk::Key::Escape if in_board => self.focus_list(&self.sidebar),
+      gdk::Key::Escape => self.window.close(),
+      gdk::Key::Left if in_board => self.focus_list(&self.sidebar),
+      gdk::Key::Right if !in_board && self.state.borrow().view.is_some() => {
+        self.focus_list(&self.board)
+      }
+      gdk::Key::Up if alt => self.move_current(Direction::Up),
+      gdk::Key::Down if alt => self.move_current(Direction::Down),
+      gdk::Key::p => self.open_editor(EditTarget::NewProject),
+      gdk::Key::n if !in_board => self.open_editor(EditTarget::NewProject),
+      gdk::Key::n => self.new_task(),
+      gdk::Key::s => self.new_section(),
+      gdk::Key::e | gdk::Key::E | gdk::Key::F2 => self.edit_current(),
+      gdk::Key::d | gdk::Key::Delete => self.delete_current(),
+      gdk::Key::space if in_board => self.toggle_current(),
+      gdk::Key::b => self.show_backups(),
+      gdk::Key::comma => self.show_settings(),
+      _ => return false,
+    }
+    true
+  }
+
+  // Data ----------------------------------------------------------------------
+
+  /// Reads the data again and redraws the lists, keeping the selection on the
+  /// same items.
+  fn reload(self: &Rc<Self>, focus: Focus) {
+    let loaded = self.store.borrow().projects();
+    let projects = match loaded {
+      Ok(projects) => projects,
+      Err(error) => return self.fail(&error),
+    };
+    let project = {
+      let mut state = self.state.borrow_mut();
+      let exists = state
+        .project
+        .is_some_and(|id| projects.iter().any(|summary| summary.project.id == id));
+      if !exists {
+        state.project = projects.first().map(|summary| summary.project.id);
+      }
+      state.projects = projects;
+      state.project
+    };
+    let view = match project.map(|id| self.store.borrow().project_view(id)) {
+      Some(Ok(view)) => Some(view),
+      Some(Err(error)) => {
+        self.fail(&error);
+        None
+      }
+      None => None,
+    };
+    self.state.borrow_mut().view = view;
+    let focus = match focus {
+      Focus::Keep if self.board.focus_child().is_some() => Focus::Board,
+      Focus::Keep if self.sidebar.focus_child().is_some() => Focus::Sidebar,
+      other => other,
+    };
+    self.remember_board_cursor();
+    self.rendering.set(true);
+    self.render_sidebar();
+    self.render_board();
+    self.rendering.set(false);
+    if self.current_page() == MAIN {
+      match focus {
+        Focus::Board if self.state.borrow().view.is_some() => self.focus_list(&self.board),
+        Focus::Board | Focus::Sidebar => self.focus_list(&self.sidebar),
+        Focus::Keep => {}
+      }
+    }
+  }
+
+  /// Saves which board row is selected, unless a new cursor was requested.
+  fn remember_board_cursor(&self) {
+    let selected = self
+      .board
+      .selected_row()
+      .and_then(|row| usize::try_from(row.index()).ok());
+    let mut state = self.state.borrow_mut();
+    if state.board_cursor.is_none()
+      && let Some(index) = selected
+    {
+      state.board_cursor = state.board_rows.get(index).copied();
+      state.board_index = index;
+    }
+  }
+
+  fn render_sidebar(self: &Rc<Self>) {
+    let selected = self
+      .sidebar
+      .selected_row()
+      .and_then(|row| usize::try_from(row.index()).ok())
+      .and_then(|index| self.state.borrow().sidebar_rows.get(index).copied());
+    self.sidebar.remove_all();
+    let mut rows = Vec::new();
+    let state = self.state.borrow();
+    for summary in &state.projects {
+      let id = summary.project.id;
+      let row = self.project_row(summary);
+      self.sidebar.append(&row);
+      rows.push(SidebarRow::Project(id));
+    }
+    for (row, icon, label, key, class) in [
+      (
+        SidebarRow::NewProject,
+        "list-add-symbolic",
+        "project.new",
+        "p",
+        "todo-utility",
+      ),
+      (
+        SidebarRow::Backups,
+        "document-save-symbolic",
+        "backup.title",
+        "b",
+        "todo-separated",
+      ),
+      (
+        SidebarRow::Settings,
+        "preferences-system-symbolic",
+        "settings.title",
+        ",",
+        "todo-utility",
+      ),
+    ] {
+      let widget = picker::row(icon, &self.texts.tr(label), "", key);
+      widget.add_css_class(class);
+      self.sidebar.append(&widget);
+      rows.push(row);
+    }
+    let current = state.project.map(SidebarRow::Project);
+    drop(state);
+    let wanted = match selected {
+      Some(SidebarRow::Project(_)) | None => current.or(selected),
+      other => other,
+    };
+    let index = wanted
+      .and_then(|wanted| rows.iter().position(|row| *row == wanted))
+      .unwrap_or(0);
+    self.state.borrow_mut().sidebar_rows = rows;
+    if let Some(row) = i32::try_from(index)
+      .ok()
+      .and_then(|index| self.sidebar.row_at_index(index))
+    {
+      self.sidebar.select_row(Some(&row));
+    }
+  }
+
+  fn render_board(self: &Rc<Self>) {
+    self.board.remove_all();
+    let state = self.state.borrow();
+    let Some(view) = state.view.as_ref() else {
+      let hint = if state.projects.is_empty() {
+        "project.empty_gui"
+      } else {
+        "project.none_selected"
+      };
+      self.board_title.set_text(&self.texts.tr("app.name"));
+      self.board_counts.set_text(&self.texts.tr(hint));
+      drop(state);
+      self.state.borrow_mut().board_rows.clear();
+      return;
+    };
+    self.board_title.set_text(&view.project.name);
+    self
+      .board_counts
+      .set_text(&prompts::counts(&self.texts, view.counts()));
+    self
+      .board
+      .update_property(&[gtk::accessible::Property::Label(&view.project.name)]);
+    // A "+" on each section header adds a task (and `n` does), so the window
+    // leaves out the per-section "Add task" rows of the shared board.
+    let rows: Vec<BoardRow> = board::rows(view, |id| {
+      state
+        .completed_shown
+        .get(&id)
+        .copied()
+        .unwrap_or(self.config.borrow().show_completed)
+    })
+    .into_iter()
+    .filter(|row| !matches!(row, BoardRow::AddTask(_)))
+    .collect();
+    drop(state);
+    for row in &rows {
+      self.board.append(&self.board_widget(*row));
+    }
+    let cursor = {
+      let state = self.state.borrow();
+      state
+        .board_cursor
+        .filter(|cursor| rows.contains(cursor))
+        .or_else(|| board::nearest(&rows, state.board_index))
+    };
+    let index = cursor.and_then(|cursor| rows.iter().position(|row| *row == cursor));
+    {
+      let mut state = self.state.borrow_mut();
+      state.board_rows = rows;
+      state.board_cursor = None;
+      state.board_index = index.unwrap_or(0);
+    }
+    if let Some(row) = index
+      .and_then(|index| i32::try_from(index).ok())
+      .and_then(|index| self.board.row_at_index(index))
+    {
+      self.board.select_row(Some(&row));
+    }
+  }
+
+  fn board_widget(self: &Rc<Self>, row: BoardRow) -> gtk::ListBoxRow {
+    let state = self.state.borrow();
+    let Some(view) = state.view.as_ref() else {
+      return gtk::ListBoxRow::new();
+    };
+    let texts = &self.texts;
+    match row {
+      BoardRow::Section(id) => {
+        let section = view.section(id);
+        let name = section.map_or(String::new(), |section| section.section.name.clone());
+        let (pending, completed) = section.map_or((0, 0), |section| {
+          (section.active.len(), section.completed.len())
+        });
+        let counts = texts.tr_args(
+          "counts.section",
+          [
+            ("pending", pending.to_string()),
+            ("completed", completed.to_string()),
+          ],
+        );
+        let icon = gtk::Image::from_icon_name("view-list-symbolic");
+        icon.add_css_class("row-icon");
+        let title = widgets::label(&name, "row-title");
+        title.set_hexpand(false);
+        let detail = widgets::label(&counts, "todo-section-counts");
+        detail.set_hexpand(true);
+        let ui = Rc::downgrade(self);
+        let add = widgets::action_button("list-add-symbolic", &texts.tr("task.new"), move || {
+          if let Some(ui) = ui.upgrade() {
+            ui.open_editor(EditTarget::NewTask(id));
+          }
+        });
+        let menu = widgets::actions_menu(&texts.tr("section.menu"), self.section_actions(id));
+        let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        content.append(&icon);
+        content.append(&title);
+        content.append(&detail);
+        content.append(&add);
+        content.append(&menu);
+        let widget = gtk::ListBoxRow::builder().child(&content).build();
+        widget.add_css_class("todo-section");
+        widget.update_property(&[gtk::accessible::Property::Label(&name)]);
+        widgets::contextual(&widget, vec![add.upcast(), menu.upcast()]);
+        widget
+      }
+      BoardRow::Task(id) | BoardRow::CompletedTask(id) => {
+        let Some(task) = view.task(id) else {
+          return gtk::ListBoxRow::new();
+        };
+        let done = task.is_completed();
+        let check = gtk::CheckButton::builder()
+          .active(done)
+          .focusable(false)
+          .valign(gtk::Align::Center)
+          .tooltip_text(texts.tr(if done {
+            "task.restore"
+          } else {
+            "task.complete"
+          }))
+          .build();
+        let ui = Rc::downgrade(self);
+        check.connect_toggled(move |_| {
+          let ui = ui.clone();
+          // The row is rebuilt by the toggle; let the signal finish first.
+          glib::idle_add_local_once(move || {
+            if let Some(ui) = ui.upgrade() {
+              ui.toggle_task(id);
+            }
+          });
+        });
+        let labels = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        labels.set_hexpand(true);
+        labels.append(&widgets::label(&task.title, "row-title"));
+        if let Some(description) = &task.description {
+          let first = description.lines().next().unwrap_or_default();
+          let detail = widgets::label(first, "detail");
+          detail.set_tooltip_text(Some(description));
+          labels.append(&detail);
+        }
+        let menu = widgets::actions_menu(&texts.tr("task.menu"), self.task_actions(id, done));
+        let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        content.set_margin_start(TASK_INDENT);
+        content.append(&check);
+        content.append(&labels);
+        content.append(&menu);
+        let widget = gtk::ListBoxRow::builder().child(&content).build();
+        widget.add_css_class("todo-task");
+        widget.update_property(&[gtk::accessible::Property::Label(&task.title)]);
+        if done {
+          widget.add_css_class("todo-done");
+        }
+        widgets::contextual(&widget, vec![menu.upcast()]);
+        widget
+      }
+      BoardRow::NoPending(_) => {
+        let widget = gtk::ListBoxRow::builder()
+          .child(&widgets::label(&texts.tr("section.no_tasks"), "detail"))
+          .selectable(false)
+          .activatable(false)
+          .focusable(false)
+          .build();
+        indent(&widget);
+        widget.add_css_class("todo-info");
+        widget
+      }
+      BoardRow::AddTask(_) => {
+        let widget = picker::row("list-add-symbolic", &texts.tr("task.new"), "", "n");
+        indent(&widget);
+        widget.add_css_class("todo-add");
+        widget
+      }
+      BoardRow::Completed(id) => {
+        let count = view
+          .section(id)
+          .map_or(0, |section| section.completed.len());
+        let shown = state
+          .completed_shown
+          .get(&id)
+          .copied()
+          .unwrap_or(self.config.borrow().show_completed);
+        let icon = if shown {
+          "pan-down-symbolic"
+        } else {
+          "pan-end-symbolic"
+        };
+        let label = texts.tr_args("completed.label", [("count", count.to_string())]);
+        let widget = picker::row(icon, &label, "", "");
+        indent(&widget);
+        widget.add_css_class("todo-toggle");
+        widget.update_state(&[gtk::accessible::State::Expanded(Some(shown))]);
+        widget
+      }
+      BoardRow::AddSection => {
+        let widget = picker::row("list-add-symbolic", &texts.tr("section.new"), "", "s");
+        widget.add_css_class("todo-add");
+        widget
+      }
+    }
+  }
+
+  /// A project in the sidebar: its name, the number of pending tasks and,
+  /// on the selected or pointed row, its actions menu.
+  fn project_row(self: &Rc<Self>, summary: &ProjectSummary) -> gtk::ListBoxRow {
+    let icon = gtk::Image::from_icon_name("folder-symbolic");
+    icon.add_css_class("row-icon");
+    let name = widgets::label(&summary.project.name, "row-title");
+    name.set_hexpand(true);
+    name.set_tooltip_text(Some(&summary.project.name));
+    let pending = summary.counts.pending;
+    let count = widgets::label(&pending.to_string(), "todo-count");
+    count.set_xalign(1.0);
+    count.set_tooltip_text(Some(
+      &self
+        .texts
+        .tr_args("counts.pending", [("count", pending.to_string())]),
+    ));
+    let menu = widgets::actions_menu(
+      &self.texts.tr("project.menu"),
+      self.project_actions(summary.project.id),
+    );
+    let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    content.append(&icon);
+    content.append(&name);
+    content.append(&menu);
+    content.append(&count);
+    let row = gtk::ListBoxRow::builder().child(&content).build();
+    row.update_property(&[gtk::accessible::Property::Label(&summary.project.name)]);
+    widgets::contextual(&row, vec![menu.upcast()]);
+    row
+  }
+
+  /// A menu entry labeled with `key` that runs `run` on the window, if it is
+  /// still open.
+  fn menu_item(self: &Rc<Self>, key: &str, run: impl Fn(&Rc<Self>) + 'static) -> MenuItem {
+    let ui = Rc::downgrade(self);
+    (
+      self.texts.tr(key),
+      Box::new(move || {
+        if let Some(ui) = ui.upgrade() {
+          run(&ui);
+        }
+      }),
+    )
+  }
+
+  fn section_actions(self: &Rc<Self>, id: SectionId) -> Vec<MenuItem> {
+    let row = BoardRow::Section(id);
+    vec![
+      self.menu_item("task.new", move |ui| {
+        ui.open_editor(EditTarget::NewTask(id))
+      }),
+      self.menu_item("section.rename", move |ui| ui.edit_board_row(row)),
+      self.menu_item("section.move_up", move |ui| ui.move_row(row, Direction::Up)),
+      self.menu_item("section.move_down", move |ui| {
+        ui.move_row(row, Direction::Down)
+      }),
+      self.menu_item("section.delete", move |ui| ui.delete_row(row)),
+    ]
+  }
+
+  fn task_actions(self: &Rc<Self>, id: TaskId, done: bool) -> Vec<MenuItem> {
+    let row = BoardRow::Task(id);
+    let toggle = if done {
+      "task.restore"
+    } else {
+      "task.complete"
+    };
+    let mut actions = vec![
+      self.menu_item(toggle, move |ui| ui.toggle_task(id)),
+      self.menu_item("task.edit", move |ui| {
+        ui.open_editor(EditTarget::EditTask(id))
+      }),
+    ];
+    if !done {
+      actions.push(self.menu_item("task.move_up", move |ui| ui.move_row(row, Direction::Up)));
+      actions.push(self.menu_item("task.move_down", move |ui| {
+        ui.move_row(row, Direction::Down)
+      }));
+    }
+    actions.push(self.menu_item("task.delete", move |ui| ui.delete_row(row)));
+    actions
+  }
+
+  // Current item --------------------------------------------------------------
+
+  fn current_board_row(&self) -> Option<BoardRow> {
+    let index = self
+      .board
+      .selected_row()
+      .and_then(|row| usize::try_from(row.index()).ok())?;
+    self.state.borrow().board_rows.get(index).copied()
+  }
+
+  fn current_project(&self) -> Option<ProjectId> {
+    self
+      .state
+      .borrow()
+      .view
+      .as_ref()
+      .map(|view| view.project.id)
+  }
+
+  fn current_section(&self) -> Option<SectionId> {
+    let state = self.state.borrow();
+    let view = state.view.as_ref()?;
+    self
+      .current_board_row()
+      .and_then(|row| board::section_of(view, row))
+      .or_else(|| view.sections.first().map(|section| section.section.id))
+  }
+
+  fn in_board(&self) -> bool {
+    self.board.focus_child().is_some()
+  }
+
+  // Operations ----------------------------------------------------------------
+
+  fn new_task(self: &Rc<Self>) {
+    match self.current_section() {
+      Some(section) => self.open_editor(EditTarget::NewTask(section)),
+      None => self.new_section(),
+    }
+  }
+
+  fn new_section(self: &Rc<Self>) {
+    match self.current_project() {
+      Some(project) => self.open_editor(EditTarget::NewSection(project)),
+      None => self.open_editor(EditTarget::NewProject),
+    }
+  }
+
+  fn edit_current(self: &Rc<Self>) {
+    if self.in_board() {
+      if let Some(row) = self.current_board_row() {
+        self.edit_board_row(row);
+      }
+    } else if let Some(project) = self.current_project() {
+      self.open_editor(EditTarget::RenameProject(project));
+    }
+  }
+
+  fn edit_board_row(self: &Rc<Self>, row: BoardRow) {
+    match row {
+      BoardRow::Section(id) => self.open_editor(EditTarget::RenameSection(id)),
+      BoardRow::Task(id) | BoardRow::CompletedTask(id) => {
+        self.open_editor(EditTarget::EditTask(id))
+      }
+      _ => {}
+    }
+  }
+
+  fn toggle_current(self: &Rc<Self>) {
+    match self.current_board_row() {
+      Some(BoardRow::Task(id) | BoardRow::CompletedTask(id)) => self.toggle_task(id),
+      Some(BoardRow::Completed(section)) => self.toggle_completed_area(section),
+      _ => {}
+    }
+  }
+
+  fn toggle_task(self: &Rc<Self>, id: TaskId) {
+    let result = self.store.borrow_mut().toggle_task(id).map(drop);
+    self.after(result, Focus::Board);
+  }
+
+  fn toggle_completed_area(self: &Rc<Self>, section: SectionId) {
+    {
+      let mut state = self.state.borrow_mut();
+      let shown = state
+        .completed_shown
+        .get(&section)
+        .copied()
+        .unwrap_or(self.config.borrow().show_completed);
+      state.completed_shown.insert(section, !shown);
+      state.board_cursor = Some(BoardRow::Completed(section));
+    }
+    self.reload(Focus::Board);
+  }
+
+  fn move_current(self: &Rc<Self>, direction: Direction) {
+    if self.in_board() {
+      if let Some(row) = self.current_board_row() {
+        self.move_row(row, direction);
+      }
+    } else if let Some(project) = self.current_project() {
+      let result = self
+        .store
+        .borrow_mut()
+        .move_project(project, direction)
+        .map(drop);
+      self.after(result, Focus::Sidebar);
+    }
+  }
+
+  fn move_row(self: &Rc<Self>, row: BoardRow, direction: Direction) {
+    let result = match row {
+      BoardRow::Section(id) => self.store.borrow_mut().move_section(id, direction),
+      BoardRow::Task(id) => self.store.borrow_mut().move_task(id, direction),
+      _ => return,
+    };
+    self.state.borrow_mut().board_cursor = Some(row);
+    self.after(result.map(drop), Focus::Board);
+  }
+
+  fn delete_current(self: &Rc<Self>) {
+    if self.in_board() {
+      if let Some(row) = self.current_board_row() {
+        self.delete_row(row);
+      }
+    } else if let Some(project) = self.current_project() {
+      self.delete_project(project);
+    }
+  }
+
+  fn delete_project(&self, id: ProjectId) {
+    let prompt = {
+      let store = self.store.borrow();
+      store.project(id).and_then(|project| {
+        let impact = store.project_deletion(id)?;
+        Ok(prompts::delete_project(&self.texts, &project, impact))
+      })
+    };
+    match prompt {
+      Ok(prompt) => self.ask(Pending::DeleteProject(id), &prompt),
+      Err(error) => self.fail(&error),
+    }
+  }
+
+  fn move_project(self: &Rc<Self>, id: ProjectId, direction: Direction) {
+    let result = self
+      .store
+      .borrow_mut()
+      .move_project(id, direction)
+      .map(drop);
+    self.after(result, Focus::Sidebar);
+  }
+
+  fn project_actions(self: &Rc<Self>, id: ProjectId) -> Vec<MenuItem> {
+    vec![
+      self.menu_item("project.rename", move |ui| {
+        ui.open_editor(EditTarget::RenameProject(id))
+      }),
+      self.menu_item("project.move_up", move |ui| {
+        ui.move_project(id, Direction::Up)
+      }),
+      self.menu_item("project.move_down", move |ui| {
+        ui.move_project(id, Direction::Down)
+      }),
+      self.menu_item("project.delete", move |ui| ui.delete_project(id)),
+    ]
+  }
+
+  fn delete_row(self: &Rc<Self>, row: BoardRow) {
+    let request = {
+      let state = self.state.borrow();
+      let Some(view) = state.view.as_ref() else {
+        return;
+      };
+      match row {
+        BoardRow::Section(id) => view.section(id).map(|section| {
+          self.store.borrow().section_deletion(id).map(|impact| {
+            (
+              Pending::DeleteSection(id),
+              prompts::delete_section(&self.texts, &section.section, impact),
+            )
+          })
+        }),
+        BoardRow::Task(id) | BoardRow::CompletedTask(id) => view.task(id).map(|task| {
+          Ok((
+            Pending::DeleteTask(id),
+            prompts::delete_task(&self.texts, task),
+          ))
+        }),
+        _ => None,
+      }
+    };
+    match request {
+      Some(Ok((pending, prompt))) => self.ask(pending, &prompt),
+      Some(Err(error)) => self.fail(&error),
+      None => {}
+    }
+  }
+
+  fn run_confirmed(self: &Rc<Self>, pending: Pending) {
+    let backups_directory = self.paths.sqlite_backups_dir();
+    match pending {
+      Pending::DeleteProject(id) => {
+        let result = self.store.borrow_mut().delete_project(id);
+        self.after(result, Focus::Sidebar);
+      }
+      Pending::DeleteSection(id) => {
+        let result = self.store.borrow_mut().delete_section(id);
+        self.after(result, Focus::Board);
+      }
+      Pending::DeleteTask(id) => {
+        let result = self.store.borrow_mut().delete_task(id);
+        self.after(result, Focus::Board);
+      }
+      Pending::Restore(path) => {
+        let result = self
+          .store
+          .borrow_mut()
+          .restore_backup(&path, &backups_directory);
+        match result {
+          Ok(outcome) => {
+            self.reload(Focus::Keep);
+            self.render_backups();
+            self.inform(&self.texts.tr_args(
+              "backup.restored",
+              [("file", prompts::file_name(&outcome.safety_backup))],
+            ));
+          }
+          Err(error) => self.fail(&error),
+        }
+      }
+      Pending::Import(path) => {
+        let result = self
+          .store
+          .borrow_mut()
+          .import_json(&path, &backups_directory);
+        match result {
+          Ok(outcome) => {
+            self.reload(Focus::Keep);
+            self.render_backups();
+            self.inform(&self.texts.tr_args(
+              "import.done",
+              [("file", prompts::file_name(&outcome.safety_backup))],
+            ));
+          }
+          Err(error) => self.fail(&error),
+        }
+      }
+    }
+  }
+
+  fn after(self: &Rc<Self>, result: Result<(), Error>, focus: Focus) {
+    match result {
+      Ok(()) => {
+        widgets::show_notice(&self.notice, None);
+        self.reload(focus);
+      }
+      Err(error) => self.fail(&error),
+    }
+  }
+
+  fn inform(&self, text: &str) {
+    widgets::show_notice(&self.notice, Some((text, false)));
+  }
+
+  fn fail(&self, error: &Error) {
+    log::warn!("{error}");
+    let text = self.texts.error(error);
+    if self.current_page() == EDIT {
+      widgets::show_notice(&self.edit.error, Some((&text, true)));
+    } else {
+      widgets::show_notice(&self.notice, Some((&text, true)));
+    }
+  }
+
+  // Editor --------------------------------------------------------------------
+
+  fn open_editor(self: &Rc<Self>, target: EditTarget) {
+    let texts = &self.texts;
+    let (heading, caption, value, description) = {
+      let store = self.store.borrow();
+      let field = |heading: &str, caption: &str, value: String| {
+        (texts.tr(heading), texts.tr(caption), value, None)
+      };
+      match target {
+        EditTarget::NewProject => field("project.new_title", "project.name", String::new()),
+        EditTarget::RenameProject(id) => match store.project(id) {
+          Ok(project) => field("project.rename_title", "project.name", project.name),
+          Err(error) => return self.fail(&error),
+        },
+        EditTarget::NewSection(_) => field("section.new_title", "section.name", String::new()),
+        EditTarget::RenameSection(id) => match store.section(id) {
+          Ok(section) => field("section.rename_title", "section.name", section.name),
+          Err(error) => return self.fail(&error),
+        },
+        EditTarget::NewTask(_) => (
+          texts.tr("task.new_title"),
+          texts.tr("task.title"),
+          String::new(),
+          Some(String::new()),
+        ),
+        EditTarget::EditTask(id) => match store.task(id) {
+          Ok(task) => (
+            texts.tr("task.edit_title"),
+            texts.tr("task.title"),
+            task.title,
+            Some(task.description.unwrap_or_default()),
+          ),
+          Err(error) => return self.fail(&error),
+        },
+      }
+    };
+    self.edit.heading.set_text(&heading);
+    self.edit.caption.set_text(&caption);
+    self
+      .edit
+      .entry
+      .update_property(&[gtk::accessible::Property::Label(&caption)]);
+    self.edit.entry.set_text(&value);
+    let is_task = description.is_some();
+    self
+      .edit
+      .description
+      .buffer()
+      .set_text(&description.unwrap_or_default());
+    self.edit.description_caption.set_visible(is_task);
+    self.edit.description_box.set_visible(is_task);
+    widgets::show_notice(&self.edit.error, None);
+    self.state.borrow_mut().editing = Some(target);
+    self.return_page.set(MAIN);
+    self.show_page(EDIT);
+    self.edit.entry.grab_focus();
+    self.edit.entry.set_position(-1);
+  }
+
+  fn close_editor(&self) {
+    self.state.borrow_mut().editing = None;
+    self.show_main(Focus::Keep);
+  }
+
+  fn save_edit(self: &Rc<Self>) {
+    let Some(target) = self.state.borrow().editing else {
+      return;
+    };
+    let text = self.edit.entry.text().to_string();
+    let description = self.edit.description_text();
+    let result =
+      {
+        let mut store = self.store.borrow_mut();
+        match target {
+          EditTarget::NewProject => store.create_project(&text).map(|project| {
+            let mut state = self.state.borrow_mut();
+            state.project = Some(project.id);
+            state.board_cursor = None;
+            Focus::Board
+          }),
+          EditTarget::RenameProject(id) => store.rename_project(id, &text).map(|()| Focus::Sidebar),
+          EditTarget::NewSection(project) => store.create_section(project, &text).map(|section| {
+            self.state.borrow_mut().board_cursor = Some(BoardRow::Section(section.id));
+            Focus::Board
+          }),
+          EditTarget::RenameSection(id) => store.rename_section(id, &text).map(|()| {
+            self.state.borrow_mut().board_cursor = Some(BoardRow::Section(id));
+            Focus::Board
+          }),
+          EditTarget::NewTask(section) => store
+            .create_task(section, &text, Some(&description))
+            .map(|task| {
+              self.state.borrow_mut().board_cursor = Some(BoardRow::Task(task.id));
+              Focus::Board
+            }),
+          EditTarget::EditTask(id) => store
+            .edit_task(id, &text, Some(&description))
+            .map(|()| Focus::Board),
+        }
+      };
+    match result {
+      Ok(focus) => {
+        self.state.borrow_mut().editing = None;
+        widgets::show_notice(&self.notice, None);
+        self.show_page(MAIN);
+        self.reload(focus);
+      }
+      Err(error) => {
+        log::warn!("{error}");
+        widgets::show_notice(&self.edit.error, Some((&self.texts.error(&error), true)));
+        self.edit.entry.grab_focus();
+      }
+    }
+  }
+
+  // Confirmation --------------------------------------------------------------
+
+  fn ask(&self, pending: Pending, prompt: &Prompt) {
+    while let Some(row) = self.confirm.choices.row_at_index(1) {
+      self.confirm.choices.remove(&row);
+    }
+    let icon = if prompt.danger {
+      "edit-delete-symbolic"
+    } else {
+      "document-revert-symbolic"
+    };
+    let accept = picker::row(icon, &prompt.confirm, "", "");
+    if prompt.danger {
+      accept.add_css_class("todo-danger");
+    }
+    self.confirm.choices.append(&accept);
+    self.confirm.heading.set_text(&prompt.title);
+    self.confirm.message.set_text(&prompt.message);
+    self.state.borrow_mut().pending = Some(pending);
+    let from = self.current_page();
+    self
+      .return_page
+      .set(if from == BACKUPS { BACKUPS } else { MAIN });
+    self.show_page(CONFIRM);
+    // Cancel is the safe default.
+    self.confirm.choices.select_row(Some(&self.confirm.cancel));
+    self.confirm.cancel.grab_focus();
+  }
+
+  // Pages ---------------------------------------------------------------------
+
+  fn current_page(&self) -> &'static str {
+    match self.pages.visible_child_name().as_deref() {
+      Some(EDIT) => EDIT,
+      Some(CONFIRM) => CONFIRM,
+      Some(BACKUPS) => BACKUPS,
+      Some(SETTINGS) => SETTINGS,
+      _ => MAIN,
+    }
+  }
+
+  fn show_page(&self, page: &'static str) {
+    self.pages.set_visible_child_name(page);
+    self.update_footer();
+    match page {
+      MAIN => self.focus_list(&self.sidebar),
+      BACKUPS => self.focus_list(&self.backups.list),
+      SETTINGS => self.focus_list(&self.settings.list),
+      _ => {}
+    }
+  }
+
+  fn show_main(&self, focus: Focus) {
+    let board =
+      focus == Focus::Board || (focus == Focus::Keep && self.state.borrow().editing.is_none());
+    self.pages.set_visible_child_name(MAIN);
+    self.update_footer();
+    if board && self.state.borrow().view.is_some() && focus != Focus::Sidebar {
+      self.focus_list(&self.board);
+    } else {
+      self.focus_list(&self.sidebar);
+    }
+  }
+
+  fn focus_list(&self, list: &gtk::ListBox) {
+    let row = list.selected_row().or_else(|| {
+      (0..)
+        .map_while(|index| list.row_at_index(index))
+        .find(|row| row.is_selectable())
+    });
+    if let Some(row) = row {
+      list.select_row(Some(&row));
+      row.grab_focus();
+    }
+  }
+
+  fn update_footer(&self) {
+    let texts = &self.texts;
+    let hint = |key: &'static str, label: &str| (key, texts.tr(label));
+    let hints = match self.current_page() {
+      EDIT => vec![
+        hint("Tab", "hint.next_field"),
+        hint("Ctrl+S", "hint.save"),
+        hint("Esc", "hint.cancel"),
+      ],
+      CONFIRM => vec![
+        hint("↑ ↓", "hint.navigate"),
+        hint("Enter", "hint.select"),
+        hint("Esc", "hint.cancel"),
+      ],
+      BACKUPS => vec![
+        hint("↑ ↓", "hint.navigate"),
+        hint("Enter", "hint.select"),
+        hint("c", "hint.create_backup"),
+        hint("x", "hint.export"),
+        hint("Esc", "hint.back"),
+      ],
+      SETTINGS => vec![
+        hint("↑ ↓", "hint.navigate"),
+        hint("Enter", "hint.change"),
+        hint("Esc", "hint.back"),
+      ],
+      _ => vec![
+        hint("↑ ↓", "hint.navigate"),
+        hint("← →", "hint.switch_pane"),
+        hint("Space", "hint.complete_or_restore"),
+        hint("n", "hint.new_task"),
+        hint("s", "hint.new_section"),
+        hint("p", "hint.new_project"),
+        hint("e", "hint.edit"),
+        hint("d", "hint.delete"),
+        hint("Alt+↑ ↓", "hint.move"),
+        hint("b", "hint.backups"),
+        hint(",", "hint.settings"),
+        hint("Esc", "hint.close"),
+      ],
+    };
+    widgets::set_footer(&self.footer, &hints);
+  }
+
+  // Backups -------------------------------------------------------------------
+
+  fn show_backups(&self) {
+    widgets::show_notice(&self.notice, None);
+    self.render_backups();
+    self.show_page(BACKUPS);
+  }
+
+  fn render_backups(&self) {
+    let entries = match backup::list_backups(&self.paths.sqlite_backups_dir()) {
+      Ok(entries) => entries,
+      Err(error) => {
+        self.fail(&error);
+        Vec::new()
+      }
+    };
+    let texts = &self.texts;
+    let list = &self.backups.list;
+    let selected = list.selected_row().map(|row| row.index());
+    list.remove_all();
+    let mut actions = Vec::new();
+    for (action, icon, label, detail, key) in [
+      (
+        BackupAction::Create,
+        "document-save-symbolic",
+        "backup.create",
+        "backup.create_detail",
+        "c",
+      ),
+      (
+        BackupAction::ExportJson,
+        "document-send-symbolic",
+        "export.json",
+        "export.json_detail",
+        "x",
+      ),
+      (
+        BackupAction::ExportJsonTo,
+        "document-save-as-symbolic",
+        "export.json_to",
+        "export.json_to_detail",
+        "",
+      ),
+      (
+        BackupAction::ImportJson,
+        "document-open-symbolic",
+        "import.json",
+        "import.json_detail",
+        "",
+      ),
+      (
+        BackupAction::RestoreFile,
+        "document-open-recent-symbolic",
+        "backup.restore_file",
+        "backup.restore_file_detail",
+        "",
+      ),
+    ] {
+      list.append(&picker::row(icon, &texts.tr(label), &texts.tr(detail), key));
+      actions.push(action);
+    }
+    for (index, entry) in entries.iter().enumerate() {
+      let icon = if entry.kind == BackupKind::Manual {
+        "drive-harddisk-symbolic"
+      } else {
+        "security-high-symbolic"
+      };
+      list.append(&picker::row(
+        icon,
+        &entry.file_name,
+        &prompts::backup_detail(texts, entry),
+        "",
+      ));
+      actions.push(BackupAction::Restore(index));
+    }
+    let info = if entries.is_empty() {
+      texts.tr("backup.empty")
+    } else {
+      texts.tr("backup.restore_hint")
+    };
+    self.backups.info.set_text(&format!(
+      "{info}\n{}",
+      self.paths.sqlite_backups_dir().display()
+    ));
+    let mut state = self.state.borrow_mut();
+    state.backups = entries;
+    state.backup_actions = actions;
+    drop(state);
+    if let Some(row) = list.row_at_index(selected.unwrap_or(0).max(0)) {
+      list.select_row(Some(&row));
+    }
+  }
+
+  fn backup_action(self: &Rc<Self>, action: BackupAction) {
+    match action {
+      BackupAction::Create => {
+        let result = self
+          .store
+          .borrow()
+          .create_backup(&self.paths.sqlite_backups_dir(), BackupKind::Manual);
+        match result {
+          Ok(path) => {
+            self.render_backups();
+            self.inform(
+              &self
+                .texts
+                .tr_args("backup.created", [("file", prompts::file_name(&path))]),
+            );
+          }
+          Err(error) => self.fail(&error),
+        }
+      }
+      BackupAction::ExportJson => {
+        let path = export::default_export_path(&self.paths.json_backups_dir());
+        self.export_to(&path);
+      }
+      BackupAction::ExportJsonTo => self.choose_export_file(),
+      BackupAction::ImportJson => self.choose_file(
+        "import.choose_file",
+        "file.filter_json",
+        "json",
+        self.paths.json_backups_dir(),
+        |ui, path| ui.ask_import(&path),
+      ),
+      BackupAction::RestoreFile => self.choose_file(
+        "backup.choose_file",
+        "file.filter_database",
+        "db",
+        self.paths.sqlite_backups_dir(),
+        |ui, path| ui.ask_restore(&path),
+      ),
+      BackupAction::Restore(index) => {
+        let path = self
+          .state
+          .borrow()
+          .backups
+          .get(index)
+          .map(|entry| entry.path.clone());
+        if let Some(path) = path {
+          self.ask_restore(&path);
+        }
+      }
+    }
+  }
+
+  fn export_to(&self, path: &Path) {
+    let result = self.store.borrow().export_json(path);
+    match result {
+      Ok(_) => self.inform(
+        &self
+          .texts
+          .tr_args("export.done", [("file", path.display().to_string())]),
+      ),
+      Err(error) => self.fail(&error),
+    }
+  }
+
+  fn ask_restore(&self, path: &Path) {
+    match backup::verify_backup(path) {
+      Ok(report) => {
+        let prompt = prompts::restore(&self.texts, path, report);
+        self.ask(Pending::Restore(path.to_path_buf()), &prompt);
+      }
+      Err(error) => self.fail(&error),
+    }
+  }
+
+  fn ask_import(&self, path: &Path) {
+    match export::read_export(path) {
+      Ok(document) => {
+        let prompt = prompts::import(&self.texts, path, &document);
+        self.ask(Pending::Import(path.to_path_buf()), &prompt);
+      }
+      Err(error) => self.fail(&error),
+    }
+  }
+
+  fn file_filters(&self, label: &str, suffix: &str) -> gio::ListStore {
+    let filter = gtk::FileFilter::new();
+    filter.set_name(Some(&self.texts.tr(label)));
+    filter.add_suffix(suffix);
+    let filters = gio::ListStore::new::<gtk::FileFilter>();
+    filters.append(&filter);
+    filters
+  }
+
+  fn choose_file(
+    self: &Rc<Self>,
+    title: &str,
+    filter: &str,
+    suffix: &str,
+    folder: PathBuf,
+    chosen: fn(&Rc<Self>, PathBuf),
+  ) {
+    let dialog = gtk::FileDialog::builder()
+      .title(self.texts.tr(title))
+      .modal(true)
+      .filters(&self.file_filters(filter, suffix))
+      .initial_folder(&gio::File::for_path(folder))
+      .build();
+    let ui = Rc::downgrade(self);
+    dialog.open(
+      Some(&self.window),
+      None::<&gio::Cancellable>,
+      move |result| {
+        let Some(ui) = ui.upgrade() else { return };
+        // Dismissing the dialog is not an error.
+        if let Some(path) = result.ok().and_then(|file| file.path()) {
+          chosen(&ui, path);
+        }
+      },
+    );
+  }
+
+  fn choose_export_file(self: &Rc<Self>) {
+    let suggestion = export::default_export_path(&self.paths.exports_dir());
+    let mut builder = gtk::FileDialog::builder()
+      .title(self.texts.tr("export.choose_file"))
+      .modal(true)
+      .filters(&self.file_filters("file.filter_json", "json"))
+      .initial_folder(&gio::File::for_path(self.paths.exports_dir()));
+    if let Some(name) = suggestion.file_name().and_then(|name| name.to_str()) {
+      builder = builder.initial_name(name);
+    }
+    let ui = Rc::downgrade(self);
+    builder.build().save(
+      Some(&self.window),
+      None::<&gio::Cancellable>,
+      move |result| {
+        let Some(ui) = ui.upgrade() else { return };
+        if let Some(path) = result.ok().and_then(|file| file.path()) {
+          ui.export_to(&path);
+        }
+      },
+    );
+  }
+
+  // Settings ------------------------------------------------------------------
+
+  fn show_settings(&self) {
+    widgets::show_notice(&self.notice, None);
+    self.render_settings();
+    self.show_page(SETTINGS);
+  }
+
+  fn render_settings(&self) {
+    let texts = &self.texts;
+    let config = self.config.borrow();
+    let list = &self.settings.list;
+    let selected = list.selected_row().map_or(0, |row| row.index());
+    list.remove_all();
+    let mut interface = texts.tr(match config.interface {
+      Interface::Gui => "settings.interface_gui",
+      Interface::Tui => "settings.interface_tui",
+    });
+    if config.shares_interface() {
+      interface = format!("{interface} · {}", texts.tr("settings.interface_shared"));
+    }
+    let completed = texts.tr(if config.show_completed {
+      "settings.on"
+    } else {
+      "settings.off"
+    });
+    list.append(&picker::row(
+      "preferences-desktop-display-symbolic",
+      &texts.tr("settings.interface"),
+      &interface,
+      "",
+    ));
+    list.append(&picker::row(
+      "object-select-symbolic",
+      &texts.tr("settings.show_completed"),
+      &format!(
+        "{completed} · {}",
+        texts.tr("settings.show_completed_detail")
+      ),
+      "",
+    ));
+    list.append(&picker::row(
+      "folder-open-symbolic",
+      &texts.tr("settings.open_folder"),
+      &self.paths.root().display().to_string(),
+      "",
+    ));
+    self
+      .settings
+      .info
+      .set_text(&texts.tr("settings.portability"));
+    if let Some(row) = list.row_at_index(selected) {
+      list.select_row(Some(&row));
+    }
+  }
+
+  fn settings_action(self: &Rc<Self>, action: SettingsAction) {
+    match action {
+      SettingsAction::Interface | SettingsAction::ShowCompleted => {
+        let saved = {
+          let mut config = self.config.borrow_mut();
+          if action == SettingsAction::Interface {
+            config.toggle_interface(&self.paths.config_file())
+          } else {
+            config.show_completed = !config.show_completed;
+            self.state.borrow_mut().completed_shown.clear();
+            config.save(&self.paths.config_file())
+          }
+        };
+        match saved {
+          Ok(()) => self.inform(&self.texts.tr("settings.saved")),
+          Err(error) => self.fail(&error),
+        }
+        self.render_settings();
+        self.focus_list(&self.settings.list);
+        self.reload(Focus::Keep);
+      }
+      SettingsAction::OpenFolder => {
+        if let Err(error) = self.paths.create_directories() {
+          log::warn!("cannot create the data folder: {error}");
+        }
+        let file = gio::File::for_path(self.paths.root());
+        gtk::FileLauncher::new(Some(&file)).launch(
+          Some(&self.window),
+          None::<&gio::Cancellable>,
+          |result| {
+            if let Err(error) = result {
+              log::warn!("cannot open the data folder: {error}");
+            }
+          },
+        );
+      }
+    }
+  }
+}

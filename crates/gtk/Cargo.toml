@@ -1,0 +1,19 @@
+[package]
+name = "argvus-todo-gtk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "GTK 4 window and quick-add overlay of ARGVUS TODO"
+repository.workspace = true
+
+[lib]
+name = "argvus_todo_gtk"
+path = "src/lib.rs"
+
+[dependencies]
+argvus-todo-core.workspace = true
+argvus-theme-selector.workspace = true
+gtk.workspace = true
+log.workspace = true

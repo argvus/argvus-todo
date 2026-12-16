@@ -1,0 +1,25 @@
+[package]
+name = "argvus-todo-tui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "Terminal interface of ARGVUS TODO"
+repository.workspace = true
+
+[lib]
+name = "argvus_todo_tui"
+path = "src/lib.rs"
+
+[dependencies]
+argvus-todo-core.workspace = true
+argvus-theme.workspace = true
+argvus-tui.workspace = true
+crossterm.workspace = true
+log.workspace = true
+ratatui.workspace = true
+
+[dev-dependencies]
+argvus-theme.workspace = true
+tempfile.workspace = true

@@ -1,0 +1,71 @@
+# Maintainer: William C. Canin
+pkgname=argvus-todo
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="ARGVUS TODO: local-first projects, sections and tasks, with a GTK window and a TUI"
+arch=('x86_64')
+url="https://github.com/argvus/argvus-todo"
+license=('GPL-3.0-only')
+# Independent of the desktop: ARGVUS only adds its theme, language and the
+# `argvus todo` command. SQLite is built in (rusqlite `bundled`).
+depends=(
+  'gcc-libs'
+  'glib2'
+  'glibc'
+  'gtk4'
+  'gtk4-layer-shell'
+  'hicolor-icon-theme'
+)
+optdepends=(
+  'argvus: ARGVUS theme and language, the argvus todo command and the TUI outside a terminal'
+)
+makedepends=('cargo' 'pkgconf')
+# makepkg LTO adds -flto=auto to CFLAGS: the bundled SQLite would become GCC
+# LTO bytecode, which rust-lld cannot link. Cargo already applies LTO.
+options=('!debug' '!lto')
+# The shared crates come from a fixed argvus commit, so a rebuild of the same
+# release reads the same sources. Update it together with Cargo.lock.
+_argvus_commit=cdb56fb1d88ba59cdf5868b184d7833eb1b4bb2a
+source=(
+  "${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz"
+  "argvus-${_argvus_commit}.tar.gz::https://github.com/argvus/argvus/archive/${_argvus_commit}.tar.gz"
+)
+sha256sums=()
+
+_source_dir() {
+  printf '%s\n' "${srcdir}/${pkgname}-${pkgver}"
+}
+
+prepare() {
+  # The workspace reads shared crates from `../argvus/crates`.
+  ln -sfn "argvus-${_argvus_commit}" "${srcdir}/argvus"
+}
+
+build() {
+  cd "$(_source_dir)"
+  export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=${srcdir}=."
+  cargo build --workspace --release --locked
+}
+
+check() {
+  cd "$(_source_dir)"
+  export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=${srcdir}=."
+  cargo test --workspace --release --locked
+  "target/release/${pkgname}" --help >/dev/null
+}
+
+package() {
+  cd "$(_source_dir)"
+
+  # Public command; the ARGVUS dispatcher finds it on PATH for `argvus todo`.
+  install -Dm755 "target/release/${pkgname}" "${pkgdir}/usr/bin/${pkgname}"
+
+  # Desktop entry, icons and i18n catalogs.
+  (
+    cd packaging/archlinux/src || exit 1
+    find usr -type f ! -name .gitkeep -exec install -Dm644 '{}' "${pkgdir}/{}" ';'
+  )
+  install -Dm644 README.md "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+
+  install -Dm644 "LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}
