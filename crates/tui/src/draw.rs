@@ -16,6 +16,10 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Clear, List, ListItem, ListState, Paragraph, Wrap};
 
 pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) {
+  // Filled again by the task page when it is drawn.
+  if let Some(form) = &app.task_form {
+    form.tails.borrow_mut().clear();
+  }
   let area = frame.area();
   frame.render_widget(Block::new().bg(theme.background).fg(theme.foreground), area);
   if area.width < argvus_tui::MIN_WIDTH || area.height < argvus_tui::MIN_HEIGHT {
@@ -58,7 +62,16 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) {
     Some(&totals),
   );
   match (app.page, &app.task_form) {
-    (Page::Task, Some(form)) => crate::task_page::draw(frame, body, app, form, theme),
+    // The whole width, so the text starts at the first column and the
+    // terminal's selection copies no margin with it.
+    (Page::Task, Some(form)) => {
+      let wide = Rect {
+        x: area.x,
+        width: area.width,
+        ..body
+      };
+      crate::task_page::draw(frame, wide, app, form, theme);
+    }
     (Page::Main | Page::Task, _) => draw_main(frame, body, app, theme),
     (Page::Backups, _) => draw_backups(frame, body, app, theme),
     (Page::Settings, _) => draw_settings(frame, body, app, theme),

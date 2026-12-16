@@ -6,10 +6,15 @@ use argvus_todo_core::backup;
 use argvus_todo_core::config::Config;
 use argvus_todo_core::paths::Paths;
 use argvus_todo_core::texts::Texts;
-use argvus_todo_tui::{App, BoardRow, DescriptionTab, Flow, Overlay, Page, Pane, TaskField};
+use argvus_todo_tui::{
+  App, BoardRow, Clipboard, ClipboardError, DescriptionTab, Flow, Overlay, Page, Pane, TaskField,
+  TaskForm,
+};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
+use std::cell::RefCell;
+use std::rc::Rc;
 
 struct Fixture {
   _directory: tempfile::TempDir,
@@ -618,4 +623,287 @@ fn a_new_task_needs_a_title_and_keeps_the_editor_open() {
     matches!(app.board_selection(), Some(BoardRow::Task(id)) if id == view.sections[0].active[2].id),
     "the new task is selected"
   );
+}
+
+fn chord(app: &mut App, code: KeyCode, modifiers: KeyModifiers) {
+  app.key(KeyEvent::new(code, modifiers));
+}
+
+/// Opens the first task in the task editor.
+fn edit_first_task(app: &mut App) {
+  select(app, |row| matches!(row, BoardRow::Task(_)));
+  press(app, KeyCode::Enter);
+  assert_eq!(app.page, Page::Task);
+}
+
+/// A clipboard in memory, shared with the test: what was copied, what
+/// Ctrl+V pastes, and whether it fails.
+#[derive(Clone, Default)]
+struct FakeClipboard(Rc<RefCell<FakeState>>);
+
+#[derive(Default)]
+struct FakeState {
+  copied: Vec<String>,
+  content: String,
+  broken: bool,
+}
+
+impl FakeClipboard {
+  fn copied(&self) -> Vec<String> {
+    self.0.borrow().copied.clone()
+  }
+
+  fn hold(&self, text: &str) {
+    self.0.borrow_mut().content = text.to_owned();
+  }
+
+  fn break_it(&self) {
+    self.0.borrow_mut().broken = true;
+  }
+}
+
+impl Clipboard for FakeClipboard {
+  fn copy(&mut self, text: &str) -> Result<(), ClipboardError> {
+    let mut state = self.0.borrow_mut();
+    if state.broken {
+      return Err(ClipboardError);
+    }
+    state.copied.push(text.to_owned());
+    state.content = text.to_owned();
+    Ok(())
+  }
+
+  fn paste(&mut self) -> Result<String, ClipboardError> {
+    let state = self.0.borrow();
+    if state.broken {
+      Err(ClipboardError)
+    } else {
+      Ok(state.content.clone())
+    }
+  }
+}
+
+fn form(app: &App) -> &TaskForm {
+  app.task_form.as_ref().expect("task editor")
+}
+
+#[test]
+fn ctrl_c_copies_the_selection_or_the_whole_field() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  let clipboard = FakeClipboard::default();
+  app.set_clipboard(clipboard.clone());
+  edit_first_task(&mut app);
+
+  chord(&mut app, KeyCode::Char('c'), KeyModifiers::CONTROL);
+  press(&mut app, KeyCode::Home);
+  press(&mut app, KeyCode::Right);
+  for _ in 0..3 {
+    chord(&mut app, KeyCode::Right, KeyModifiers::SHIFT);
+  }
+  chord(&mut app, KeyCode::Char('c'), KeyModifiers::CONTROL);
+  press(&mut app, KeyCode::Tab);
+  type_text(&mut app, "notes");
+  chord(&mut app, KeyCode::Char('a'), KeyModifiers::CONTROL);
+  chord(&mut app, KeyCode::Char('c'), KeyModifiers::CONTROL);
+  assert_eq!(clipboard.copied(), ["first", "irs", "notes"]);
+  let status = app.status.as_ref().expect("status");
+  assert_eq!(
+    (status.text.as_str(), status.is_error),
+    ("Copied to the clipboard", false)
+  );
+  assert_eq!(app.page, Page::Task, "copying keeps the editor open");
+  assert_eq!(
+    app.task_form.as_ref().expect("form").description.text(),
+    "notes",
+    "Ctrl+A and Ctrl+C do not change the text"
+  );
+
+  clipboard.break_it();
+  chord(&mut app, KeyCode::Char('c'), KeyModifiers::CONTROL);
+  assert!(app.status.as_ref().is_some_and(|status| status.is_error));
+  let footer = screen(&app, 140, 30);
+  for key in ["Ctrl+C", "Ctrl+V", "Ctrl+Z"] {
+    assert!(footer.contains(key), "the footer shows {key}");
+  }
+}
+
+#[test]
+fn ctrl_v_pastes_the_clipboard_and_ctrl_z_undoes() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  let clipboard = FakeClipboard::default();
+  clipboard.hold("pasted");
+  app.set_clipboard(clipboard.clone());
+  edit_first_task(&mut app);
+
+  chord(&mut app, KeyCode::Char('v'), KeyModifiers::CONTROL);
+  assert_eq!(form(&app).title.text(), "firstpasted");
+  type_text(&mut app, " two words");
+  assert_eq!(form(&app).title.text(), "firstpasted two words");
+  let undo = |app: &mut App| chord(app, KeyCode::Char('z'), KeyModifiers::CONTROL);
+  // A word at a time, then the space before it, then the paste.
+  for expected in [
+    "firstpasted two ",
+    "firstpasted two",
+    "firstpasted ",
+    "firstpasted",
+    "first",
+    "first",
+  ] {
+    undo(&mut app);
+    assert_eq!(form(&app).title.text(), expected);
+  }
+  chord(&mut app, KeyCode::Char('y'), KeyModifiers::CONTROL);
+  assert_eq!(form(&app).title.text(), "firstpasted", "Ctrl+Y redoes");
+  type_text(&mut app, "!");
+  chord(&mut app, KeyCode::Char('y'), KeyModifiers::CONTROL);
+  assert_eq!(
+    form(&app).title.text(),
+    "firstpasted!",
+    "a new change drops what was undone"
+  );
+
+  // Deleting with Backspace is undone at once too.
+  press(&mut app, KeyCode::Tab);
+  type_text(&mut app, "notes");
+  for _ in 0..3 {
+    press(&mut app, KeyCode::Backspace);
+  }
+  undo(&mut app);
+  assert_eq!(form(&app).description.text(), "notes");
+
+  clipboard.break_it();
+  chord(&mut app, KeyCode::Char('v'), KeyModifiers::CONTROL);
+  let status = app.status.as_ref().expect("status");
+  assert!(status.is_error && status.text.contains("Ctrl+Shift+V"));
+  assert_eq!(form(&app).description.text(), "notes");
+}
+
+#[test]
+fn ctrl_v_pastes_into_the_rename_popup() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  let clipboard = FakeClipboard::default();
+  clipboard.hold(" notes");
+  app.set_clipboard(clipboard);
+  select(&mut app, |row| matches!(row, BoardRow::Section(_)));
+  press(&mut app, KeyCode::Char('e'));
+  chord(&mut app, KeyCode::Char('v'), KeyModifiers::CONTROL);
+  press(&mut app, KeyCode::Enter);
+  assert_eq!(
+    app.view.as_ref().expect("project").sections[0].section.name,
+    "Development notes"
+  );
+}
+
+/// The screen as rows of text.
+fn screen_rows(app: &App, width: u16, height: u16) -> Vec<String> {
+  let theme = argvus_theme::Theme::load();
+  let mut terminal = Terminal::new(TestBackend::new(width, height)).expect("terminal");
+  terminal
+    .draw(|frame| argvus_todo_tui::draw_for_test(frame, app, &theme))
+    .expect("draw");
+  let buffer = terminal.backend().buffer();
+  (0..height)
+    .map(|y| {
+      (0..width)
+        .map(|x| buffer[(x, y)].symbol().to_owned())
+        .collect::<String>()
+        .trim_end()
+        .to_owned()
+    })
+    .collect()
+}
+
+#[test]
+fn the_text_rows_of_the_task_editor_hold_only_the_text() {
+  // The terminal's own mouse selection takes whole screen rows; with no
+  // frame and no margin on them, it copies the text alone.
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  edit_first_task(&mut app);
+  press(&mut app, KeyCode::Tab);
+  app.paste("one two\nthree");
+  // The preview joins the two lines into one paragraph, as Markdown does.
+  for (tab, texts) in [
+    (
+      DescriptionTab::Write,
+      ["first", "one two", "three"].as_slice(),
+    ),
+    (
+      DescriptionTab::Preview,
+      ["first", "one two three"].as_slice(),
+    ),
+  ] {
+    if form(&app).tab != tab {
+      chord(&mut app, KeyCode::Char('p'), KeyModifiers::CONTROL);
+    }
+    let rows = screen_rows(&app, 80, 30);
+    for &text in texts {
+      assert!(
+        rows.iter().any(|row| row == text),
+        "{tab:?}: a row holds just {text:?}: {rows:#?}"
+      );
+    }
+    // The rest of each text row is left for the terminal to erase, not
+    // drawn as spaces the selection would copy.
+    let tails = form(&app).tails.borrow().clone();
+    let title_row =
+      u16::try_from(rows.iter().position(|row| row == "first").expect("title")).expect("row");
+    assert!(
+      tails.contains(&(5, title_row)),
+      "{tab:?}: the title row ends after \"first\": {tails:?}"
+    );
+  }
+}
+
+#[test]
+fn up_and_down_move_through_the_rows_of_a_long_description() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  edit_first_task(&mut app);
+  press(&mut app, KeyCode::Tab);
+  // Drawing the page gives the width where the description's rows break.
+  screen(&app, 60, 30);
+  let width = form(&app).layout.get().description_width();
+  assert!(width > 10, "the description box has a width");
+  // One line, three rows on screen; the cursor is at its end, column 3.
+  app.paste(&"x".repeat(2 * width + 3));
+  let cursor = |app: &App| app.task_form.as_ref().expect("form").description.cursor();
+  press(&mut app, KeyCode::Up);
+  assert_eq!(cursor(&app), width + 3, "one row up, same column");
+  press(&mut app, KeyCode::Up);
+  assert_eq!(cursor(&app), 3);
+  press(&mut app, KeyCode::Down);
+  assert_eq!(cursor(&app), width + 3);
+  chord(&mut app, KeyCode::Down, KeyModifiers::SHIFT);
+  let form = app.task_form.as_ref().expect("form");
+  assert_eq!(
+    form.description.selection(),
+    Some(width + 3..2 * width + 3),
+    "Shift+Down selects a row"
+  );
+  assert!(app.is_typing());
+}
+
+#[test]
+fn accented_letters_are_typed_and_saved() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  edit_first_task(&mut app);
+  type_text(&mut app, " ação é");
+  press(&mut app, KeyCode::Tab);
+  type_text(&mut app, "Ãü ç");
+  chord(&mut app, KeyCode::Char('s'), KeyModifiers::CONTROL);
+  assert_eq!(app.page, Page::Main);
+  let task = &app.view.as_ref().expect("view").sections[0].active[0];
+  assert_eq!(task.title, "first ação é");
+  assert_eq!(task.description.as_deref(), Some("Ãü ç"));
 }

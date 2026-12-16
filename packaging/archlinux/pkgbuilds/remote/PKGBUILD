@@ -18,6 +18,7 @@ depends=(
 )
 optdepends=(
   'argvus: ARGVUS theme and language, the argvus todo command and the TUI outside a terminal'
+  'wl-clipboard: copy text from the terminal interface on Wayland'
 )
 makedepends=('cargo' 'pkgconf')
 # makepkg LTO adds -flto=auto to CFLAGS: the bundled SQLite would become GCC

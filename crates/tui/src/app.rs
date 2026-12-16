@@ -2,6 +2,8 @@
 //! `Store`; this module only decides which operation a key asks for and keeps
 //! the selection on the same item, by its ID, when the data is reloaded.
 
+use crate::clipboard::{Clipboard, ClipboardError, SystemClipboard};
+use crate::field::{Field, FieldOutcome};
 use crate::markdown::{self, Palette};
 use argvus_todo_core::backup::{self, BackupEntry, BackupKind};
 pub use argvus_todo_core::board::{self, BoardRow};
@@ -16,6 +18,8 @@ use argvus_todo_core::{
 use argvus_tui::confirm::{ConfirmOutcome, ConfirmState};
 use argvus_tui::text_editor::{EditorOutcome, TextEditor};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ratatui::layout::Rect;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -86,23 +90,60 @@ pub enum DescriptionTab {
 #[derive(Debug)]
 pub struct TaskForm {
   pub target: TaskTarget,
-  pub title: TextEditor,
-  pub description: TextEditor,
+  pub title: Field,
+  pub description: Field,
   pub field: TaskField,
   pub tab: DescriptionTab,
   /// First line of the preview shown.
   pub preview_scroll: u16,
+  /// Where the page was last drawn.
+  pub layout: Cell<FormLayout>,
+  /// Where the text of each row of the fields ends, on the last frame. The
+  /// rest of those rows is erased by the terminal instead of drawn as
+  /// spaces, so the terminal's mouse selection copies no trailing spaces.
+  pub tails: RefCell<Vec<(u16, u16)>>,
+}
+
+/// Where the task editor drew the description: Up and Down move through
+/// the rows it breaks into at its width.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct FormLayout {
+  /// Inside the description's frame.
+  pub description: Rect,
+  /// The first row (or preview line) of the description shown.
+  pub description_top: usize,
+}
+
+impl FormLayout {
+  /// Where the rows of the description break; unbounded before the first
+  /// frame.
+  pub fn description_width(&self) -> usize {
+    match self.description.width {
+      0 => usize::MAX,
+      width => usize::from(width),
+    }
+  }
 }
 
 impl TaskForm {
   fn new(target: TaskTarget, title: &str, description: &str) -> Self {
     Self {
       target,
-      title: TextEditor::single_line("", title),
-      description: TextEditor::multi_line("", description),
+      title: Field::single_line(title),
+      description: Field::multi_line(description),
       field: TaskField::Title,
       tab: DescriptionTab::Write,
       preview_scroll: 0,
+      layout: Cell::new(FormLayout::default()),
+      tails: RefCell::new(Vec::new()),
+    }
+  }
+
+  /// The field under the keyboard, for copying.
+  fn focused(&self) -> &Field {
+    match self.field {
+      TaskField::Title => &self.title,
+      TaskField::Description => &self.description,
     }
   }
 
@@ -112,12 +153,18 @@ impl TaskForm {
   }
 
   fn toggle_tab(&mut self) {
-    self.tab = match self.tab {
+    self.show_tab(match self.tab {
       DescriptionTab::Write => DescriptionTab::Preview,
       DescriptionTab::Preview => DescriptionTab::Write,
-    };
+    });
+  }
+
+  fn show_tab(&mut self, tab: DescriptionTab) {
+    if self.tab != tab {
+      self.tab = tab;
+      self.preview_scroll = 0;
+    }
     self.field = TaskField::Description;
-    self.preview_scroll = 0;
   }
 
   fn next_field(&mut self) {
@@ -129,20 +176,39 @@ impl TaskForm {
 
   /// Scrolls the preview by a key; other keys do nothing there.
   fn scroll_preview(&mut self, code: KeyCode) {
-    let lines = markdown::lines(&self.description.text(), Palette::PLAIN).len();
-    let last = u16::try_from(lines.saturating_sub(1)).unwrap_or(u16::MAX);
-    let scroll = self.preview_scroll;
-    self.preview_scroll = match code {
-      KeyCode::Up | KeyCode::Char('k') => scroll.saturating_sub(1),
-      KeyCode::Down | KeyCode::Char('j') => scroll.saturating_add(1),
-      KeyCode::PageUp => scroll.saturating_sub(10),
-      KeyCode::PageDown => scroll.saturating_add(10),
-      KeyCode::Home => 0,
-      KeyCode::End => last,
-      _ => scroll,
+    match code {
+      KeyCode::Up | KeyCode::Char('k') => self.scroll_preview_by(true, 1),
+      KeyCode::Down | KeyCode::Char('j') => self.scroll_preview_by(false, 1),
+      KeyCode::PageUp => self.scroll_preview_by(true, 10),
+      KeyCode::PageDown => self.scroll_preview_by(false, 10),
+      KeyCode::Home => self.preview_scroll = 0,
+      KeyCode::End => self.scroll_preview_by(false, u16::MAX),
+      _ => {}
     }
-    .min(last);
   }
+
+  fn scroll_preview_by(&mut self, up: bool, rows: u16) {
+    let scroll = self.preview_scroll;
+    self.preview_scroll = if up {
+      scroll.saturating_sub(rows)
+    } else {
+      scroll.saturating_add(rows).min(self.last_preview_line())
+    };
+  }
+
+  /// The last line the preview can start at. Formats the whole text, so it
+  /// runs only when the preview moves.
+  fn last_preview_line(&self) -> u16 {
+    let lines = markdown::lines(&self.description.text(), Palette::PLAIN).len();
+    u16::try_from(lines.saturating_sub(1)).unwrap_or(u16::MAX)
+  }
+}
+
+/// Ctrl+V. Ctrl+Shift+V is the terminal's own paste, which arrives as a
+/// bracketed paste instead.
+fn is_paste_chord(key: KeyEvent) -> bool {
+  matches!(key.code, KeyCode::Char('v' | 'V'))
+    && key.modifiers.difference(KeyModifiers::SHIFT) == KeyModifiers::CONTROL
 }
 
 /// The letter of a key, in lower case, and whether Shift was held. A letter
@@ -249,6 +315,8 @@ pub struct App {
   completed_shown: HashMap<SectionId, bool>,
   backup_cursor: usize,
   settings_cursor: usize,
+  /// Where Ctrl+C writes and Ctrl+V reads.
+  clipboard: Box<dyn Clipboard>,
 }
 
 impl App {
@@ -273,9 +341,15 @@ impl App {
       completed_shown: HashMap::new(),
       backup_cursor: 0,
       settings_cursor: 0,
+      clipboard: Box::new(SystemClipboard),
     };
     app.reload();
     app
+  }
+
+  /// Replaces the clipboard, so tests leave the real one alone.
+  pub fn set_clipboard(&mut self, clipboard: impl Clipboard + 'static) {
+    self.clipboard = Box::new(clipboard);
   }
 
   /// Reads everything again, keeping the selection on the same items.
@@ -447,6 +521,19 @@ impl App {
         && self.task_form.as_ref().is_some_and(TaskForm::is_typing))
   }
 
+  /// Ctrl+V: pastes the clipboard where a bracketed paste would go.
+  fn paste_from_clipboard(&mut self) {
+    match self.clipboard.paste() {
+      Ok(text) => self.paste(&text),
+      Err(ClipboardError) => {
+        self.status = Some(Status {
+          text: self.texts.tr("error.clipboard_paste"),
+          is_error: true,
+        });
+      }
+    }
+  }
+
   pub fn paste(&mut self, text: &str) {
     if let Some(Overlay::Edit { editor, .. }) = &mut self.overlay {
       editor.paste(text);
@@ -490,6 +577,10 @@ impl App {
     match overlay {
       Overlay::Help => {}
       Overlay::Description { task, scroll } => self.description_key(task, scroll, key),
+      Overlay::Edit { target, editor } if is_paste_chord(key) => {
+        self.overlay = Some(Overlay::Edit { target, editor });
+        self.paste_from_clipboard();
+      }
       Overlay::Edit { target, mut editor } => match editor.handle(key) {
         EditorOutcome::Pending => self.overlay = Some(Overlay::Edit { target, editor }),
         EditorOutcome::Cancelled => {}
@@ -803,9 +894,9 @@ impl App {
   }
 
   /// Keys of the task editor: Tab moves between the fields, Ctrl+P switches
-  /// the description between Write and Preview, Ctrl+S (or Enter in the
-  /// title) saves and Esc cancels. Other keys edit the field, or scroll the
-  /// preview.
+  /// the description between Write and Preview, Ctrl+C copies, Ctrl+V
+  /// pastes, Ctrl+S (or Enter in the title) saves and Esc cancels. Other
+  /// keys edit the field (Ctrl+Z undoes), or scroll the preview.
   fn task_key(&mut self, key: KeyEvent) {
     let Some(form) = self.task_form.as_mut() else {
       self.page = Page::Main;
@@ -816,19 +907,44 @@ impl App {
       KeyCode::Esc => self.close_task_form(),
       KeyCode::Char('s' | 'S') if control => self.save_task_form(),
       KeyCode::Char('p' | 'P') if control => form.toggle_tab(),
+      KeyCode::Char('c' | 'C') if control => self.copy_from_task_form(),
+      _ if is_paste_chord(key) => self.paste_from_clipboard(),
       KeyCode::Tab | KeyCode::BackTab => form.next_field(),
       _ => match (form.field, form.tab) {
         (TaskField::Title, _) => {
-          if let EditorOutcome::Saved(_) = form.title.handle(key) {
+          // One line: it scrolls sideways instead of breaking into rows.
+          if form.title.handle(key, usize::MAX) == FieldOutcome::Submit {
             self.save_task_form();
           }
         }
         (TaskField::Description, DescriptionTab::Write) => {
-          form.description.handle(key);
+          let width = form.layout.get().description_width();
+          form.description.handle(key, width);
         }
         (TaskField::Description, DescriptionTab::Preview) => form.scroll_preview(key.code),
       },
     }
+  }
+
+  /// Copies the selection of the field in use, or all of it. In the preview
+  /// that is the description as written, with its Markdown.
+  fn copy_from_task_form(&mut self) {
+    let Some(form) = &self.task_form else { return };
+    let field = form.focused();
+    let text = field.selected_text().unwrap_or_else(|| field.text());
+    if text.is_empty() {
+      return;
+    }
+    self.status = Some(match self.clipboard.copy(&text) {
+      Ok(()) => Status {
+        text: self.texts.tr("tui.copied"),
+        is_error: false,
+      },
+      Err(ClipboardError) => Status {
+        text: self.texts.tr("error.clipboard"),
+        is_error: true,
+      },
+    });
   }
 
   /// Saves the task editor; after an error the page stays open with the text.

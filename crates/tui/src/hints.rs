@@ -47,7 +47,14 @@ pub fn footer(app: &App) -> Vec<(&'static str, String)> {
         form.field == TaskField::Description && form.tab == DescriptionTab::Preview
       });
       if previewing {
-        hints.push(hint("↑↓", "hint.scroll"));
+        hints.extend([hint("↑↓", "hint.scroll"), hint("Ctrl+C", "hint.copy")]);
+      } else {
+        hints.extend([
+          hint("Shift+←→↑↓", "hint.select_text"),
+          hint("Ctrl+C", "hint.copy"),
+          hint("Ctrl+V", "hint.paste"),
+          hint("Ctrl+Z", "hint.undo"),
+        ]);
       }
       hints.extend([
         hint("Ctrl+P", "hint.write_or_preview"),
