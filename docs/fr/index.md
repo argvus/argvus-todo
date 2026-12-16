@@ -36,6 +36,8 @@ Les noms de projets et de sections comptent jusqu'à 120 caractères. Les titres
 
 La fenêtre s'ouvre à `1380 × 840`, la taille du Centre de Contrôle d'ARGVUS ; dans ARGVUS, elle flotte, centrée à l'écran. La fenêtre comporte une barre latérale avec la liste **Projets**, qui indique le nombre de tâches en attente de chaque projet, et les entrées **Nouveau projet** (p), **Sauvegardes et export** (b) et **Réglages** (,). Le tableau à droite commence par le nom et le résumé (tâches en attente, terminées et total) du projet sélectionné. Chaque section affiche son nom avec ses nombres de tâches en attente et terminées. Le **+** de l'en-tête d'une section ajoute une tâche à cette section (**n** fait de même dans la section courante). Le tableau affiche aussi les zones des tâches terminées et **Ajouter une section**.
 
+Chaque en-tête de section porte une flèche au début : cliquez dessus pour réduire ou développer la section. Un clic droit n'importe où sur l'en-tête fait de même, et le menu d'actions de la section propose **Réduire la section** ou **Développer la section**. Une section réduite n'affiche que son en-tête ; ses tâches, sa ligne **Ajouter une tâche** et sa zone des tâches terminées sont masquées. Le bouton **Tout réduire** ou **Tout développer** de l'en-tête du projet agit sur toutes les sections du projet (Maj+C) : si une section est développée, toutes se réduisent ; si toutes sont réduites, toutes se développent. L'état est enregistré dans la base de données, donc l'interface en terminal et la fenêtre affichent le même état.
+
 Raccourcis clavier dans la fenêtre, lorsqu'aucun champ de texte n'a le focus :
 
 | Touche | Action |
@@ -51,11 +53,17 @@ Raccourcis clavier dans la fenêtre, lorsqu'aucun champ de texte n'a le focus :
 | Alt + Haut / Bas | Déplacer l'élément sélectionné vers le haut ou le bas |
 | b | Sauvegardes et export |
 | Virgule | Réglages |
+| c | Réduire ou développer la section de la ligne sélectionnée |
+| Maj + C | Réduire ou développer toutes les sections du projet |
 | Échap | Revenir en arrière, ou fermer la fenêtre depuis la barre latérale |
 
 Dans l'éditeur, Tab passe au champ suivant, **Ctrl+S** ou **Ctrl+Entrée** enregistre, et Échap annule. Sur la page des sauvegardes, **c** crée une sauvegarde et **x** exporte en JSON.
 
 ARGVUS TODO vérifie la base de données chaque seconde. Lorsqu'une tâche change dans l'interface en terminal ou en ligne de commande, la fenêtre se met à jour toute seule.
+
+Sous le titre de chaque tâche, le tableau affiche la description mise en forme en Markdown, jusqu'à quatre lignes ; le texte complet figure dans l'info-bulle. L'éditeur affiche le champ de description et un **Aperçu** en direct à côté, avec une ligne qui liste la syntaxe Markdown. Sont pris en charge : titres, **gras**, *italique*, ~~barré~~, `code en ligne`, blocs de code, listes à puces, numérotées et imbriquées, listes de tâches `[x]`, citations, lignes horizontales et liens. Seuls les liens `http`, `https` et `mailto` sont cliquables ; le HTML brut s'affiche comme texte. La description est enregistrée telle que vous l'avez saisie.
+
+Les touches mortes et la touche Compose créent des lettres accentuées dans les champs de texte de la fenêtre et dans la superposition d'ajout rapide (par exemple ´ suivi de a donne á), même sans méthode de saisie.
 
 ## Ajout rapide
 
@@ -64,6 +72,8 @@ ARGVUS TODO vérifie la base de données chaque seconde. Lorsqu'une tâche chang
 ## Interface en terminal
 
 Lancez-la avec `argvus-todo --tui`. La taille minimale est de 60 colonnes sur 18 lignes.
+
+Les sections affichent ▾ lorsqu'elles sont développées et ▸ lorsqu'elles sont réduites. `c` réduit ou développe la section de la ligne sélectionnée, `C` agit sur toutes les sections du projet ; une section réduite n'affiche que son en-tête. `v` ouvre la description mise en forme de la tâche sélectionnée dans une fenêtre en lecture seule ; si la tâche n'a pas de description, un avertissement l'indique. L'interface en terminal ne gère pas la souris.
 
 | Touche | Action |
 |---|---|
@@ -76,7 +86,10 @@ Lancez-la avec `argvus-todo --tui`. La taille minimale est de 60 colonnes sur 18
 | s | Nouvelle section |
 | p | Nouveau projet |
 | e ou F2 | Modifier le titre ou le nom |
-| E | Modifier la description d'une tâche |
+| E | Modifier la description d'une tâche (Markdown) |
+| v | Afficher la description mise en forme (fenêtre : ↑↓ / j k défilent, PgPréc / PgSuiv, Début / Fin ; `e` ou `E` modifie, Échap, q ou v ferme) |
+| c | Réduire ou développer la section de la ligne sélectionnée |
+| C | Réduire ou développer toutes les sections du projet |
 | d ou Suppr | Supprimer l'élément sélectionné (après confirmation) |
 | K / J ou Alt + Haut / Bas | Déplacer l'élément sélectionné vers le haut ou le bas |
 | b | Sauvegardes (c crée une sauvegarde, x exporte en JSON) |
@@ -161,7 +174,7 @@ argvus-todo import-json FILE            # demande confirmation
 argvus-todo import-json FILE --yes      # importe sans demander
 ```
 
-L'import **remplace toutes les données** par le contenu du fichier. Le fichier est entièrement vérifié au préalable ; s'il est invalide, rien ne change. Lorsqu'il est valide, les données actuelles sont d'abord enregistrées dans une sauvegarde de sécurité nommée `argvus-todo-before-import-….db` dans `backups/sqlite/`.
+L'import **remplace toutes les données** par le contenu du fichier. Le fichier est entièrement vérifié au préalable ; s'il est invalide, rien ne change. Chaque section possède un champ `"collapsed"` (`true` ou `false`). La version du format reste 1 : un fichier sans ce champ s'importe avec toutes les sections développées, et les versions antérieures ignorent le champ. Lorsqu'il est valide, les données actuelles sont d'abord enregistrées dans une sauvegarde de sécurité nommée `argvus-todo-before-import-….db` dans `backups/sqlite/`.
 
 La fenêtre et l'interface en terminal exportent et importent aussi. Sur la page **Sauvegardes et export**, **Exporter en JSON** enregistre le fichier dans le dossier par défaut, **Exporter en JSON vers…** demande une destination (un sélecteur de fichiers dans la fenêtre, un chemin dans l'interface en terminal), et **Importer un JSON…** remplace toutes les données par le fichier choisi après confirmation, avec **Annuler** en premier focus.
 

@@ -36,6 +36,8 @@ I nomi di progetti e sezioni sono lunghi fino a 120 caratteri. Titoli e nomi ven
 
 La finestra si apre a `1380 × 840`, la dimensione del Centro di Controllo di ARGVUS; in ARGVUS è flottante e centrata sullo schermo. La finestra ha una barra laterale con l'elenco **Progetti**, che mostra il numero di attività in sospeso di ciascun progetto, e le voci **Nuovo progetto** (p), **Backup ed esportazione** (b) e **Impostazioni** (,). La lavagna a destra si apre con il nome e il riepilogo (attività in sospeso, completate e totali) del progetto selezionato. Ogni sezione mostra il proprio nome con i conteggi di attività in sospeso e completate. Il **+** nell'intestazione di una sezione aggiunge un'attività a quella sezione (**n** fa lo stesso nella sezione corrente). La lavagna mostra anche le aree delle completate e **Aggiungi sezione**.
 
+Ogni intestazione di sezione ha una freccia all'inizio: fai clic su di essa per comprimere o espandere la sezione. Un clic destro in qualsiasi punto dell'intestazione fa lo stesso, e il menu azioni della sezione offre **Comprimi sezione** o **Espandi sezione**. Una sezione compressa mostra solo la sua intestazione; le sue attività, la riga **Aggiungi attività** e la sua area delle completate sono nascoste. Il pulsante **Comprimi tutto** o **Espandi tutto** nell'intestazione del progetto agisce su tutte le sezioni del progetto (Maiusc+C): se almeno una sezione è espansa, si comprimono tutte; se tutte sono compresse, si espandono tutte. Lo stato viene salvato nel database, quindi l'interfaccia da terminale e la finestra mostrano lo stesso stato.
+
 Scorciatoie da tastiera nella finestra, quando nessun campo di testo ha il fuoco:
 
 | Tasto | Azione |
@@ -51,11 +53,17 @@ Scorciatoie da tastiera nella finestra, quando nessun campo di testo ha il fuoco
 | Alt + Su / Giù | Sposta l'elemento selezionato in su o in giù |
 | b | Backup ed esportazione |
 | Virgola | Impostazioni |
+| c | Comprimi o espandi la sezione della riga selezionata |
+| Maiusc + C | Comprimi o espandi tutte le sezioni del progetto |
 | Esc | Torna indietro, oppure chiude la finestra dalla barra laterale |
 
 Nell'editor, Tab passa al campo successivo, **Ctrl+S** o **Ctrl+Invio** salva, ed Esc annulla. Nella pagina dei backup, **c** crea un backup e **x** esporta in JSON.
 
 ARGVUS TODO controlla il database ogni secondo. Quando un'attività cambia nell'interfaccia da terminale o dalla riga di comando, la finestra si aggiorna da sola.
+
+Sotto il titolo di ogni attività, la lavagna mostra la descrizione formattata in Markdown, fino a quattro righe; il testo completo è nel suggerimento. L'editor mostra il campo della descrizione e un'**Anteprima** in tempo reale affiancata, con una riga che elenca la sintassi Markdown. Sono supportati: titoli, **grassetto**, *corsivo*, ~~barrato~~, `codice inline`, blocchi di codice, elenchi puntati, numerati e annidati, elenchi di attività `[x]`, citazioni, linee orizzontali e link. Solo i link `http`, `https` e `mailto` sono cliccabili; l'HTML grezzo viene mostrato come testo. La descrizione viene salvata come l'hai scritta.
+
+I tasti morti e il tasto Compose creano lettere accentate nei campi di testo della finestra e nella sovrapposizione di aggiunta rapida (per esempio ´ seguito da a dà á), anche senza un metodo di input.
 
 ## Aggiunta rapida
 
@@ -64,6 +72,8 @@ ARGVUS TODO controlla il database ogni secondo. Quando un'attività cambia nell'
 ## Interfaccia da terminale
 
 Avviala con `argvus-todo --tui`. La dimensione minima è di 60 colonne per 18 righe.
+
+Le sezioni mostrano ▾ quando sono espanse e ▸ quando sono compresse. `c` comprime o espande la sezione della riga selezionata, `C` tutte le sezioni del progetto; una sezione compressa mostra solo la sua intestazione. `v` apre la descrizione formattata dell'attività selezionata in una finestra a sola lettura; se l'attività non ha descrizione, compare un avviso. L'interfaccia da terminale non supporta il mouse.
 
 | Tasto | Azione |
 |---|---|
@@ -76,7 +86,10 @@ Avviala con `argvus-todo --tui`. La dimensione minima è di 60 colonne per 18 ri
 | s | Nuova sezione |
 | p | Nuovo progetto |
 | e o F2 | Modifica titolo o nome |
-| E | Modifica la descrizione di un'attività |
+| E | Modifica la descrizione di un'attività (Markdown) |
+| v | Mostra la descrizione formattata (finestra: ↑↓ / j k scorrono, PgSu / PgGiù, Home / Fine; `e` o `E` modifica, Esc, q o v chiude) |
+| c | Comprimi o espandi la sezione della riga selezionata |
+| C | Comprimi o espandi tutte le sezioni del progetto |
 | d o Canc | Elimina l'elemento selezionato (dopo conferma) |
 | K / J o Alt + Su / Giù | Sposta l'elemento selezionato in su o in giù |
 | b | Backup (c crea un backup, x esporta in JSON) |
@@ -161,7 +174,7 @@ argvus-todo import-json FILE            # chiede conferma
 argvus-todo import-json FILE --yes      # importa senza chiedere
 ```
 
-L'importazione **sostituisce tutti i dati** con il contenuto del file. Il file viene controllato interamente prima; se non è valido, non cambia nulla. Se è valido, i dati attuali vengono prima salvati come backup di sicurezza chiamato `argvus-todo-before-import-….db` in `backups/sqlite/`.
+L'importazione **sostituisce tutti i dati** con il contenuto del file. Il file viene controllato interamente prima; se non è valido, non cambia nulla. Ogni sezione ha un campo `"collapsed"` (`true` o `false`). La versione del formato resta 1: un file senza il campo viene importato con tutte le sezioni espanse, e le versioni precedenti ignorano il campo. Se è valido, i dati attuali vengono prima salvati come backup di sicurezza chiamato `argvus-todo-before-import-….db` in `backups/sqlite/`.
 
 Anche la finestra e l'interfaccia da terminale esportano e importano. Nella pagina **Backup ed esportazione**, **Esporta JSON** salva il file nella cartella predefinita, **Esporta JSON in…** chiede una destinazione (una finestra di selezione nella finestra, un percorso nell'interfaccia da terminale), e **Importa JSON…** sostituisce tutti i dati con il file scelto dopo la conferma, con **Annulla** con il fuoco per primo.
 

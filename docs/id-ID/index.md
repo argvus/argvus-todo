@@ -36,6 +36,8 @@ Nama proyek dan bagian dapat berisi hingga 120 karakter. Judul dan nama dipangka
 
 Jendela dibuka dengan ukuran `1380 × 840`, sama dengan ukuran ARGVUS Control Center; di ARGVUS jendela ini melayang, terpusat di layar. Jendela memiliki bilah sisi dengan daftar **Proyek** yang menampilkan jumlah tugas yang belum selesai di setiap proyek, serta entri **Proyek baru** (p), **Cadangan dan ekspor** (b), dan **Pengaturan** (,). Papan di sebelah kanan dimulai dengan nama dan ringkasan (tugas belum selesai, selesai, dan total) dari proyek yang dipilih. Setiap bagian menampilkan namanya beserta jumlah tugas belum selesai dan selesai. **+** pada header bagian menambahkan tugas ke bagian tersebut (**n** melakukan hal yang sama di bagian saat ini). Papan juga menampilkan area Selesai dan **Tambah bagian**.
 
+Setiap header bagian memiliki panah di awalnya: klik untuk menciutkan atau memperluas bagian. Klik kanan di mana saja pada header melakukan hal yang sama, dan menu aksi bagian menawarkan **Ciutkan bagian** atau **Perluas bagian**. Bagian yang diciutkan hanya menampilkan header-nya; tugasnya, baris **Tambah tugas**, dan area Selesainya disembunyikan. Tombol **Ciutkan semua** atau **Perluas semua** di header proyek melakukan hal yang sama untuk semua bagian proyek (Shift+C): jika ada bagian yang diperluas, semuanya diciutkan; jika semuanya diciutkan, semuanya diperluas. Status ini disimpan di basis data, sehingga antarmuka terminal dan jendela menampilkan status yang sama.
+
 Pintasan keyboard di jendela, ketika tidak ada kolom teks yang memiliki fokus:
 
 | Tombol | Aksi |
@@ -51,11 +53,17 @@ Pintasan keyboard di jendela, ketika tidak ada kolom teks yang memiliki fokus:
 | Alt + Atas / Bawah | Memindahkan item yang dipilih ke atas atau ke bawah |
 | b | Cadangan dan ekspor |
 | Koma | Pengaturan |
+| c | Menciutkan atau memperluas bagian dari baris yang dipilih |
+| Shift + C | Menciutkan atau memperluas semua bagian proyek |
 | Esc | Kembali, atau menutup jendela dari bilah sisi |
 
 Di editor, Tab berpindah ke kolom berikutnya, **Ctrl+S** atau **Ctrl+Enter** menyimpan, dan Esc membatalkan. Di halaman cadangan, **c** membuat cadangan dan **x** mengekspor JSON.
 
 ARGVUS TODO memeriksa basis data setiap detik. Ketika sebuah tugas berubah di antarmuka terminal atau di baris perintah, jendela diperbarui sendiri.
+
+Di bawah judul setiap tugas, papan menampilkan deskripsi yang diformat sebagai Markdown, hingga empat baris; teks lengkapnya ada di tooltip. Editor menampilkan kolom deskripsi dan **Pratinjau** langsung berdampingan, dengan satu baris yang mendaftar sintaks Markdown. Yang didukung: judul, **tebal**, *miring*, ~~coret~~, `kode sebaris`, blok kode, daftar berpoin, bernomor, dan bertingkat, daftar tugas `[x]`, kutipan, garis horizontal, dan tautan. Hanya tautan `http`, `https`, dan `mailto` yang bisa diklik; HTML mentah ditampilkan sebagai teks. Deskripsi disimpan persis seperti yang Anda ketik.
+
+Tombol mati dan tombol Compose membuat huruf beraksen di kolom teks jendela dan di overlay tambah cepat (misalnya ´ diikuti a menghasilkan á), tanpa perlu metode input.
 
 ## Tambah cepat
 
@@ -64,6 +72,8 @@ ARGVUS TODO memeriksa basis data setiap detik. Ketika sebuah tugas berubah di an
 ## Antarmuka terminal
 
 Jalankan dengan `argvus-todo --tui`. Ukuran minimum adalah 60 kolom × 18 baris.
+
+Bagian menampilkan ▾ saat diperluas dan ▸ saat diciutkan. `c` menciutkan atau memperluas bagian dari baris yang dipilih, `C` untuk semua bagian proyek; bagian yang diciutkan hanya menampilkan header-nya. `v` membuka deskripsi terformat dari tugas yang dipilih dalam popup hanya-baca; tugas tanpa deskripsi menampilkan pesan. Antarmuka terminal tidak mendukung mouse.
 
 | Tombol | Aksi |
 |---|---|
@@ -76,7 +86,10 @@ Jalankan dengan `argvus-todo --tui`. Ukuran minimum adalah 60 kolom × 18 baris.
 | s | Bagian baru |
 | p | Proyek baru |
 | e atau F2 | Mengedit judul atau nama |
-| E | Mengedit deskripsi tugas |
+| E | Mengedit deskripsi tugas (Markdown) |
+| v | Melihat deskripsi terformat (popup: ↑↓ / j k gulir, PgUp / PgDn, Home / End; `e` atau `E` mengedit, Esc, q, atau v menutup) |
+| c | Menciutkan atau memperluas bagian dari baris yang dipilih |
+| C | Menciutkan atau memperluas semua bagian proyek |
 | d atau Delete | Menghapus item yang dipilih (setelah konfirmasi) |
 | K / J atau Alt + Atas / Bawah | Memindahkan item yang dipilih ke atas atau ke bawah |
 | b | Cadangan (c membuat cadangan, x mengekspor JSON) |
@@ -161,7 +174,7 @@ argvus-todo import-json FILE            # meminta konfirmasi
 argvus-todo import-json FILE --yes      # mengimpor tanpa bertanya
 ```
 
-Impor **mengganti semua data** dengan isi berkas. Berkas diperiksa lengkap terlebih dahulu; jika tidak valid, tidak ada yang berubah. Jika valid, data saat ini disimpan lebih dulu sebagai cadangan pengaman bernama `argvus-todo-before-import-….db` di `backups/sqlite/`.
+Impor **mengganti semua data** dengan isi berkas. Berkas diperiksa lengkap terlebih dahulu; jika tidak valid, tidak ada yang berubah. Setiap bagian memiliki kolom `"collapsed"` (`true` atau `false`). Versi format tetap 1: berkas tanpa kolom ini diimpor dengan semua bagian diperluas, dan rilis lama mengabaikan kolom ini. Jika valid, data saat ini disimpan lebih dulu sebagai cadangan pengaman bernama `argvus-todo-before-import-….db` di `backups/sqlite/`.
 
 Jendela dan antarmuka terminal juga dapat mengekspor dan mengimpor. Di halaman **Cadangan dan ekspor**, **Ekspor JSON** menyimpan berkas ke folder bawaan, **Ekspor JSON ke…** meminta tujuan (dialog berkas di jendela, path di antarmuka terminal), dan **Impor JSON…** mengganti semua data dengan berkas yang dipilih setelah konfirmasi. Fokus pertama ada pada **Batal**.
 

@@ -36,6 +36,8 @@ Projekt- und Abschnittsnamen sind bis zu 120 Zeichen lang. Titel und Namen werde
 
 Das Fenster öffnet sich mit `1380 × 840`, der Größe des ARGVUS Control Centers; in ARGVUS schwebt es zentriert auf dem Bildschirm. Das Fenster hat eine Seitenleiste mit der Liste **Projekte**, in der die Anzahl offener Aufgaben je Projekt steht, sowie den Einträgen **Neues Projekt** (p), **Sicherungen und Export** (b) und **Einstellungen** (,). Die Ansicht rechts beginnt mit Name und Zusammenfassung (offene, erledigte und alle Aufgaben) des gewählten Projekts. Jeder Abschnitt zeigt seinen Namen mit der Anzahl offener und erledigter Aufgaben. Das **+** in der Abschnittszeile fügt dem Abschnitt eine Aufgabe hinzu (**n** tut dasselbe im aktuellen Abschnitt). Außerdem zeigt die Ansicht die Bereiche „Erledigt“ und **Abschnitt hinzufügen**.
 
+Jede Abschnittszeile hat am Anfang einen Pfeil: Ein Klick darauf klappt den Abschnitt ein oder aus. Ein Rechtsklick irgendwo auf die Abschnittszeile tut dasselbe, und das Aktionsmenü des Abschnitts bietet **Abschnitt einklappen** oder **Abschnitt ausklappen**. Ein eingeklappter Abschnitt zeigt nur seine Zeile; seine Aufgaben, die Zeile **Aufgabe hinzufügen** und sein Bereich „Erledigt“ sind ausgeblendet. Die Schaltfläche **Alle einklappen** bzw. **Alle ausklappen** in der Projektzeile wirkt auf alle Abschnitte des Projekts (Shift+C): Ist ein Abschnitt ausgeklappt, klappen alle ein; sind alle eingeklappt, klappen alle aus. Der Zustand wird in der Datenbank gespeichert, sodass Fenster und Terminal-Oberfläche dasselbe zeigen.
+
 Tastenkürzel im Fenster, wenn kein Textfeld den Fokus hat:
 
 | Taste | Aktion |
@@ -51,11 +53,17 @@ Tastenkürzel im Fenster, wenn kein Textfeld den Fokus hat:
 | Alt + Hoch / Runter | Ausgewähltes Element nach oben oder unten verschieben |
 | b | Sicherungen und Export |
 | Komma | Einstellungen |
+| c | Den Abschnitt der ausgewählten Zeile ein- oder ausklappen |
+| Shift + C | Alle Abschnitte des Projekts ein- oder ausklappen |
 | Esc | Zurück, oder das Fenster aus der Seitenleiste schließen |
 
 Im Editor wechselt Tab zum nächsten Feld, **Strg+S** oder **Strg+Enter** speichert, und Esc bricht ab. Auf der Sicherungsseite erstellt **c** eine Sicherung und **x** exportiert JSON.
 
 ARGVUS TODO prüft die Datenbank jede Sekunde. Wenn sich eine Aufgabe in der Terminal-Oberfläche oder in der Befehlszeile ändert, aktualisiert sich das Fenster von selbst.
+
+Unter jedem Aufgabentitel zeigt die Ansicht die Beschreibung als Markdown formatiert, bis zu vier Zeilen; der vollständige Text steht im Tooltip. Der Editor zeigt das Beschreibungsfeld und daneben eine live aktualisierte **Vorschau**, mit einer Zeile, die die Markdown-Syntax auflistet. Unterstützt werden: Überschriften, **fett**, *kursiv*, ~~durchgestrichen~~, `Code`, Codeblöcke, Aufzählungs-, nummerierte und verschachtelte Listen, Aufgabenlisten `[x]`, Zitate, Trennlinien und Links. Nur `http`-, `https`- und `mailto`-Links sind anklickbar; rohes HTML wird als Text angezeigt. Die Beschreibung wird so gespeichert, wie du sie eingegeben hast.
+
+Tote Tasten und die Compose-Taste erzeugen akzentuierte Buchstaben in den Textfeldern des Fensters und im Schnellhinzufügen-Overlay (zum Beispiel ergibt ´ gefolgt von a ein á), auch ohne Eingabemethode.
 
 ## Schnelles Hinzufügen
 
@@ -64,6 +72,8 @@ ARGVUS TODO prüft die Datenbank jede Sekunde. Wenn sich eine Aufgabe in der Ter
 ## Terminal-Oberfläche
 
 Starte sie mit `argvus-todo --tui`. Die Mindestgröße beträgt 60 Spalten mal 18 Zeilen.
+
+Abschnitte zeigen ▾, wenn sie ausgeklappt sind, und ▸, wenn sie eingeklappt sind. `c` klappt den Abschnitt der ausgewählten Zeile ein oder aus, `C` alle Abschnitte des Projekts; ein eingeklappter Abschnitt zeigt nur seine Zeile. `v` öffnet die formatierte Beschreibung der ausgewählten Aufgabe in einem schreibgeschützten Popup; hat die Aufgabe keine Beschreibung, erscheint ein Hinweis. Die Terminal-Oberfläche unterstützt keine Maus.
 
 | Taste | Aktion |
 |---|---|
@@ -76,7 +86,10 @@ Starte sie mit `argvus-todo --tui`. Die Mindestgröße beträgt 60 Spalten mal 1
 | s | Neuer Abschnitt |
 | p | Neues Projekt |
 | e oder F2 | Titel oder Namen bearbeiten |
-| E | Beschreibung einer Aufgabe bearbeiten |
+| E | Beschreibung einer Aufgabe bearbeiten (Markdown) |
+| v | Formatierte Beschreibung anzeigen (Popup: ↑↓ / j k scrollen, Bild auf / Bild ab, Pos1 / Ende; `e` oder `E` bearbeitet, Esc, q oder v schließt) |
+| c | Den Abschnitt der ausgewählten Zeile ein- oder ausklappen |
+| C | Alle Abschnitte des Projekts ein- oder ausklappen |
 | d oder Entf | Ausgewähltes Element löschen (nach Bestätigung) |
 | K / J oder Alt + Hoch / Runter | Ausgewähltes Element nach oben oder unten verschieben |
 | b | Sicherungen (c erstellt eine Sicherung, x exportiert JSON) |
@@ -161,7 +174,7 @@ argvus-todo import-json FILE            # fragt nach einer Bestätigung
 argvus-todo import-json FILE --yes      # importiert ohne Nachfrage
 ```
 
-Der Import **ersetzt alle Daten** durch den Inhalt der Datei. Die Datei wird vorher vollständig geprüft; ist sie ungültig, ändert sich nichts. Ist sie gültig, werden die aktuellen Daten zuerst als Sicherung `argvus-todo-before-import-….db` in `backups/sqlite/` gespeichert.
+Der Import **ersetzt alle Daten** durch den Inhalt der Datei. Die Datei wird vorher vollständig geprüft; ist sie ungültig, ändert sich nichts. Jeder Abschnitt hat ein Feld `"collapsed"` (`true` oder `false`). Die Formatversion bleibt 1: Eine Datei ohne dieses Feld wird mit allen ausgeklappten Abschnitten importiert, und ältere Versionen ignorieren das Feld. Ist sie gültig, werden die aktuellen Daten zuerst als Sicherung `argvus-todo-before-import-….db` in `backups/sqlite/` gespeichert.
 
 Fenster und Terminal-Oberfläche können auch exportieren und importieren. Auf der Seite **Sicherungen und Export** speichert **Als JSON exportieren** die Datei im Standardordner, **Als JSON exportieren nach…** fragt nach dem Ziel (Dateidialog im Fenster, Pfad in der Terminal-Oberfläche), und **JSON importieren…** ersetzt nach einer Bestätigung alle Daten durch die gewählte Datei. **Abbrechen** hat in der Bestätigung zuerst den Fokus.
 

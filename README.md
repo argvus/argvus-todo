@@ -13,6 +13,8 @@ ARGVUS TODO is an independent project. It works without the ARGVUS desktop. When
 - Three levels of organization: projects, sections and tasks.
 - Tasks with a title (up to 500 characters) and an optional multi-line description (up to 10000 characters).
 - Reversible completion: completed tasks move to a collapsible "Completed" area and keep their original position.
+- Collapsible sections, one at a time or all at once, with the state saved in the database.
+- Task descriptions in Markdown: formatted on the board in the window, in a preview while editing, and in a read-only popup in the terminal interface.
 - Permanent deletion with confirmation, cascading from projects to sections and tasks, and counts shown before you confirm.
 - A GTK 4 window and a terminal interface with the same data and the same actions. Both pick up changes made by the other interface or by the command line within about a second.
 - A quick-add overlay (`argvus-todo quick-add`), also available as a desktop action.
@@ -97,6 +99,9 @@ Shortcuts apply when no text field has focus, unless stated otherwise.
 | Up / Down | Move the selection | Move the selection (`j` / `k` too) |
 | Left / Right, Tab | Switch between sidebar and board | Switch between project list and board |
 | Space | Complete or restore the task | Complete or restore the task |
+| `c` | Collapse or expand the section of the selected row | Same |
+| `C` / `Shift+C` | Collapse or expand all sections of the project | `C` (same) |
+| `v` | — | View the formatted description of a task |
 | `n` | New task (board) or new project (sidebar) | Same |
 | `s` / `p` | New section / new project | Same |
 | `e`, `E`, F2 | Edit the selected item | Edit the title or name (`E` edits a task description) |

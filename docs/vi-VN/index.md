@@ -36,6 +36,8 @@ Tên dự án và phần tối đa 120 ký tự. Tiêu đề và tên được c
 
 Cửa sổ mở với kích thước `1380 × 840`, bằng kích thước của ARGVUS Control Center; trong ARGVUS, cửa sổ nổi và được căn giữa trên màn hình. Cửa sổ có một thanh bên với danh sách **Dự án**, hiển thị số công việc chưa xong của từng dự án, và các mục **Dự án mới** (p), **Sao lưu và xuất** (b) và **Cài đặt** (,). Bảng bên phải bắt đầu bằng tên và tóm tắt (công việc chưa xong, đã hoàn thành và tổng số) của dự án đang chọn. Mỗi phần hiển thị tên cùng số công việc chưa xong và đã hoàn thành. Nút **+** trên tiêu đề phần thêm công việc vào phần đó (**n** làm điều tương tự ở phần hiện tại). Bảng cũng hiển thị khu vực Đã hoàn thành và **Thêm phần**.
 
+Mỗi tiêu đề phần có một mũi tên ở đầu: nhấp vào đó để thu gọn hoặc mở rộng phần. Nhấp chuột phải vào bất kỳ đâu trên tiêu đề cũng làm điều tương tự, và menu hành động của phần có mục **Thu gọn phần** hoặc **Mở rộng phần**. Phần đã thu gọn chỉ hiển thị tiêu đề; các công việc, dòng **Thêm công việc** và khu vực Đã hoàn thành của phần bị ẩn. Nút **Thu gọn tất cả** hoặc **Mở rộng tất cả** trên tiêu đề dự án (Shift+C) thực hiện cùng thao tác cho mọi phần của dự án: nếu có phần đang mở thì tất cả sẽ thu gọn; nếu tất cả đã thu gọn thì tất cả sẽ mở rộng. Trạng thái được lưu trong cơ sở dữ liệu, nên giao diện terminal và cửa sổ hiển thị cùng một trạng thái.
+
 Phím tắt trong cửa sổ, khi không có ô văn bản nào đang có tiêu điểm:
 
 | Phím | Hành động |
@@ -51,11 +53,17 @@ Phím tắt trong cửa sổ, khi không có ô văn bản nào đang có tiêu 
 | Alt + Lên / Xuống | Di chuyển mục đã chọn lên hoặc xuống |
 | b | Sao lưu và xuất |
 | Dấu phẩy | Cài đặt |
+| c | Thu gọn hoặc mở rộng phần của dòng đã chọn |
+| Shift + C | Thu gọn hoặc mở rộng tất cả các phần của dự án |
 | Esc | Quay lại, hoặc đóng cửa sổ khi đang ở thanh bên |
 
 Trong trình soạn thảo, Tab chuyển sang ô tiếp theo, **Ctrl+S** hoặc **Ctrl+Enter** lưu, và Esc hủy. Trên trang sao lưu, **c** tạo bản sao lưu và **x** xuất JSON.
 
 ARGVUS TODO kiểm tra cơ sở dữ liệu mỗi giây. Khi một công việc thay đổi trong giao diện terminal hoặc qua dòng lệnh, cửa sổ tự cập nhật.
+
+Dưới tiêu đề của mỗi công việc, bảng hiển thị mô tả đã định dạng Markdown, tối đa bốn dòng; toàn bộ nội dung nằm trong chú thích. Trình soạn thảo hiển thị ô mô tả và **Xem trước** trực tiếp bên cạnh, cùng một dòng liệt kê cú pháp Markdown. Hỗ trợ: tiêu đề, **đậm**, *nghiêng*, ~~gạch ngang~~, `mã nội dòng`, khối mã, danh sách gạch đầu dòng, đánh số và lồng nhau, danh sách công việc `[x]`, trích dẫn, đường kẻ ngang và liên kết. Chỉ liên kết `http`, `https` và `mailto` là bấm được; HTML thô hiển thị dưới dạng văn bản. Mô tả được lưu đúng như bạn đã gõ.
+
+Phím chết và phím Compose tạo chữ có dấu trong các ô văn bản của cửa sổ và lớp phủ thêm nhanh (ví dụ ´ rồi a cho á), ngay cả khi không có bộ gõ.
 
 ## Thêm nhanh
 
@@ -64,6 +72,8 @@ ARGVUS TODO kiểm tra cơ sở dữ liệu mỗi giây. Khi một công việc 
 ## Giao diện terminal
 
 Khởi chạy bằng `argvus-todo --tui`. Kích thước tối thiểu là 60 cột × 18 dòng.
+
+Các phần hiển thị ▾ khi mở rộng và ▸ khi thu gọn. `c` thu gọn hoặc mở rộng phần của dòng đã chọn, `C` làm điều này với tất cả các phần của dự án; phần đã thu gọn chỉ hiển thị tiêu đề. `v` mở mô tả đã định dạng của công việc đang chọn trong một cửa sổ bật lên chỉ đọc; công việc không có mô tả sẽ hiện thông báo. Giao diện terminal không hỗ trợ chuột.
 
 | Phím | Hành động |
 |---|---|
@@ -76,7 +86,10 @@ Khởi chạy bằng `argvus-todo --tui`. Kích thước tối thiểu là 60 c�
 | s | Phần mới |
 | p | Dự án mới |
 | e hoặc F2 | Sửa tiêu đề hoặc tên |
-| E | Sửa mô tả công việc |
+| E | Sửa mô tả công việc (Markdown) |
+| v | Xem mô tả đã định dạng (cửa sổ: ↑↓ / j k cuộn, PgUp / PgDn, Home / End; `e` hoặc `E` sửa, Esc, q hoặc v đóng) |
+| c | Thu gọn hoặc mở rộng phần của dòng đã chọn |
+| C | Thu gọn hoặc mở rộng tất cả các phần của dự án |
 | d hoặc Delete | Xóa mục đã chọn (sau khi xác nhận) |
 | K / J hoặc Alt + Lên / Xuống | Di chuyển mục đã chọn lên hoặc xuống |
 | b | Sao lưu (c tạo bản sao lưu, x xuất JSON) |
@@ -161,7 +174,7 @@ argvus-todo import-json FILE            # hỏi xác nhận
 argvus-todo import-json FILE --yes      # nhập mà không hỏi
 ```
 
-Nhập **thay thế toàn bộ dữ liệu** bằng nội dung của tệp. Tệp được kiểm tra đầy đủ trước; nếu không hợp lệ, không có gì thay đổi. Nếu hợp lệ, dữ liệu hiện tại được lưu trước thành bản sao lưu an toàn tên `argvus-todo-before-import-….db` trong `backups/sqlite/`.
+Nhập **thay thế toàn bộ dữ liệu** bằng nội dung của tệp. Tệp được kiểm tra đầy đủ trước; nếu không hợp lệ, không có gì thay đổi. Mỗi phần có một trường `"collapsed"` (`true` hoặc `false`). Phiên bản định dạng vẫn là 1: tệp không có trường này được nhập với mọi phần mở rộng, và các bản phát hành cũ bỏ qua trường này. Nếu hợp lệ, dữ liệu hiện tại được lưu trước thành bản sao lưu an toàn tên `argvus-todo-before-import-….db` trong `backups/sqlite/`.
 
 Cửa sổ và giao diện terminal cũng xuất và nhập được. Trên trang **Sao lưu và xuất**, **Xuất JSON** lưu tệp vào thư mục mặc định, **Xuất JSON tới…** hỏi nơi lưu (hộp chọn tệp trong cửa sổ, đường dẫn trong giao diện terminal), và **Nhập JSON…** thay thế toàn bộ dữ liệu bằng tệp đã chọn sau khi xác nhận. Tiêu điểm ban đầu ở **Hủy**.
 

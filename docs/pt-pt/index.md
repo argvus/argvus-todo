@@ -36,6 +36,8 @@ Os nomes de projetos e secções têm até 120 caracteres. Títulos e nomes são
 
 A janela abre em `1380 × 840`, o tamanho do Control Center do ARGVUS; no ARGVUS flutua, centrada no ecrã. A janela tem uma barra lateral com a lista **Projetos**, que mostra o número de tarefas pendentes de cada projeto, e as entradas **Novo projeto** (p), **Cópias de segurança e exportação** (b) e **Definições** (,). O quadro à direita começa com o nome e o resumo (tarefas pendentes, concluídas e total) do projeto selecionado. Cada secção mostra o seu nome com as contagens de pendentes e concluídas. O **+** no cabeçalho de uma secção adiciona-lhe uma tarefa (**n** faz o mesmo na secção atual). O quadro mostra também as áreas de concluídas e **Adicionar secção**.
 
+Cada cabeçalho de secção tem uma seta no início: clique nela para recolher ou expandir a secção. Um clique com o botão direito em qualquer ponto do cabeçalho faz o mesmo, e o menu de ações da secção oferece **Recolher secção** ou **Expandir secção**. Uma secção recolhida mostra apenas o cabeçalho; as suas tarefas, a linha **Adicionar tarefa** e a área de concluídas ficam ocultas. O botão **Recolher tudo** ou **Expandir tudo** no cabeçalho do projeto faz o mesmo com todas as secções do projeto (Shift+C): se alguma secção estiver expandida, todas são recolhidas; se todas estiverem recolhidas, todas são expandidas. O estado é guardado na base de dados, pelo que a interface de terminal e a janela mostram o mesmo estado.
+
 Atalhos de teclado na janela, quando nenhum campo de texto tem o foco:
 
 | Tecla | Ação |
@@ -51,11 +53,17 @@ Atalhos de teclado na janela, quando nenhum campo de texto tem o foco:
 | Alt + Cima / Baixo | Mover o item selecionado para cima ou para baixo |
 | b | Cópias de segurança e exportação |
 | vírgula | Definições |
+| c | Recolher ou expandir a secção da linha selecionada |
+| Shift + C | Recolher ou expandir todas as secções do projeto |
 | Esc | Voltar, ou fechar a janela a partir da barra lateral |
 
 No editor, Tab passa para o campo seguinte, **Ctrl+S** ou **Ctrl+Enter** guarda, e Esc cancela. Na página de cópias de segurança, **c** cria uma cópia e **x** exporta JSON.
 
 O ARGVUS TODO verifica a base de dados a cada segundo. Quando uma tarefa é alterada na interface de terminal ou na linha de comandos, a janela atualiza-se sozinha.
+
+Por baixo do título de cada tarefa, o quadro mostra a descrição formatada em Markdown, até quatro linhas; o texto completo fica na dica. O editor mostra o campo da descrição e uma **Pré-visualização** em tempo real ao lado, com uma linha que lista a sintaxe do Markdown. Suportados: títulos, **negrito**, *itálico*, ~~rasurado~~, `código em linha`, blocos de código, listas com marcadores, numeradas e encadeadas, listas de tarefas `[x]`, citações, linhas horizontais e ligações. Só as ligações `http`, `https` e `mailto` são clicáveis; o HTML em bruto aparece como texto. A descrição é guardada tal como a escreveu.
+
+As teclas mortas e a tecla Compose criam letras acentuadas nos campos de texto da janela e na sobreposição de adição rápida (por exemplo, ´ seguido de a dá á), mesmo sem método de introdução.
 
 ## Adição rápida
 
@@ -64,6 +72,8 @@ O ARGVUS TODO verifica a base de dados a cada segundo. Quando uma tarefa é alte
 ## Interface de terminal
 
 Inicie com `argvus-todo --tui`. O tamanho mínimo é 60 colunas por 18 linhas.
+
+As secções mostram ▾ quando expandidas e ▸ quando recolhidas. `c` recolhe ou expande a secção da linha selecionada, e `C` faz o mesmo com todas as secções do projeto; uma secção recolhida mostra apenas o cabeçalho. `v` abre a descrição formatada da tarefa selecionada numa janela sobreposta só de leitura; uma tarefa sem descrição mostra um aviso. A interface de terminal não suporta rato.
 
 | Tecla | Ação |
 |---|---|
@@ -76,7 +86,10 @@ Inicie com `argvus-todo --tui`. O tamanho mínimo é 60 colunas por 18 linhas.
 | s | Nova secção |
 | p | Novo projeto |
 | e ou F2 | Editar o título ou o nome |
-| E | Editar a descrição de uma tarefa |
+| E | Editar a descrição de uma tarefa (Markdown) |
+| v | Ver a descrição formatada (janela: ↑↓ / j k deslocam, PgUp / PgDn, Home / End; `e` ou `E` edita, Esc, q ou v fecha) |
+| c | Recolher ou expandir a secção da linha selecionada |
+| C | Recolher ou expandir todas as secções do projeto |
 | d ou Delete | Eliminar o item selecionado (após confirmação) |
 | K / J ou Alt + Cima / Baixo | Mover o item selecionado para cima ou para baixo |
 | b | Cópias de segurança (c cria uma cópia, x exporta JSON) |
@@ -161,7 +174,7 @@ argvus-todo import-json FILE            # pede confirmação
 argvus-todo import-json FILE --yes      # importa sem perguntar
 ```
 
-A importação **substitui todos os dados** pelo conteúdo do ficheiro. O ficheiro é verificado por completo primeiro; se for inválido, nada muda. Quando é válido, os dados atuais são guardados primeiro como uma cópia de segurança chamada `argvus-todo-before-import-….db` em `backups/sqlite/`.
+A importação **substitui todos os dados** pelo conteúdo do ficheiro. O ficheiro é verificado por completo primeiro; se for inválido, nada muda. Cada secção tem um campo `"collapsed"` (`true` ou `false`). A versão do formato mantém-se 1: um ficheiro sem o campo é importado com todas as secções expandidas, e as versões anteriores ignoram o campo. Quando é válido, os dados atuais são guardados primeiro como uma cópia de segurança chamada `argvus-todo-before-import-….db` em `backups/sqlite/`.
 
 A janela e a interface de terminal também exportam e importam. Na página **Cópias de segurança e exportação**, **Exportar JSON** guarda o ficheiro na pasta predefinida, **Exportar JSON para…** pede um destino (um seletor de ficheiros na janela, um caminho na interface de terminal), e **Importar JSON…** substitui todos os dados pelo ficheiro escolhido após confirmação, com o foco inicial em **Cancelar**.
 

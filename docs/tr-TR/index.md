@@ -36,6 +36,8 @@ Bir görevi **tamamlamak** geri alınabilir. Tamamlanan görev, bulunduğu böl�
 
 Pencere, ARGVUS Kontrol Merkezi'nin boyutu olan `1380 × 840` ile açılır; ARGVUS'ta yüzer ve ekranın ortasında durur. Pencerede **Projeler** listesinin bulunduğu bir kenar çubuğu vardır; bu liste her projede kaç bekleyen görev olduğunu gösterir. Ayrıca **Yeni proje** (p), **Yedeklemeler ve dışa aktarma** (b) ve **Ayarlar** (,) girişleri bulunur. Sağdaki pano, seçili projenin adı ve özetiyle (bekleyen, tamamlanan ve toplam görevler) başlar. Her bölüm, adının yanında bekleyen ve tamamlanan sayılarını gösterir. Bir bölümün başlığındaki **+** düğmesi o bölüme görev ekler (**n** geçerli bölümde aynısını yapar). Pano ayrıca tamamlananlar alanlarını ve **Bölüm ekle** düğmesini gösterir.
 
+Her bölüm başlığının başında bir ok vardır: bölümü daraltmak veya genişletmek için ona tıklayın. Başlığın herhangi bir yerine sağ tıklamak da aynısını yapar; bölümün işlem menüsünde **Bölümü daralt** veya **Bölümü genişlet** seçeneği bulunur. Daraltılmış bir bölüm yalnızca başlığını gösterir; görevleri, **Görev ekle** satırı ve tamamlananlar alanı gizlenir. Proje başlığındaki **Tümünü daralt** veya **Tümünü genişlet** düğmesi (Shift+C) projenin tüm bölümlerinde aynı işlemi yapar: açık bölüm varsa hepsi daralır; hepsi daralmışsa hepsi genişler. Durum veritabanında saklanır; bu yüzden terminal arayüzü ve pencere aynı durumu gösterir.
+
 Hiçbir metin alanı odakta değilken pencerede kullanılan kısayollar:
 
 | Tuş | İşlem |
@@ -51,11 +53,17 @@ Hiçbir metin alanı odakta değilken pencerede kullanılan kısayollar:
 | Alt + Yukarı / Aşağı | Seçili öğeyi yukarı veya aşağı taşı |
 | b | Yedeklemeler ve dışa aktarma |
 | Virgül | Ayarlar |
+| c | Seçili satırın bölümünü daralt veya genişlet |
+| Shift + C | Projenin tüm bölümlerini daralt veya genişlet |
 | Esc | Geri dön; kenar çubuğundayken pencereyi kapat |
 
 Düzenleyicide Tab sonraki alana geçer, **Ctrl+S** veya **Ctrl+Enter** kaydeder, Esc iptal eder. Yedeklemeler sayfasında **c** yedek oluşturur, **x** ise JSON dışa aktarır.
 
 ARGVUS TODO veritabanını her saniye denetler. Terminal arayüzünde veya komut satırında bir görev değişirse pencere kendiliğinden güncellenir.
+
+Her görev başlığının altında pano, açıklamayı en fazla dört satıra kadar Markdown biçiminde gösterir; tam metin ipucunda görünür. Düzenleyicide açıklama alanı ve yanında canlı bir **Önizleme** gösterilir; Markdown sözdizimini listeleyen bir satır da vardır. Desteklenenler: başlıklar, **kalın**, *italik*, ~~üstü çizili~~, `satır içi kod`, kod blokları, madde, numaralı ve iç içe listeler, `[x]` görev listeleri, alıntılar, yatay çizgiler ve bağlantılar. Yalnızca `http`, `https` ve `mailto` bağlantıları tıklanabilir; ham HTML düz metin olarak gösterilir. Açıklama yazdığınız gibi kaydedilir.
+
+Ölü tuşlar ve Compose tuşu, pencerenin metin alanlarında ve hızlı ekleme katmanında vurgulu harfler oluşturur (örneğin ´ ardından a, á yapar), bir giriş yöntemi olmadan da.
 
 ## Hızlı ekleme
 
@@ -64,6 +72,8 @@ ARGVUS TODO veritabanını her saniye denetler. Terminal arayüzünde veya komut
 ## Terminal arayüzü
 
 `argvus-todo --tui` ile başlatın. En küçük boyut 60 sütun × 18 satırdır.
+
+Bölümler genişletildiğinde ▾, daraltıldığında ▸ gösterir. `c` seçili satırın bölümünü daraltır veya genişletir, `C` projenin tüm bölümleri için aynısını yapar; daraltılmış bölüm yalnızca başlığını gösterir. `v`, seçili görevin biçimlendirilmiş açıklamasını salt okunur bir açılır pencerede açar; açıklaması olmayan görev için bir uyarı gösterilir. Terminal arayüzü fareyi desteklemez.
 
 | Tuş | İşlem |
 |---|---|
@@ -76,7 +86,10 @@ ARGVUS TODO veritabanını her saniye denetler. Terminal arayüzünde veya komut
 | s | Yeni bölüm |
 | p | Yeni proje |
 | e veya F2 | Başlığı veya adı düzenle |
-| E | Görevin açıklamasını düzenle |
+| E | Görevin açıklamasını düzenle (Markdown) |
+| v | Biçimlendirilmiş açıklamayı göster (pencere: ↑↓ / j k kaydırır, PgUp / PgDn, Home / End; `e` veya `E` düzenler, Esc, q veya v kapatır) |
+| c | Seçili satırın bölümünü daralt veya genişlet |
+| C | Projenin tüm bölümlerini daralt veya genişlet |
 | d veya Delete | Seçili öğeyi sil (onaydan sonra) |
 | K / J veya Alt + Yukarı / Aşağı | Seçili öğeyi yukarı veya aşağı taşı |
 | b | Yedeklemeler (c yedek oluşturur, x JSON dışa aktarır) |
@@ -161,7 +174,7 @@ argvus-todo import-json FILE            # onay ister
 argvus-todo import-json FILE --yes      # sormadan içe aktarır
 ```
 
-İçe aktarma, **tüm verileri** dosyanın içeriğiyle değiştirir. Dosya önce tamamen denetlenir; geçersizse hiçbir şey değişmez. Geçerliyse, mevcut veriler önce `backups/sqlite/` içinde `argvus-todo-before-import-….db` adlı bir güvenlik yedeği olarak kaydedilir.
+İçe aktarma, **tüm verileri** dosyanın içeriğiyle değiştirir. Dosya önce tamamen denetlenir; geçersizse hiçbir şey değişmez. Her bölümde bir `"collapsed"` alanı bulunur (`true` veya `false`). Biçim sürümü 1 olarak kalır: bu alanı olmayan dosya tüm bölümler genişletilmiş olarak içe aktarılır; eski sürümler alanı yok sayar. Geçerliyse, mevcut veriler önce `backups/sqlite/` içinde `argvus-todo-before-import-….db` adlı bir güvenlik yedeği olarak kaydedilir.
 
 Pencere ve terminal arayüzü de dışa ve içe aktarabilir. **Yedekler ve dışa aktarma** sayfasında **JSON olarak dışa aktar** dosyayı varsayılan klasöre kaydeder, **JSON olarak şuraya aktar…** bir hedef sorar (pencerede dosya penceresi, terminal arayüzünde yol), **JSON içe aktar…** ise onaydan sonra tüm verileri seçilen dosyayla değiştirir. Onayda ilk odak **İptal** düğmesindedir.
 

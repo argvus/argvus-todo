@@ -36,6 +36,8 @@ Project and section names are up to 120 characters. Titles and names are trimmed
 
 The window opens at `1380 × 840`, the size of the ARGVUS Control Center; in ARGVUS it floats, centered on the screen. The window has a sidebar with a **Projects** list that shows the number of pending tasks in each project, and the entries **New project** (p), **Backups and export** (b) and **Settings** (,). The board on the right starts with the name and summary (pending, completed and total tasks) of the selected project. Each section shows its name with its pending and completed counts. The **+** on a section header adds a task to that section (**n** does the same in the current section). The board also shows the Completed areas and **Add section**.
 
+Each section header has a chevron at its start: click it to collapse or expand the section. A right click anywhere on the header does the same, and the section's actions menu offers **Collapse section** or **Expand section**. A collapsed section shows only its header; its tasks, its **Add task** row and its Completed area are hidden. The **Collapse all** or **Expand all** button in the project header does the same for every section of the project (Shift+C): if any section is expanded, all of them collapse; if all are collapsed, all of them expand. The collapsed state is saved in the database, so the terminal interface and the window show the same state.
+
 Keyboard shortcuts in the window, when no text field has focus:
 
 | Key | Action |
@@ -51,11 +53,17 @@ Keyboard shortcuts in the window, when no text field has focus:
 | Alt + Up / Down | Move the selected item up or down |
 | b | Backups and export |
 | comma | Settings |
+| c | Collapse or expand the section of the selected row |
+| Shift + C | Collapse or expand all sections of the project |
 | Esc | Go back, or close the window from the sidebar |
 
 In the editor, Tab moves between fields, **Ctrl+S** or **Ctrl+Enter** saves, and Esc cancels. On the backups page, **c** creates a backup and **x** exports JSON.
 
 ARGVUS TODO checks the database every second. When a task changes in the terminal interface or in the command line, the window updates by itself.
+
+Under each task title the board shows the description formatted as Markdown, up to four lines; the full text is in the tooltip. The editor shows the description field and a live **Preview** side by side, with a line that lists the Markdown syntax. Supported: headings, **bold**, *italic*, ~~strikethrough~~, `inline code`, code blocks, bullet, numbered and nested lists, task lists `[x]`, quotes, horizontal rules and links. Only `http`, `https` and `mailto` links are clickable; raw HTML is shown as text. The description is stored as you typed it.
+
+Dead keys and the compose key build accented letters in the window's text fields and in the quick-add overlay (for example ´ then a gives á), even without an input method.
 
 ## Quick add
 
@@ -64,6 +72,8 @@ ARGVUS TODO checks the database every second. When a task changes in the termina
 ## Terminal interface
 
 Start it with `argvus-todo --tui`. The minimum size is 60 columns by 18 rows.
+
+Sections show ▾ when expanded and ▸ when collapsed. `c` collapses or expands the section of the selected row, and `C` does the same for all sections of the project; a collapsed section shows only its header. `v` opens the formatted description of the selected task in a read-only popup; a task without a description shows "This task has no description." The terminal interface has no mouse support.
 
 | Key | Action |
 |---|---|
@@ -76,7 +86,10 @@ Start it with `argvus-todo --tui`. The minimum size is 60 columns by 18 rows.
 | s | New section |
 | p | New project |
 | e or F2 | Edit the title or name |
-| E | Edit the description of a task |
+| E | Edit the description of a task (Markdown) |
+| v | View the formatted description (popup: ↑↓ / j k scroll, PgUp / PgDn, Home / End; `e` or `E` edits, Esc, q or v closes) |
+| c | Collapse or expand the section of the selected row |
+| C | Collapse or expand all sections of the project |
 | d or Delete | Delete the selected item (after confirmation) |
 | K / J or Alt + Up / Down | Move the selected item up or down |
 | b | Backups (c creates a backup, x exports JSON) |
@@ -161,7 +174,7 @@ argvus-todo import-json FILE            # asks for confirmation
 argvus-todo import-json FILE --yes      # imports without asking
 ```
 
-Import **replaces all data** with the content of the file. The file is checked completely first; if it is invalid, nothing changes. When it is valid, the current data is first saved as a safety backup named `argvus-todo-before-import-….db` in `backups/sqlite/`.
+Import **replaces all data** with the content of the file. The file is checked completely first; if it is invalid, nothing changes. Each section has a `"collapsed"` field (`true` or `false`). The format version stays 1: a file without the field imports with every section expanded, and older releases ignore the field. When it is valid, the current data is first saved as a safety backup named `argvus-todo-before-import-….db` in `backups/sqlite/`.
 
 The window and the terminal interface also export and import. On the **Backups and export** page, **Export JSON** saves the file in the default folder, **Export JSON to…** asks for a destination (a file dialog in the window, a path in the terminal interface), and **Import JSON…** replaces all data with the chosen file after a confirmation, with **Cancel** focused first.
 

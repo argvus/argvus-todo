@@ -36,6 +36,8 @@ Los nombres de proyectos y secciones tienen hasta 120 caracteres. Los títulos y
 
 La ventana se abre a `1380 × 840`, el tamaño del Centro de Control de ARGVUS; en ARGVUS flota, centrada en la pantalla. La ventana tiene una barra lateral con la lista **Proyectos**, que muestra el número de tareas pendientes de cada proyecto, y las entradas **Nuevo proyecto** (p), **Copias de seguridad y exportación** (b) y **Ajustes** (,). El tablero de la derecha empieza con el nombre y el resumen (tareas pendientes, completadas y totales) del proyecto seleccionado. Cada sección muestra su nombre con sus contadores de pendientes y completadas. El **+** de la cabecera de una sección añade una tarea a esa sección (**n** hace lo mismo en la sección actual). El tablero también muestra las áreas de completadas y **Añadir sección**.
 
+Cada cabecera de sección tiene una flecha al inicio: haz clic en ella para contraer o expandir la sección. Un clic con el botón derecho en cualquier parte de la cabecera hace lo mismo, y el menú de acciones de la sección ofrece **Contraer sección** o **Expandir sección**. Una sección contraída muestra solo su cabecera; sus tareas, su fila **Añadir tarea** y su área de completadas quedan ocultas. El botón **Contraer todo** o **Expandir todo** de la cabecera del proyecto hace lo mismo con todas las secciones del proyecto (Mayús+C): si alguna sección está expandida, se contraen todas; si todas están contraídas, se expanden todas. El estado se guarda en la base de datos, así que la interfaz de terminal y la ventana muestran el mismo estado.
+
 Atajos de teclado en la ventana, cuando ningún campo de texto tiene el foco:
 
 | Tecla | Acción |
@@ -51,11 +53,17 @@ Atajos de teclado en la ventana, cuando ningún campo de texto tiene el foco:
 | Alt + Arriba / Abajo | Mover el elemento seleccionado hacia arriba o hacia abajo |
 | b | Copias de seguridad y exportación |
 | Coma | Ajustes |
+| c | Contraer o expandir la sección de la fila seleccionada |
+| Mayús + C | Contraer o expandir todas las secciones del proyecto |
 | Esc | Volver, o cerrar la ventana desde la barra lateral |
 
 En el editor, Tab pasa al siguiente campo, **Ctrl+S** o **Ctrl+Intro** guarda, y Esc cancela. En la página de copias de seguridad, **c** crea una copia y **x** exporta JSON.
 
 ARGVUS TODO comprueba la base de datos cada segundo. Cuando una tarea cambia en la interfaz de terminal o en la línea de órdenes, la ventana se actualiza sola.
+
+Bajo el título de cada tarea, el tablero muestra la descripción con formato Markdown, hasta cuatro líneas; el texto completo está en la sugerencia. El editor muestra el campo de descripción y una **Vista previa** en vivo junto a él, con una línea que lista la sintaxis de Markdown. Admite: encabezados, **negrita**, *cursiva*, ~~tachado~~, `código en línea`, bloques de código, listas con viñetas, numeradas y anidadas, listas de tareas `[x]`, citas, reglas horizontales y enlaces. Solo los enlaces `http`, `https` y `mailto` son clicables; el HTML sin procesar se muestra como texto. La descripción se guarda tal como la escribiste.
+
+Las teclas muertas y la tecla Compose crean letras acentuadas en los campos de texto de la ventana y en la superposición de añadir rápido (por ejemplo, ´ seguida de a da á), incluso sin método de entrada.
 
 ## Añadir rápido
 
@@ -64,6 +72,8 @@ ARGVUS TODO comprueba la base de datos cada segundo. Cuando una tarea cambia en 
 ## Interfaz de terminal
 
 Ábrela con `argvus-todo --tui`. El tamaño mínimo es de 60 columnas por 18 filas.
+
+Las secciones muestran ▾ cuando están expandidas y ▸ cuando están contraídas. `c` contrae o expande la sección de la fila seleccionada, y `C` lo hace con todas las secciones del proyecto; una sección contraída muestra solo su cabecera. `v` abre la descripción con formato de la tarea seleccionada en una ventana emergente de solo lectura; si la tarea no tiene descripción, aparece un aviso. La interfaz de terminal no admite ratón.
 
 | Tecla | Acción |
 |---|---|
@@ -76,7 +86,10 @@ ARGVUS TODO comprueba la base de datos cada segundo. Cuando una tarea cambia en 
 | s | Nueva sección |
 | p | Nuevo proyecto |
 | e o F2 | Editar el título o el nombre |
-| E | Editar la descripción de una tarea |
+| E | Editar la descripción de una tarea (Markdown) |
+| v | Ver la descripción con formato (emergente: ↑↓ / j k desplazar, RePág / AvPág, Inicio / Fin; `e` o `E` edita, Esc, q o v cierra) |
+| c | Contraer o expandir la sección de la fila seleccionada |
+| C | Contraer o expandir todas las secciones del proyecto |
 | d o Supr | Eliminar el elemento seleccionado (tras confirmar) |
 | K / J o Alt + Arriba / Abajo | Mover el elemento seleccionado hacia arriba o hacia abajo |
 | b | Copias de seguridad (c crea una copia, x exporta JSON) |
@@ -161,7 +174,7 @@ argvus-todo import-json FILE            # pide confirmación
 argvus-todo import-json FILE --yes      # importa sin preguntar
 ```
 
-La importación **reemplaza todos los datos** por el contenido del archivo. El archivo se comprueba por completo antes; si no es válido, no cambia nada. Si es válido, los datos actuales se guardan primero como copia de seguridad previa llamada `argvus-todo-before-import-….db` en `backups/sqlite/`.
+La importación **reemplaza todos los datos** por el contenido del archivo. El archivo se comprueba por completo antes; si no es válido, no cambia nada. Cada sección tiene un campo `"collapsed"` (`true` o `false`). La versión del formato sigue siendo 1: un archivo sin el campo se importa con todas las secciones expandidas, y las versiones anteriores ignoran el campo. Si es válido, los datos actuales se guardan primero como copia de seguridad previa llamada `argvus-todo-before-import-….db` en `backups/sqlite/`.
 
 La ventana y la interfaz de terminal también exportan e importan. En la página **Copias de seguridad y exportación**, **Exportar JSON** guarda el archivo en la carpeta predeterminada, **Exportar JSON a…** pide un destino (un diálogo de archivos en la ventana, una ruta en la interfaz de terminal), e **Importar JSON…** reemplaza todos los datos por el archivo elegido tras confirmar, con **Cancelar** con el foco primero.
 

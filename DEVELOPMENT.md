@@ -97,13 +97,14 @@ Run them all with `make test`, or a single crate with `cargo test -p argvus-todo
 The database is `data/argvus-todo.db` under the data root (see the user guide). `crates/core/src/migrations.rs` owns the schema.
 
 - `PRAGMA application_id` is `0x41544F44` ("ATOD"), which marks the file as an ARGVUS TODO database.
-- `PRAGMA user_version` holds the number of applied migrations. The current schema version is 1.
+- `PRAGMA user_version` holds the number of applied migrations. The current schema version is 2.
 - Version 1 creates three `STRICT` tables:
   - `projects (id, name, position, created_at, updated_at)`;
   - `sections (id, project_id → projects ON DELETE CASCADE, name, position, created_at, updated_at)`;
   - `tasks (id, section_id → sections ON DELETE CASCADE, title, description, completed_at, position, created_at, updated_at)`.
 - Names and titles are checked with `length(trim(...)) > 0`; positions are non-negative. A task is completed exactly when `completed_at` is set. Timestamps are RFC 3339 UTC text.
 - Indexes: `sections_by_project (project_id, position)` and `tasks_by_section (section_id, position)`.
+- Version 2 adds `sections.collapsed INTEGER NOT NULL DEFAULT 0 CHECK (collapsed IN (0,1))`. Existing sections start expanded. Changing it is display state and does not touch `updated_at`.
 - Each connection sets `busy_timeout`, `foreign_keys = ON` and WAL journal mode.
 
 ### Migrations
@@ -126,7 +127,7 @@ The database is `data/argvus-todo.db` under the data root (see the user guide). 
   "projects": [{
     "id": "…", "name": "…", "position": 0, "created_at": "…", "updated_at": "…",
     "sections": [{
-      "id": "…", "name": "…", "position": 0, "created_at": "…", "updated_at": "…",
+      "id": "…", "name": "…", "position": 0, "collapsed": false, "created_at": "…", "updated_at": "…",
       "tasks": [{
         "id": "…", "title": "…", "description": null, "completed": false,
         "completed_at": null, "position": 0, "created_at": "…", "updated_at": "…"
@@ -136,6 +137,7 @@ The database is `data/argvus-todo.db` under the data root (see the user guide). 
 }
 ```
 
+- `collapsed` (per section) was added after the first release and is optional on import: a file without it imports every section expanded. The format version stays 1; older releases ignore the field.
 - The export is a consistent snapshot, UTF-8, pretty-printed, and written atomically with mode 0600.
 - It contains no file paths of the machine.
 - Import reads the file as JSON, checks `format` and `version` (a version of 0 or above the supported one is refused), then validates the whole document before touching the database: unique identifiers, valid texts (the same rules as the interface), consistent `completed` and `completed_at`, and valid dates. A validation failure changes nothing.
@@ -147,6 +149,10 @@ The database is `data/argvus-todo.db` under the data root (see the user guide). 
 - Names follow `argvus-todo-YYYY-MM-DD_HH-MM-SS.db` in local time. Safety backups use the `before-restore` or `before-import` purpose in the name. A name already in use gets a numeric suffix (`-2`, and so on).
 - Restore verifies the backup, copies it to a staging file, migrates the copy and verifies it again, then copies it into the live database with the SQLite online backup API, so open connections see the new data.
 - Backups are never deleted automatically.
+
+## Markdown descriptions
+
+`crates/core/src/markdown.rs` parses a task description with pulldown-cmark 0.13 (CommonMark, strikethrough and task lists; raw HTML stays literal text) into toolkit-neutral blocks. `crates/gtk/src/markdown.rs` renders the blocks as Pango markup, with every text escaped, and `crates/tui/src/markdown.rs` styles them as terminal lines. Only `http`, `https` and `mailto` links are clickable. The stored description is the raw Markdown.
 
 ## Translations
 
