@@ -44,6 +44,9 @@ fn sample(store: &mut Store) {
   store
     .create_task(documentation.id, "Update README", None)
     .expect("task");
+  store
+    .set_section_collapsed(documentation.id, true)
+    .expect("collapse");
   let website = store.create_project("Website").expect("project");
   store
     .create_section(website.id, "Development")
@@ -73,6 +76,8 @@ fn export_holds_the_whole_tree() {
     serde_json::Value::Null
   );
   assert_eq!(value["projects"][1]["position"], 1);
+  assert_eq!(value["projects"][0]["sections"][0]["collapsed"], false);
+  assert_eq!(value["projects"][0]["sections"][1]["collapsed"], true);
   assert!(
     !text.contains(fixture.paths.root().to_str().expect("UTF-8")),
     "no machine-specific path"

@@ -8,6 +8,7 @@
 mod app;
 mod draw;
 mod hints;
+mod markdown;
 
 pub use app::{App, BoardRow, Flow, Overlay, Page, Pane, ProjectRow};
 

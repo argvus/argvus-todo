@@ -88,6 +88,8 @@ pub struct Section {
   pub name: String,
   /// Order among the sections of the project, from 0.
   pub position: u32,
+  /// Whether the section shows only its header, hiding its tasks.
+  pub collapsed: bool,
   pub created_at: DateTime<Utc>,
   pub updated_at: DateTime<Utc>,
 }

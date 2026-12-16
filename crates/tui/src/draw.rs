@@ -2,17 +2,18 @@
 
 use crate::app::{App, BackupRow, BoardRow, Overlay, Page, Pane, ProjectRow, SettingsRow};
 use crate::hints;
+use crate::markdown::{self, Palette};
 use argvus_theme::Theme;
 use argvus_todo_core::config::Interface;
 use argvus_todo_core::prompts;
-use argvus_tui::chrome::{draw_help, draw_live_header, draw_too_small};
+use argvus_tui::chrome::{centered, draw_help, draw_live_header, draw_too_small};
 use argvus_tui::confirm::{ConfirmDialog, draw_confirm};
 use argvus_tui::picker;
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Margin, Rect};
 use ratatui::style::{Modifier, Style, Stylize};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, BorderType, List, ListItem, ListState, Paragraph, Wrap};
+use ratatui::widgets::{Block, BorderType, Clear, List, ListItem, ListState, Paragraph, Wrap};
 
 pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) {
   let area = frame.area();
@@ -106,8 +107,61 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) {
       &app.texts.tr("tui.help_title"),
       &hints::help_lines(&app.texts),
     ),
+    Some(Overlay::Description { task, scroll }) => {
+      draw_description(frame, area, app, theme, *task, *scroll);
+    }
     None => {}
   }
+}
+
+/// The formatted description of `task` in a popup, from line `scroll`.
+fn draw_description(
+  frame: &mut Frame,
+  area: Rect,
+  app: &App,
+  theme: &Theme,
+  task: argvus_todo_core::TaskId,
+  scroll: u16,
+) {
+  let Some(task) = app.view.as_ref().and_then(|view| view.task(task)) else {
+    return;
+  };
+  let palette = Palette {
+    accent: theme.accent,
+    muted: theme.muted,
+  };
+  let lines = markdown::lines(task.description.as_deref().unwrap_or_default(), palette);
+  let width = area.width.saturating_sub(8).clamp(40, 100);
+  let wanted = u16::try_from(lines.len())
+    .unwrap_or(u16::MAX)
+    .saturating_add(2);
+  let height = wanted.clamp(5, area.height.saturating_sub(4).max(5));
+  let popup = centered(area, width, height);
+  let texts = &app.texts;
+  let keys = format!(
+    " ↑↓ {} · E {} · Esc {} ",
+    texts.tr("hint.scroll"),
+    texts.tr("hint.description"),
+    texts.tr("hint.close")
+  );
+  frame.render_widget(Clear, popup);
+  frame.render_widget(
+    Paragraph::new(lines)
+      .wrap(Wrap { trim: false })
+      .scroll((scroll, 0))
+      .style(Style::new().fg(theme.foreground).bg(theme.background))
+      .block(
+        Block::bordered()
+          .border_type(BorderType::Rounded)
+          .border_style(Style::new().fg(theme.border_active))
+          .title(format!(
+            " {} ",
+            argvus_tui::text::ellipsize(&task.title, usize::from(width.saturating_sub(4)))
+          ))
+          .title_bottom(Line::from(keys).style(Style::new().fg(theme.muted))),
+      ),
+    popup,
+  );
 }
 
 /// Lines the footer needs once its hints wrap to `width`.
@@ -257,9 +311,15 @@ fn board_item<'a>(app: &App, row: BoardRow, theme: &Theme, width: usize) -> List
       let section = view.section(id);
       let name = section.map_or(String::new(), |section| section.section.name.clone());
       let pending = section.map_or(0, |section| section.active.len());
+      let arrow = if section.is_some_and(|section| section.section.collapsed) {
+        "▸ "
+      } else {
+        "▾ "
+      };
       ListItem::new(Line::from(vec![
+        Span::styled(arrow, Style::new().fg(theme.accent)),
         Span::styled(
-          fit(&name, 6),
+          fit(&name, 8),
           Style::new().fg(theme.accent).add_modifier(Modifier::BOLD),
         ),
         Span::styled(format!("  {pending}"), muted),

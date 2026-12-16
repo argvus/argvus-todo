@@ -1,6 +1,7 @@
 //! Projects, sections and tasks through the public `Store` API that both
 //! interfaces use.
 
+use argvus_todo_core::board::{self, BoardRow};
 use argvus_todo_core::error::Entity;
 use argvus_todo_core::validate::{Field, ValidationError};
 use argvus_todo_core::{Direction, Error, ProjectId, SectionId, Store, TaskId};
@@ -412,5 +413,94 @@ fn refuses_a_file_that_is_not_a_database() {
   assert!(matches!(
     Store::open(&fixture.database),
     Err(Error::Corrupted { .. })
+  ));
+}
+
+#[test]
+fn collapsing_hides_the_tasks_of_a_section_and_is_shared() {
+  let fixture = fixture();
+  let mut gtk = Store::open(&fixture.database).expect("first interface");
+  let terminal = Store::open(&fixture.database).expect("second interface");
+  let project = gtk.create_project("ARGVUS").expect("project");
+  let development = gtk
+    .create_section(project.id, "Development")
+    .expect("section");
+  let documentation = gtk
+    .create_section(project.id, "Documentation")
+    .expect("section");
+  let task = gtk
+    .create_task(development.id, "Build", None)
+    .expect("task");
+  assert!(!gtk.section(development.id).expect("section").collapsed);
+  terminal.has_changed().expect("poll");
+
+  let before = gtk.section(development.id).expect("section").updated_at;
+  gtk
+    .set_section_collapsed(development.id, true)
+    .expect("collapse");
+  let section = terminal.section(development.id).expect("section");
+  assert!(section.collapsed, "saved for every interface");
+  assert_eq!(section.updated_at, before, "display state is not an edit");
+  assert!(
+    terminal.has_changed().expect("poll"),
+    "the other interface reloads"
+  );
+
+  let view = gtk.project_view(project.id).expect("view");
+  let rows = board::rows(&view, |_| true);
+  assert_eq!(
+    rows
+      .iter()
+      .filter(|row| row.section() == Some(development.id))
+      .count(),
+    1,
+    "only the header: {rows:?}"
+  );
+  assert!(!rows.contains(&BoardRow::Task(task.id)));
+  assert!(rows.contains(&BoardRow::AddTask(documentation.id)));
+  assert!(!board::all_collapsed(&view));
+  assert!(
+    board::collapse_all_target(&view),
+    "one is open: collapse all"
+  );
+
+  gtk
+    .set_sections_collapsed(project.id, true)
+    .expect("collapse all");
+  let view = gtk.project_view(project.id).expect("view");
+  assert!(board::all_collapsed(&view));
+  assert!(!board::collapse_all_target(&view), "all closed: expand all");
+  assert_eq!(
+    board::rows(&view, |_| true),
+    [
+      BoardRow::Section(development.id),
+      BoardRow::Section(documentation.id),
+      BoardRow::AddSection
+    ]
+  );
+
+  gtk
+    .set_sections_collapsed(project.id, false)
+    .expect("expand all");
+  assert!(
+    board::rows(&gtk.project_view(project.id).expect("view"), |_| true)
+      .contains(&BoardRow::Task(task.id))
+  );
+  drop(gtk);
+  let reopened = Store::open(&fixture.database).expect("reopen");
+  assert!(!reopened.section(development.id).expect("section").collapsed);
+}
+
+#[test]
+fn collapsing_refuses_unknown_records() {
+  let fixture = fixture();
+  let mut store = Store::open(&fixture.database).expect("open");
+  assert!(matches!(
+    store.set_section_collapsed(SectionId::new(), true),
+    Err(Error::NotFound(Entity::Section))
+  ));
+  assert!(matches!(
+    store.set_sections_collapsed(ProjectId::new(), true),
+    Err(Error::NotFound(Entity::Project))
   ));
 }

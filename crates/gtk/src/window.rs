@@ -2,6 +2,7 @@
 //! editing, confirming, backups and settings. All data goes through the
 //! shared `Store`; this module builds widgets and maps keys and clicks.
 
+use crate::markdown;
 use crate::pages::{self, BACKUPS, CONFIRM, ConfirmPage, EDIT, EditPage, ListPage, MAIN, SETTINGS};
 use crate::widgets::{self, MenuItem};
 use argvus_theme_selector::picker;
@@ -116,6 +117,8 @@ pub struct Ui {
   board: gtk::ListBox,
   board_title: gtk::Label,
   board_counts: gtk::Label,
+  /// "Collapse all" or "Expand all" in the project header.
+  collapse_all: gtk::Button,
   notice: gtk::Label,
   footer: gtk::Box,
   edit: EditPage,
@@ -167,12 +170,20 @@ impl Ui {
     project_icon.add_css_class("row-icon");
     project_icon.set_valign(gtk::Align::Center);
     let titles = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    titles.set_hexpand(true);
     titles.append(&board_title);
     titles.append(&board_counts);
+    let collapse_all = gtk::Button::builder()
+      .has_frame(false)
+      .focusable(false)
+      .valign(gtk::Align::Center)
+      .css_classes(["todo-action", "todo-collapse-all"])
+      .build();
     let project_header = gtk::Box::new(gtk::Orientation::Horizontal, 14);
     project_header.add_css_class("todo-project-header");
     project_header.append(&project_icon);
     project_header.append(&titles);
+    project_header.append(&collapse_all);
     let board_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
     board_box.add_css_class("todo-board");
     board_box.append(&project_header);
@@ -221,6 +232,7 @@ impl Ui {
       board,
       board_title,
       board_counts,
+      collapse_all,
       notice,
       footer,
       edit,
@@ -350,6 +362,13 @@ impl Ui {
       ui.settings_action(action);
     });
 
+    let ui = Rc::downgrade(self);
+    self.collapse_all.connect_clicked(move |_| {
+      if let Some(ui) = ui.upgrade() {
+        ui.toggle_all_sections();
+      }
+    });
+
     let keys = gtk::EventControllerKey::new();
     keys.set_propagation_phase(gtk::PropagationPhase::Capture);
     let ui = Rc::downgrade(self);
@@ -455,6 +474,8 @@ impl Ui {
       gdk::Key::e | gdk::Key::E | gdk::Key::F2 => self.edit_current(),
       gdk::Key::d | gdk::Key::Delete => self.delete_current(),
       gdk::Key::space if in_board => self.toggle_current(),
+      gdk::Key::c if in_board => self.toggle_current_section(),
+      gdk::Key::C => self.toggle_all_sections(),
       gdk::Key::b => self.show_backups(),
       gdk::Key::comma => self.show_settings(),
       _ => return false,
@@ -598,6 +619,7 @@ impl Ui {
       };
       self.board_title.set_text(&self.texts.tr("app.name"));
       self.board_counts.set_text(&self.texts.tr(hint));
+      self.collapse_all.set_visible(false);
       drop(state);
       self.state.borrow_mut().board_rows.clear();
       return;
@@ -609,6 +631,16 @@ impl Ui {
     self
       .board
       .update_property(&[gtk::accessible::Property::Label(&view.project.name)]);
+    let label = self.texts.tr(if board::collapse_all_target(view) {
+      "section.collapse_all"
+    } else {
+      "section.expand_all"
+    });
+    self.collapse_all.set_label(&label);
+    self
+      .collapse_all
+      .set_tooltip_text(Some(&format!("{label} (Shift+C)")));
+    self.collapse_all.set_visible(!view.sections.is_empty());
     // A "+" on each section header adds a task (and `n` does), so the window
     // leaves out the per-section "Add task" rows of the shared board.
     let rows: Vec<BoardRow> = board::rows(view, |id| {
@@ -667,8 +699,18 @@ impl Ui {
             ("completed", completed.to_string()),
           ],
         );
-        let icon = gtk::Image::from_icon_name("view-list-symbolic");
-        icon.add_css_class("row-icon");
+        let collapsed = section.is_some_and(|section| section.section.collapsed);
+        let (chevron, tooltip) = if collapsed {
+          ("pan-end-symbolic", texts.tr("section.expand"))
+        } else {
+          ("pan-down-symbolic", texts.tr("section.collapse"))
+        };
+        let ui = Rc::downgrade(self);
+        let icon = widgets::action_button(chevron, &format!("{tooltip} (c)"), move || {
+          if let Some(ui) = ui.upgrade() {
+            ui.toggle_section(id);
+          }
+        });
         let title = widgets::label(&name, "row-title");
         title.set_hexpand(false);
         let detail = widgets::label(&counts, "todo-section-counts");
@@ -679,7 +721,10 @@ impl Ui {
             ui.open_editor(EditTarget::NewTask(id));
           }
         });
-        let menu = widgets::actions_menu(&texts.tr("section.menu"), self.section_actions(id));
+        let menu = widgets::actions_menu(
+          &texts.tr("section.menu"),
+          self.section_actions(id, collapsed),
+        );
         let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         content.append(&icon);
         content.append(&title);
@@ -689,6 +734,23 @@ impl Ui {
         let widget = gtk::ListBoxRow::builder().child(&content).build();
         widget.add_css_class("todo-section");
         widget.update_property(&[gtk::accessible::Property::Label(&name)]);
+        widget.update_state(&[gtk::accessible::State::Expanded(Some(!collapsed))]);
+        // A right click anywhere on the header collapses or expands it.
+        let click = gtk::GestureClick::builder()
+          .button(gdk::BUTTON_SECONDARY)
+          .build();
+        let ui = Rc::downgrade(self);
+        click.connect_pressed(move |gesture, _, _, _| {
+          gesture.set_state(gtk::EventSequenceState::Claimed);
+          let ui = ui.clone();
+          // The row is rebuilt by the change; let the event finish first.
+          glib::idle_add_local_once(move || {
+            if let Some(ui) = ui.upgrade() {
+              ui.toggle_section(id);
+            }
+          });
+        });
+        widget.add_controller(click);
         widgets::contextual(&widget, vec![add.upcast(), menu.upcast()]);
         widget
       }
@@ -697,10 +759,11 @@ impl Ui {
           return gtk::ListBoxRow::new();
         };
         let done = task.is_completed();
+        // At the top, beside the title, when a description follows it.
         let check = gtk::CheckButton::builder()
           .active(done)
           .focusable(false)
-          .valign(gtk::Align::Center)
+          .valign(gtk::Align::Start)
           .tooltip_text(texts.tr(if done {
             "task.restore"
           } else {
@@ -721,9 +784,8 @@ impl Ui {
         labels.set_hexpand(true);
         labels.append(&widgets::label(&task.title, "row-title"));
         if let Some(description) = &task.description {
-          let first = description.lines().next().unwrap_or_default();
-          let detail = widgets::label(first, "detail");
-          detail.set_tooltip_text(Some(description));
+          let detail = markdown::label("todo-markdown");
+          markdown::show(&detail, description, Some(markdown::BOARD_LINES));
           labels.append(&detail);
         }
         let menu = widgets::actions_menu(&texts.tr("task.menu"), self.task_actions(id, done));
@@ -832,12 +894,18 @@ impl Ui {
     )
   }
 
-  fn section_actions(self: &Rc<Self>, id: SectionId) -> Vec<MenuItem> {
+  fn section_actions(self: &Rc<Self>, id: SectionId, collapsed: bool) -> Vec<MenuItem> {
     let row = BoardRow::Section(id);
+    let collapse = if collapsed {
+      "section.expand"
+    } else {
+      "section.collapse"
+    };
     vec![
       self.menu_item("task.new", move |ui| {
         ui.open_editor(EditTarget::NewTask(id))
       }),
+      self.menu_item(collapse, move |ui| ui.toggle_section(id)),
       self.menu_item("section.rename", move |ui| ui.edit_board_row(row)),
       self.menu_item("section.move_up", move |ui| ui.move_row(row, Direction::Up)),
       self.menu_item("section.move_down", move |ui| {
@@ -963,6 +1031,67 @@ impl Ui {
       state.board_cursor = Some(BoardRow::Completed(section));
     }
     self.reload(Focus::Board);
+  }
+
+  /// Collapses or expands the section of the selected board row.
+  fn toggle_current_section(self: &Rc<Self>) {
+    let section = {
+      let state = self.state.borrow();
+      let row = self.current_board_row();
+      match (state.view.as_ref(), row) {
+        (_, None | Some(BoardRow::AddSection)) | (None, _) => None,
+        (Some(view), Some(row)) => board::section_of(view, row),
+      }
+    };
+    if let Some(section) = section {
+      self.toggle_section(section);
+    }
+  }
+
+  fn toggle_section(self: &Rc<Self>, id: SectionId) {
+    let collapsed = {
+      let state = self.state.borrow();
+      state
+        .view
+        .as_ref()
+        .and_then(|view| view.section(id))
+        .map(|section| section.section.collapsed)
+    };
+    let Some(collapsed) = collapsed else { return };
+    // The tasks go away: the cursor stays on the header.
+    self.state.borrow_mut().board_cursor = Some(BoardRow::Section(id));
+    let result = self
+      .store
+      .borrow_mut()
+      .set_section_collapsed(id, !collapsed);
+    self.after(result, Focus::Keep);
+  }
+
+  /// Collapses every section of the project while any is open; expands them
+  /// all once every one is collapsed.
+  fn toggle_all_sections(self: &Rc<Self>) {
+    let request = {
+      let state = self.state.borrow();
+      state.view.as_ref().map(|view| {
+        let collapse = board::collapse_all_target(view);
+        let cursor = self
+          .current_board_row()
+          .and_then(|row| board::section_of(view, row).filter(|_| row != BoardRow::AddSection))
+          .map(BoardRow::Section);
+        (view.project.id, collapse, cursor)
+      })
+    };
+    let Some((project, collapse, cursor)) = request else {
+      return;
+    };
+    if collapse && cursor.is_some() {
+      self.state.borrow_mut().board_cursor = cursor;
+    }
+    let result = self
+      .store
+      .borrow_mut()
+      .set_sections_collapsed(project, collapse);
+    self.after(result, Focus::Keep);
   }
 
   fn move_current(self: &Rc<Self>, direction: Direction) {
@@ -1196,7 +1325,7 @@ impl Ui {
       .buffer()
       .set_text(&description.unwrap_or_default());
     self.edit.description_caption.set_visible(is_task);
-    self.edit.description_box.set_visible(is_task);
+    self.edit.description_area.set_visible(is_task);
     widgets::show_notice(&self.edit.error, None);
     self.state.borrow_mut().editing = Some(target);
     self.return_page.set(MAIN);
@@ -1367,6 +1496,8 @@ impl Ui {
         hint("↑ ↓", "hint.navigate"),
         hint("← →", "hint.switch_pane"),
         hint("Space", "hint.complete_or_restore"),
+        hint("c", "hint.collapse_section"),
+        hint("Shift+C", "hint.collapse_all"),
         hint("n", "hint.new_task"),
         hint("s", "hint.new_section"),
         hint("p", "hint.new_project"),

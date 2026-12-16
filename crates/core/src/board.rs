@@ -40,12 +40,15 @@ impl BoardRow {
 }
 
 /// Every row of `view`; `completed_shown` says whether a section's Completed
-/// area is open.
+/// area is open. A collapsed section shows only its header.
 pub fn rows(view: &ProjectView, completed_shown: impl Fn(SectionId) -> bool) -> Vec<BoardRow> {
   let mut rows = Vec::new();
   for section in &view.sections {
     let id = section.section.id;
     rows.push(BoardRow::Section(id));
+    if section.section.collapsed {
+      continue;
+    }
     if section.active.is_empty() {
       rows.push(BoardRow::NoPending(id));
     }
@@ -65,6 +68,21 @@ pub fn rows(view: &ProjectView, completed_shown: impl Fn(SectionId) -> bool) -> 
   }
   rows.push(BoardRow::AddSection);
   rows
+}
+
+/// Whether every section of `view` is collapsed; `false` without sections.
+pub fn all_collapsed(view: &ProjectView) -> bool {
+  !view.sections.is_empty()
+    && view
+      .sections
+      .iter()
+      .all(|section| section.section.collapsed)
+}
+
+/// What the "collapse or expand all" toggle sets: it collapses every section
+/// while any is open, and expands them all once every one is collapsed.
+pub fn collapse_all_target(view: &ProjectView) -> bool {
+  !all_collapsed(view)
 }
 
 /// The section of `row` inside `view`, also for task rows.

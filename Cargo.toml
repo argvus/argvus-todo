@@ -35,6 +35,8 @@ crossterm = "0.29"
 env_logger = "0.11.8"
 gtk = { package = "gtk4", version = "0.11.4", features = ["v4_12"] }
 log = "0.4.28"
+# Markdown of task descriptions; the version the `argvus-ferret` workspace uses.
+pulldown-cmark = { version = "0.13", default-features = false }
 ratatui = "0.30.2"
 # SQLite is compiled in (`bundled`), as in the other ARGVUS crates that use it;
 # `backup` exposes the online backup API used to restore a backup safely.

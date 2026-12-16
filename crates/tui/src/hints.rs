@@ -10,6 +10,13 @@ pub fn footer(app: &App) -> Vec<(&'static str, String)> {
   let hint = |key: &'static str, label: &str| (key, texts.tr(label));
   match &app.overlay {
     Some(Overlay::Help) => return vec![hint("Esc", "hint.close")],
+    Some(Overlay::Description { .. }) => {
+      return vec![
+        hint("↑↓", "hint.scroll"),
+        hint("E", "hint.description"),
+        hint("Esc", "hint.close"),
+      ];
+    }
     Some(Overlay::Confirm(_)) => {
       return vec![
         hint("↑↓", "hint.navigate"),
@@ -62,15 +69,20 @@ fn main_footer(app: &App, texts: &Texts) -> Vec<(&'static str, String)> {
         hint("n", "hint.new_task"),
         hint("e", "hint.edit"),
         hint("E", "hint.description"),
+        hint("v", "hint.view_description"),
+        hint("c", "hint.collapse_section"),
         hint("d", "hint.delete"),
         hint("J/K", "hint.move"),
       ]),
       Some(BoardRow::CompletedTask(_)) => hints.extend([
         hint("Space", "hint.restore"),
         hint("e", "hint.edit"),
+        hint("v", "hint.view_description"),
         hint("d", "hint.delete"),
       ]),
       Some(BoardRow::Section(_)) => hints.extend([
+        hint("c", "hint.collapse_section"),
+        hint("C", "hint.collapse_all"),
         hint("n", "hint.new_task"),
         hint("s", "hint.new_section"),
         hint("e", "hint.rename"),
@@ -105,6 +117,9 @@ pub fn help_lines(texts: &Texts) -> Vec<String> {
     ("p", "hint.new_project"),
     ("e  F2", "hint.edit"),
     ("E", "hint.description"),
+    ("v", "hint.view_description"),
+    ("c", "hint.collapse_section"),
+    ("C", "hint.collapse_all"),
     ("d  Delete", "hint.delete"),
     ("J K  Alt+↑ ↓", "hint.move"),
     ("b", "hint.backups"),

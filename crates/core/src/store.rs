@@ -29,7 +29,7 @@ use std::time::Duration;
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
 const PROJECT_COLUMNS: &str = "id, name, position, created_at, updated_at";
-const SECTION_COLUMNS: &str = "id, project_id, name, position, created_at, updated_at";
+const SECTION_COLUMNS: &str = "id, project_id, name, position, created_at, updated_at, collapsed";
 const TASK_COLUMNS: &str =
   "id, section_id, title, description, completed_at, position, created_at, updated_at";
 
@@ -206,18 +206,20 @@ impl Store {
       project_id: project,
       name,
       position: next_position(&transaction, Ordered::Sections, Some(&project.to_string()))?,
+      collapsed: false,
       created_at: now,
       updated_at: now,
     };
     transaction.execute(
-      &format!("INSERT INTO sections ({SECTION_COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6)"),
+      &format!("INSERT INTO sections ({SECTION_COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)"),
       params![
         section.id.to_string(),
         project.to_string(),
         section.name,
         section.position,
         time::to_text(now),
-        time::to_text(now)
+        time::to_text(now),
+        section.collapsed
       ],
     )?;
     transaction.commit()?;
@@ -247,6 +249,33 @@ impl Store {
 
   pub fn move_section(&mut self, id: SectionId, direction: Direction) -> Result<bool> {
     self.move_item(Ordered::Sections, &id.to_string(), direction)
+  }
+
+  /// Shows only the header of the section (`true`) or its tasks too. This is
+  /// display state: `updated_at` keeps the last change to the content.
+  pub fn set_section_collapsed(&mut self, id: SectionId, collapsed: bool) -> Result<()> {
+    let transaction = self.write()?;
+    let changed = transaction.execute(
+      "UPDATE sections SET collapsed = ?2 WHERE id = ?1",
+      params![id.to_string(), collapsed],
+    )?;
+    found(changed, Entity::Section)?;
+    transaction.commit()?;
+    Ok(())
+  }
+
+  /// Collapses or expands every section of the project at once.
+  pub fn set_sections_collapsed(&mut self, project: ProjectId, collapsed: bool) -> Result<()> {
+    let transaction = self.write()?;
+    if !exists(&transaction, Ordered::Projects, &project.to_string())? {
+      return Err(Error::NotFound(Entity::Project));
+    }
+    transaction.execute(
+      "UPDATE sections SET collapsed = ?2 WHERE project_id = ?1 AND collapsed != ?2",
+      params![project.to_string(), collapsed],
+    )?;
+    transaction.commit()?;
+    Ok(())
   }
 
   // Tasks
@@ -434,14 +463,15 @@ impl Store {
   /// Every section a task can be added to, in project then section order.
   pub fn destinations(&self) -> Result<Vec<Destination>> {
     let mut statement = self.connection.prepare(
-      "SELECT s.id, s.project_id, s.name, s.position, s.created_at, s.updated_at, p.name
+      "SELECT s.id, s.project_id, s.name, s.position, s.created_at, s.updated_at, s.collapsed,
+         p.name
        FROM sections s JOIN projects p ON p.id = s.project_id
        ORDER BY p.position, s.position",
     )?;
     let rows = statement.query_map([], |row| {
       Ok(Destination {
         section: section_from_row(row)?,
-        project_name: row.get(6)?,
+        project_name: row.get(7)?,
       })
     })?;
     Ok(rows.collect::<rusqlite::Result<_>>()?)
@@ -726,6 +756,7 @@ fn section_from_row(row: &Row<'_>) -> rusqlite::Result<Section> {
     position: row.get(3)?,
     created_at: timestamp(row, 4)?,
     updated_at: timestamp(row, 5)?,
+    collapsed: row.get(6)?,
   })
 }
 

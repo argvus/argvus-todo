@@ -19,7 +19,7 @@ pub(crate) const SCHEMA_VERSION: i32 = MIGRATIONS.len() as i32;
 /// The tables read by every schema version, checked when a backup is verified.
 pub(crate) const TABLES: [&str; 3] = ["projects", "sections", "tasks"];
 
-const MIGRATIONS: &[&str] = &[SCHEMA_V1];
+const MIGRATIONS: &[&str] = &[SCHEMA_V1, SCHEMA_V2];
 
 /// Projects, sections and tasks. Timestamps are RFC 3339 UTC text; a task is
 /// completed exactly when `completed_at` is set. Deleting a parent deletes its
@@ -55,6 +55,13 @@ CREATE TABLE tasks (
 
 CREATE INDEX sections_by_project ON sections (project_id, position);
 CREATE INDEX tasks_by_section ON tasks (section_id, position);
+";
+
+/// Whether a section shows only its header. It is how the section is shown,
+/// not what it holds, so changing it leaves `updated_at` alone.
+const SCHEMA_V2: &str = "
+ALTER TABLE sections
+  ADD COLUMN collapsed INTEGER NOT NULL DEFAULT 0 CHECK (collapsed IN (0, 1));
 ";
 
 /// Brings the database at `path` up to [`SCHEMA_VERSION`].
@@ -130,6 +137,37 @@ mod tests {
         .expect("query");
       assert_eq!(exists, 1, "{table}");
     }
+  }
+
+  #[test]
+  fn a_first_release_database_keeps_its_data() {
+    let mut connection = Connection::open_in_memory().expect("database");
+    connection.execute_batch(SCHEMA_V1).expect("first schema");
+    connection
+      .execute_batch(
+        "INSERT INTO projects VALUES ('p', 'ARGVUS', 0, 't', 't');
+         INSERT INTO sections VALUES ('s', 'p', 'Development', 0, 't', 't');",
+      )
+      .expect("data");
+    connection
+      .pragma_update(None, "application_id", APPLICATION_ID)
+      .expect("id");
+    connection
+      .pragma_update(None, "user_version", 1)
+      .expect("version");
+    migrate(&mut connection, Path::new(":memory:")).expect("migrate");
+    let (name, collapsed): (String, bool) = connection
+      .query_row("SELECT name, collapsed FROM sections", [], |row| {
+        Ok((row.get(0)?, row.get(1)?))
+      })
+      .expect("section");
+    assert_eq!((name.as_str(), collapsed), ("Development", false));
+    assert!(
+      connection
+        .execute("UPDATE sections SET collapsed = 2", [])
+        .is_err(),
+      "only 0 or 1"
+    );
   }
 
   #[test]

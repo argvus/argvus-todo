@@ -15,7 +15,8 @@
 //!   "projects": [{
 //!     "id": "…", "name": "ARGVUS", "position": 0, "created_at": "…", "updated_at": "…",
 //!     "sections": [{
-//!       "id": "…", "name": "Development", "position": 0, "created_at": "…", "updated_at": "…",
+//!       "id": "…", "name": "Development", "position": 0, "collapsed": false,
+//!       "created_at": "…", "updated_at": "…",
 //!       "tasks": [{
 //!         "id": "…", "title": "Implement new interface", "description": null,
 //!         "completed": false, "completed_at": null, "position": 0,
@@ -25,6 +26,9 @@
 //!   }]
 //! }
 //! ```
+//!
+//! `collapsed` was added after the first release; a file without it imports
+//! with every section expanded, and older releases ignore it.
 //!
 //! An import replaces every project, section and task with the file's, after a
 //! `before-import` safety backup; a file that fails validation changes nothing.
@@ -71,6 +75,9 @@ pub struct ExportSection {
   pub id: SectionId,
   pub name: String,
   pub position: u32,
+  /// Whether the section shows only its header; absent in older files.
+  #[serde(default)]
+  pub collapsed: bool,
   pub created_at: DateTime<Utc>,
   pub updated_at: DateTime<Utc>,
   pub tasks: Vec<ExportTask>,
@@ -147,6 +154,7 @@ impl Store {
           id: section.id,
           name: section.name,
           position: section.position,
+          collapsed: section.collapsed,
           created_at: section.created_at,
           updated_at: section.updated_at,
           tasks,
@@ -215,13 +223,15 @@ impl Store {
       )?;
       for (section_position, section) in in_order(&project.sections, |section| section.position) {
         transaction.execute(
-          "INSERT INTO sections (id, project_id, name, position, created_at, updated_at)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+          "INSERT INTO sections (id, project_id, name, position, collapsed, created_at,
+             updated_at)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
           params![
             section.id.to_string(),
             project.id.to_string(),
             section.name.trim(),
             section_position,
+            section.collapsed,
             time::to_text(section.created_at),
             time::to_text(section.updated_at)
           ],

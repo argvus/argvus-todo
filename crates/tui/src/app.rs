@@ -2,6 +2,7 @@
 //! `Store`; this module only decides which operation a key asks for and keeps
 //! the selection on the same item, by its ID, when the data is reloaded.
 
+use crate::markdown::{self, Palette};
 use argvus_todo_core::backup::{self, BackupEntry, BackupKind};
 pub use argvus_todo_core::board::{self, BoardRow};
 use argvus_todo_core::config::Config;
@@ -86,6 +87,12 @@ pub enum Overlay {
   },
   Confirm(Confirmation),
   Help,
+  /// The description of a task, formatted and read-only; `scroll` is the
+  /// first line shown.
+  Description {
+    task: TaskId,
+    scroll: u16,
+  },
 }
 
 /// A row of the backups page.
@@ -359,6 +366,7 @@ impl App {
   fn overlay_key(&mut self, overlay: Overlay, key: KeyEvent) {
     match overlay {
       Overlay::Help => {}
+      Overlay::Description { task, scroll } => self.description_key(task, scroll, key),
       Overlay::Edit { target, mut editor } => match editor.handle(key) {
         EditorOutcome::Pending => self.overlay = Some(Overlay::Edit { target, editor }),
         EditorOutcome::Cancelled => {}
@@ -405,6 +413,9 @@ impl App {
       KeyCode::Char('E') => self.edit_description(),
       KeyCode::Char('d') | KeyCode::Delete => self.ask_delete(),
       KeyCode::Char(' ') => self.toggle_selected(),
+      KeyCode::Char('c') => self.toggle_selected_section(),
+      KeyCode::Char('C') => self.toggle_all_sections(),
+      KeyCode::Char('v') => self.view_description(),
       KeyCode::Enter => self.activate(),
       _ => {}
     }
@@ -465,6 +476,89 @@ impl App {
         Some(BoardRow::NoPending(_)) | None => {}
       },
     }
+  }
+
+  /// Collapses or expands the section of the selected board row; the cursor
+  /// stays on its header.
+  fn toggle_selected_section(&mut self) {
+    if self.focus != Pane::Board {
+      return;
+    }
+    let Some(view) = &self.view else { return };
+    let section = match self.board_selection {
+      None | Some(BoardRow::AddSection) => None,
+      Some(row) => board::section_of(view, row),
+    };
+    let Some(section) = section.and_then(|id| view.section(id)) else {
+      return;
+    };
+    let (id, collapsed) = (section.section.id, section.section.collapsed);
+    self.board_selection = Some(BoardRow::Section(id));
+    let result = self.store.set_section_collapsed(id, !collapsed);
+    self.after(result);
+  }
+
+  /// Collapses every section of the project while any is open; expands them
+  /// all once every one is collapsed.
+  fn toggle_all_sections(&mut self) {
+    let Some(view) = &self.view else { return };
+    let collapse = board::collapse_all_target(view);
+    let project = view.project.id;
+    if collapse
+      && self.focus == Pane::Board
+      && let Some(section) = self
+        .board_selection
+        .filter(|row| *row != BoardRow::AddSection)
+        .and_then(|row| board::section_of(view, row))
+    {
+      self.board_selection = Some(BoardRow::Section(section));
+    }
+    let result = self.store.set_sections_collapsed(project, collapse);
+    self.after(result);
+  }
+
+  fn view_description(&mut self) {
+    if self.focus != Pane::Board {
+      return;
+    }
+    let Some(BoardRow::Task(id) | BoardRow::CompletedTask(id)) = self.board_selection else {
+      return;
+    };
+    match self.view.as_ref().and_then(|view| view.task(id)) {
+      Some(task) if task.description.is_some() => {
+        self.overlay = Some(Overlay::Description {
+          task: id,
+          scroll: 0,
+        });
+      }
+      Some(_) => self.inform(self.texts.tr("task.no_description")),
+      None => {}
+    }
+  }
+
+  fn description_key(&mut self, task: TaskId, scroll: u16, key: KeyEvent) {
+    let lines = self
+      .view
+      .as_ref()
+      .and_then(|view| view.task(task))
+      .and_then(|task| task.description.as_deref())
+      .map_or(0, |text| markdown::lines(text, Palette::PLAIN).len());
+    let last = u16::try_from(lines.saturating_sub(1)).unwrap_or(u16::MAX);
+    let scroll = match key.code {
+      KeyCode::Esc | KeyCode::Char('q' | 'v') => return,
+      KeyCode::Char('e' | 'E') => return self.edit_description(),
+      KeyCode::Up | KeyCode::Char('k') => scroll.saturating_sub(1),
+      KeyCode::Down | KeyCode::Char('j') => scroll.saturating_add(1),
+      KeyCode::PageUp => scroll.saturating_sub(10),
+      KeyCode::PageDown => scroll.saturating_add(10),
+      KeyCode::Home => 0,
+      KeyCode::End => last,
+      _ => scroll,
+    };
+    self.overlay = Some(Overlay::Description {
+      task,
+      scroll: scroll.min(last),
+    });
   }
 
   fn toggle_completed_area(&mut self, section: SectionId) {
@@ -553,7 +647,8 @@ impl App {
       EditTarget::RestorePath => "restore.path_prompt",
     });
     let editor = if matches!(target, EditTarget::TaskDescription(_)) {
-      TextEditor::multi_line(title, value)
+      // The description is Markdown; "Markdown" is the name of the format.
+      TextEditor::multi_line(format!("{title} · Markdown"), value)
     } else {
       TextEditor::single_line(title, value)
     };

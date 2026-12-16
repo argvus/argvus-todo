@@ -355,3 +355,104 @@ fn draws_the_projects_sections_and_completed_area() {
     .collect();
   assert!(screen.contains("too small"));
 }
+
+fn screen(app: &App, width: u16, height: u16) -> String {
+  let theme = argvus_theme::Theme::load();
+  let mut terminal = Terminal::new(TestBackend::new(width, height)).expect("terminal");
+  terminal
+    .draw(|frame| argvus_todo_tui::draw_for_test(frame, app, &theme))
+    .expect("draw");
+  terminal
+    .backend()
+    .buffer()
+    .content()
+    .iter()
+    .map(|cell| cell.symbol())
+    .collect()
+}
+
+#[test]
+fn c_collapses_a_section_and_shift_c_toggles_all() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  press(&mut app, KeyCode::Char('s'));
+  type_text(&mut app, "Documentation");
+  press(&mut app, KeyCode::Enter);
+
+  select(&mut app, |row| matches!(row, BoardRow::Task(_)));
+  press(&mut app, KeyCode::Char('c'));
+  let development = app.view.as_ref().expect("project").sections[0].section.id;
+  assert_eq!(
+    app.board_selection(),
+    Some(BoardRow::Section(development)),
+    "the cursor moves to the header of the collapsed section"
+  );
+  assert!(
+    !app
+      .board_rows()
+      .iter()
+      .any(|row| matches!(row, BoardRow::Task(_))),
+    "its tasks are hidden"
+  );
+  assert!(screen(&app, 100, 30).contains("▸ Development"));
+  assert!(
+    Store::open(&fixture.paths.database())
+      .expect("open")
+      .section(development)
+      .expect("section")
+      .collapsed,
+    "saved in the database"
+  );
+
+  press(&mut app, KeyCode::Char('C'));
+  assert!(
+    app
+      .view
+      .as_ref()
+      .expect("project")
+      .sections
+      .iter()
+      .all(|section| section.section.collapsed),
+    "one was open: all collapse"
+  );
+  press(&mut app, KeyCode::Char('C'));
+  assert!(
+    app
+      .view
+      .as_ref()
+      .expect("project")
+      .sections
+      .iter()
+      .all(|section| !section.section.collapsed),
+    "all were collapsed: all expand"
+  );
+  assert_eq!(active_titles(&app), ["first", "second"]);
+  assert!(screen(&app, 100, 30).contains("▾ Development"));
+}
+
+#[test]
+fn v_shows_the_formatted_description() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  select(&mut app, |row| matches!(row, BoardRow::Task(_)));
+  press(&mut app, KeyCode::Char('v'));
+  assert!(app.overlay.is_none(), "no description: nothing to show");
+  assert!(app.status.is_some());
+
+  press(&mut app, KeyCode::Char('E'));
+  app.paste("# Plan\n\n- **bold** item\n- [x] done");
+  app.key(KeyEvent::new(KeyCode::Char('s'), KeyModifiers::CONTROL));
+  assert!(app.overlay.is_none(), "saved");
+  press(&mut app, KeyCode::Char('v'));
+  assert!(matches!(app.overlay, Some(Overlay::Description { .. })));
+  let shown = screen(&app, 100, 30);
+  for expected in ["Plan", "• bold item", "[x] done"] {
+    assert!(shown.contains(expected), "{expected} missing");
+  }
+  assert!(!shown.contains("**"), "the markup is not shown");
+  press(&mut app, KeyCode::Down);
+  press(&mut app, KeyCode::Esc);
+  assert!(app.overlay.is_none());
+}

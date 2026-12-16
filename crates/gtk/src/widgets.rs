@@ -57,6 +57,14 @@ const EXTRA_CSS: &str = "
   .argvus-picker .accent-editor textview { border: 1px solid alpha(currentColor, .35); border-radius: 6px; padding: 6px; background: transparent; }
   .argvus-picker .accent-editor textview text { background: transparent; color: inherit; }
   .argvus-picker popover button { padding: 4px 12px; }
+
+  .argvus-picker row.todo-task .todo-markdown { opacity: .7; font-size: 13px; }
+  .argvus-picker row.todo-done .todo-markdown { opacity: .45; }
+  .argvus-picker .todo-preview { border: 1px solid alpha(currentColor, .2); border-radius: 6px; padding: 8px 10px; }
+  .argvus-picker .todo-preview-caption, .argvus-picker .todo-markdown-hint { opacity: .55; font-size: 12px; }
+  .argvus-picker button.todo-collapse-all { padding: 2px 10px; }
+  .argvus-picker .todo-markdown link, .argvus-picker .todo-preview-text link { color: inherit; }
+  .argvus-picker row.todo-task check { margin-top: 2px; }
 ";
 
 pub fn install_css(window: &gtk::Window) {

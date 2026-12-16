@@ -233,3 +233,26 @@ fn a_damaged_database_is_set_aside_and_replaced_by_a_backup() {
   assert_eq!(task_titles(&store), ["Keep me"]);
   assert_eq!(backup::list_backups(&backups).expect("list").len(), 2);
 }
+
+#[test]
+fn a_backup_of_the_first_schema_is_brought_up_to_date() {
+  let fixture = fixture();
+  let backups = fixture.paths.sqlite_backups_dir();
+  let mut store = store_with_one_task(&fixture.paths, "From version 1");
+  let old = store
+    .create_backup(&fixture.paths.root().join("scratch"), BackupKind::Manual)
+    .expect("backup");
+  // Turn the copy into a database of the first release.
+  rusqlite::Connection::open(&old)
+    .expect("old database")
+    .execute_batch("ALTER TABLE sections DROP COLUMN collapsed; PRAGMA user_version = 1;")
+    .expect("first schema");
+  assert_eq!(backup::verify_backup(&old).expect("still valid").tasks, 1);
+
+  let project = store.projects().expect("projects")[0].project.id;
+  store.delete_project(project).expect("delete");
+  store.restore_backup(&old, &backups).expect("restore");
+  assert_eq!(task_titles(&store), ["From version 1"]);
+  let section = store.export_document().expect("export").projects[0].sections[0].clone();
+  assert!(!section.collapsed, "migrated with every section expanded");
+}

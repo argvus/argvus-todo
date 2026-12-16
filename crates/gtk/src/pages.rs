@@ -2,7 +2,7 @@
 //! and settings. They live in the same frame as the board (a `gtk::Stack`),
 //! so nothing opens a second window.
 
-use crate::widgets;
+use crate::{markdown, widgets};
 use argvus_theme_selector::picker;
 use argvus_todo_core::texts::Texts;
 use gtk::prelude::*;
@@ -19,7 +19,8 @@ pub struct EditPage {
   pub caption: gtk::Label,
   pub entry: gtk::Entry,
   pub description_caption: gtk::Label,
-  pub description_box: gtk::ScrolledWindow,
+  /// The description field and its formatted preview, side by side.
+  pub description_area: gtk::Paned,
   pub description: gtk::TextView,
   pub error: gtk::Label,
   pub choices: gtk::ListBox,
@@ -70,8 +71,53 @@ pub fn edit_page(texts: &Texts) -> EditPage {
     .vexpand(true)
     .child(&description)
     .build();
+  let field = gtk::Box::new(gtk::Orientation::Vertical, 6);
+  field.set_margin_end(8);
+  field.append(&description_box);
+  field.append(&widgets::label(
+    &texts.tr("editor.markdown_hint"),
+    "todo-markdown-hint",
+  ));
+
+  let preview = markdown::label("todo-preview-text");
+  preview.set_valign(gtk::Align::Start);
+  preview.set_selectable(true);
+  let preview_box = gtk::ScrolledWindow::builder()
+    .hscrollbar_policy(gtk::PolicyType::Never)
+    .vexpand(true)
+    .child(&preview)
+    .css_classes(["todo-preview"])
+    .build();
+  let preview_column = gtk::Box::new(gtk::Orientation::Vertical, 6);
+  preview_column.set_margin_start(8);
+  preview_column.append(&widgets::label(
+    &texts.tr("editor.preview"),
+    "todo-preview-caption",
+  ));
+  preview_column.append(&preview_box);
+  let buffer = description.buffer();
+  buffer.connect_changed(move |buffer| {
+    let text = buffer.text(&buffer.start_iter(), &buffer.end_iter(), false);
+    markdown::show(&preview, &text, None);
+  });
+
+  let description_area = gtk::Paned::builder()
+    .orientation(gtk::Orientation::Horizontal)
+    .start_child(&field)
+    .end_child(&preview_column)
+    .shrink_start_child(false)
+    .shrink_end_child(false)
+    .wide_handle(false)
+    .vexpand(true)
+    .css_classes(["todo-main"])
+    .build();
+  // Half for the text, half for the preview, once the page has its width.
+  description_area.connect_realize(|paned| {
+    let paned = paned.clone();
+    gtk::glib::idle_add_local_once(move || paned.set_position(paned.width() / 2));
+  });
   root.append(&description_caption);
-  root.append(&description_box);
+  root.append(&description_area);
 
   let error = widgets::notice();
   error.add_css_class("todo-error");
@@ -101,7 +147,7 @@ pub fn edit_page(texts: &Texts) -> EditPage {
     caption,
     entry,
     description_caption,
-    description_box,
+    description_area,
     description,
     error,
     choices,

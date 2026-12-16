@@ -14,6 +14,7 @@ pub mod config;
 pub mod desktop;
 pub mod error;
 pub mod export;
+pub mod markdown;
 mod migrations;
 pub mod model;
 pub mod paths;
