@@ -465,6 +465,14 @@ impl Ui {
   }
 
   fn main_key(self: &Rc<Self>, key: gdk::Key, modifiers: gdk::ModifierType) -> bool {
+    // Chords with Super belong to the desktop. Its bindings miss them while
+    // Caps Lock is on, so they reach the window; they must not act as the
+    // plain letter (Super+C collapsed the selected section).
+    // (Meta is left out: some keymaps set it together with Alt.)
+    let desktop = gdk::ModifierType::SUPER_MASK | gdk::ModifierType::HYPER_MASK;
+    if modifiers.intersects(desktop) {
+      return false;
+    }
     let in_board = self.board.focus_child().is_some();
     let alt = modifiers.contains(gdk::ModifierType::ALT_MASK);
     // The Shift key, not the case of the letter, picks between "c" and
