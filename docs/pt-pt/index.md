@@ -1,0 +1,197 @@
+---
+title: ARGVUS TODO
+description: Um gestor de tarefas local para o ambiente de trabalho Linux, numa janela ou no terminal.
+---
+
+# ARGVUS TODO
+
+O ARGVUS TODO guarda os seus projetos, secções e tarefas no seu computador. Tem uma janela (GTK 4) e uma interface de terminal (Ratatui), e as duas mostram os mesmos dados. Nada é enviado para um servidor.
+
+O ARGVUS TODO é um projeto independente. Funciona sem o ambiente de trabalho ARGVUS. Quando o pacote `argvus` está instalado, `argvus todo` também o executa.
+
+```bash
+argvus-todo                 # janela, ou a interface de terminal quando não há ecrã disponível
+argvus-todo --gui           # janela
+argvus-todo --tui           # interface de terminal
+argvus-todo quick-add       # painel pequeno para adicionar uma tarefa
+```
+
+## Organização
+
+O seu trabalho é organizado em três níveis:
+
+- **Projeto**: o grupo maior, por exemplo "Casa" ou "Site".
+- **Secção**: uma lista dentro de um projeto, por exemplo "Seguintes" ou "Em espera".
+- **Tarefa**: um item com título (até 500 caracteres) e descrição opcional (até 10000 caracteres, com quebras de linha permitidas).
+
+Os nomes de projetos e secções têm até 120 caracteres. Títulos e nomes são aparados, não podem ficar vazios e não podem conter caracteres de controlo. As descrições também são aparadas, e uma descrição vazia é removida.
+
+## Concluir e eliminar
+
+**Concluir** uma tarefa é reversível. Uma tarefa concluída passa para a área **Concluídas (n)** no fim da secção. Mantém a posição original, por isso, ao restaurá-la, volta ao lugar onde estava. Prima **Espaço** (ou use o menu da tarefa) para concluir ou restaurar. A área de concluídas pode ser expandida ou recolhida. As Definições escolhem se ela começa expandida.
+
+**Eliminar** é permanente e separado de concluir. O ARGVUS TODO pede sempre confirmação e deixa **Cancelar** com o foco. Eliminar um projeto elimina também as suas secções e tarefas. Eliminar uma secção elimina também as suas tarefas. A confirmação mostra quantas secções e tarefas serão removidas.
+
+## Janela
+
+A janela tem uma barra lateral com a lista **Projetos**, que mostra o número de tarefas pendentes de cada projeto, e as entradas **Novo projeto** (p), **Cópias de segurança e exportação** (b) e **Definições** (,). O quadro à direita começa com o nome e o resumo (tarefas pendentes, concluídas e total) do projeto selecionado. Cada secção mostra o seu nome com as contagens de pendentes e concluídas. O **+** no cabeçalho de uma secção adiciona-lhe uma tarefa (**n** faz o mesmo na secção atual). O quadro mostra também as áreas de concluídas e **Adicionar secção**.
+
+Atalhos de teclado na janela, quando nenhum campo de texto tem o foco:
+
+| Tecla | Ação |
+|---|---|
+| Esquerda / Direita | Alternar entre a barra lateral e o quadro |
+| Cima / Baixo | Mover a seleção |
+| Espaço | Concluir ou restaurar a tarefa selecionada |
+| n | Nova tarefa (no quadro) ou novo projeto (na barra lateral) |
+| s | Nova secção |
+| p | Novo projeto |
+| e, E ou F2 | Editar o item selecionado |
+| d ou Delete | Eliminar o item selecionado (após confirmação) |
+| Alt + Cima / Baixo | Mover o item selecionado para cima ou para baixo |
+| b | Cópias de segurança e exportação |
+| vírgula | Definições |
+| Esc | Voltar, ou fechar a janela a partir da barra lateral |
+
+No editor, Tab passa para o campo seguinte, **Ctrl+S** ou **Ctrl+Enter** guarda, e Esc cancela. Na página de cópias de segurança, **c** cria uma cópia e **x** exporta JSON.
+
+O ARGVUS TODO verifica a base de dados a cada segundo. Quando uma tarefa é alterada na interface de terminal ou na linha de comandos, a janela atualiza-se sozinha.
+
+## Adição rápida
+
+`argvus-todo quick-add` abre um painel pequeno para adicionar uma tarefa. Escreva o título, escolha a secção na lista filtrável (apresentada como "Projeto › Secção") e prima Enter. O painel fecha depois de adicionar. Cima e Baixo escolhem uma secção, Tab passa para o campo seguinte, e Esc fecha o painel. A entrada do ambiente de trabalho tem também a ação **Adição rápida**. Num compositor Wayland com suporte a layer-shell aparece como sobreposição; caso contrário, é uma janela normal pequena.
+
+## Interface de terminal
+
+Inicie com `argvus-todo --tui`. O tamanho mínimo é 60 colunas por 18 linhas.
+
+| Tecla | Ação |
+|---|---|
+| Cima / Baixo, j / k | Mover a seleção |
+| Home / End | Ir para a primeira ou a última linha |
+| Tab, Esquerda / Direita | Alternar entre a lista de projetos e o quadro |
+| Enter | Abrir ou expandir a linha selecionada |
+| Espaço | Concluir ou restaurar a tarefa selecionada |
+| n | Nova tarefa (no quadro) ou novo projeto (na lista de projetos) |
+| s | Nova secção |
+| p | Novo projeto |
+| e ou F2 | Editar o título ou o nome |
+| E | Editar a descrição de uma tarefa |
+| d ou Delete | Eliminar o item selecionado (após confirmação) |
+| K / J ou Alt + Cima / Baixo | Mover o item selecionado para cima ou para baixo |
+| b | Cópias de segurança (c cria uma cópia, x exporta JSON) |
+| vírgula | Definições |
+| ? | Ajuda |
+| Esc | Voltar, ou sair a partir da lista de projetos |
+| q | Sair (Ctrl+C também sai) |
+
+## Escolher a interface
+
+`argvus-todo` sem parâmetros escolhe a interface por esta ordem:
+
+1. O parâmetro `--gui` ou `--tui`.
+2. Com o ARGVUS instalado, vale a escolha do Centro de Controle do ARGVUS (ver abaixo).
+3. Sem o ARGVUS, a definição `interface` no `config.toml`.
+4. A janela, quando há um ecrã disponível (`WAYLAND_DISPLAY` ou `DISPLAY`); caso contrário, a interface de terminal.
+
+Com o ARGVUS instalado, vale a escolha do Centro de Controle do ARGVUS: Aparência → Estilo de Aplicação → Interfaces das aplicações → ARGVUS TODO (ou `argvus control-center appearance todo`). A definição **Interface aberta por predefinição** altera o mesmo valor e mostra «Partilhado com o Centro de Controle do ARGVUS». Se o ARGVUS recusar o valor, a aplicação mostra um erro e mantém a escolha anterior. No modo Janelas flutuantes do ARGVUS, abre-se a janela em vez da interface de terminal.
+
+Quando a interface de terminal é iniciada fora de um terminal, por exemplo pelo menu de aplicações, o ARGVUS TODO abre uma janela de terminal para ela através de `argvus tui-terminal`. Isto requer o pacote `argvus`.
+
+## Definições
+
+Abra as Definições com a vírgula ou pela barra lateral. As definições só são guardadas no `config.toml` quando as guarda:
+
+- **Interface**: `gui` ou `tui`, usada quando não é dado nenhum parâmetro.
+- **Mostrar concluídas**: se as áreas de concluídas começam expandidas.
+
+A página de definições também mostra a pasta de dados, com um botão para a abrir.
+
+## Onde estão os seus dados
+
+Tudo fica numa pasta:
+
+```text
+~/.config/argvus/todo/        (ou $XDG_CONFIG_HOME/argvus/todo/)
+├── config.toml               definições, gravadas só quando as guarda
+├── data/argvus-todo.db       os seus projetos, secções e tarefas
+├── backups/sqlite/           cópias de segurança SQLite
+├── backups/json/             exportações JSON feitas por omissão
+└── exports/                  pasta sugerida para exportações
+```
+
+As pastas são legíveis apenas por si, e os ficheiros são privados ao seu utilizador. Os dados não guardam caminhos da sua máquina, por isso a pasta pode ser copiada tal como está.
+
+## Cópias de segurança
+
+As cópias são feitas na janela (**Cópias de segurança e exportação**, depois **Criar cópia de segurança**), na interface de terminal (**b**, depois **c**), ou pela linha de comandos:
+
+```bash
+argvus-todo backup                 # cria uma cópia agora
+argvus-todo backups                # lista as cópias, da mais recente para a mais antiga
+argvus-todo backups --json         # a mesma lista em JSON
+argvus-todo verify FILE            # verifica uma cópia e conta o conteúdo
+```
+
+Uma cópia é um ficheiro SQLite completo, com um nome como `argvus-todo-2026-12-15_22-30-00.db`. É consistente mesmo enquanto a aplicação está em uso. As cópias nunca são apagadas automaticamente: remova os ficheiros antigos por si quando já não precisar deles.
+
+### Restaurar
+
+```bash
+argvus-todo restore FILE
+```
+
+A restauração verifica primeiro o ficheiro. Depois guarda os dados atuais como uma cópia de segurança chamada `argvus-todo-before-restore-….db` em `backups/sqlite/`, atualiza as cópias antigas para o formato atual e substitui os dados. As janelas e as interfaces de terminal abertas mostram os dados restaurados. Sem `--yes`, o comando pede confirmação num terminal e não é executado sem um terminal.
+
+A mesma restauração está disponível nas interfaces. Na janela, abra **Cópias de segurança e exportação** (`b`): a lista mostra todas as cópias, e ao escolher uma é pedida confirmação antes de a restaurar. **Restaurar a partir de um ficheiro…** abre um seletor de ficheiros. Na interface de terminal, prima `b`, escolha uma cópia com Enter, ou escolha **Restaurar a partir de um ficheiro…** para escrever um caminho. Na confirmação, o foco inicial está em **Cancelar**.
+
+## Exportação e importação em JSON
+
+A exportação grava todos os projetos, secções e tarefas, com a ordem, o estado de conclusão e as datas, num ficheiro JSON que pode ler sem o ARGVUS TODO:
+
+```bash
+argvus-todo export-json                 # em backups/json/
+argvus-todo export-json ~/todo.json     # num caminho à sua escolha
+```
+
+Também pode escolher **Exportar JSON** na página de cópias de segurança da janela (x na interface de terminal).
+
+```bash
+argvus-todo import-json FILE            # pede confirmação
+argvus-todo import-json FILE --yes      # importa sem perguntar
+```
+
+A importação **substitui todos os dados** pelo conteúdo do ficheiro. O ficheiro é verificado por completo primeiro; se for inválido, nada muda. Quando é válido, os dados atuais são guardados primeiro como uma cópia de segurança chamada `argvus-todo-before-import-….db` em `backups/sqlite/`.
+
+A janela e a interface de terminal também exportam e importam. Na página **Cópias de segurança e exportação**, **Exportar JSON** guarda o ficheiro na pasta predefinida, **Exportar JSON para…** pede um destino (um seletor de ficheiros na janela, um caminho na interface de terminal), e **Importar JSON…** substitui todos os dados pelo ficheiro escolhido após confirmação, com o foco inicial em **Cancelar**.
+
+## Levar para outro computador
+
+Copie a pasta `~/.config/argvus/todo/` para o mesmo sítio no outro computador, ou copie apenas `backups/json/` ou um ficheiro de exportação e use `import-json` lá. A cópia funciona noutra instalação Linux, e um repositório de dotfiles pode levá-la junto com o resto das suas configurações.
+
+## Base de dados danificada
+
+Se `data/argvus-todo.db` estiver danificada, ou não for uma base de dados do ARGVUS TODO, as interfaces mostram uma sugestão. Para recuperar, execute:
+
+```bash
+argvus-todo restore FILE
+```
+
+O ficheiro danificado não é apagado. É renomeado para `argvus-todo.db.damaged.<time>` ao lado da base de dados, e a cópia é restaurada numa nova base de dados.
+
+## Referência da linha de comandos
+
+| Comando | Finalidade |
+|---|---|
+| `argvus-todo` | Abre a interface escolhida pelo parâmetro ou pelas definições |
+| `argvus-todo --gui`, `--tui` | Abre a janela ou a interface de terminal |
+| `argvus-todo quick-add` | Abre o painel de adição rápida |
+| `argvus-todo backup` | Cria uma cópia SQLite |
+| `argvus-todo backups [--json]` | Lista as cópias |
+| `argvus-todo verify FILE` | Verifica uma cópia SQLite |
+| `argvus-todo restore FILE [--yes]` | Substitui os dados por uma cópia |
+| `argvus-todo export-json [PATH]` | Exporta para JSON |
+| `argvus-todo import-json FILE [--yes]` | Substitui os dados por uma exportação JSON |
+| `argvus-todo --help`, `--version` | Ajuda e versão |
+
+`argvus todo` executa os mesmos comandos quando o pacote `argvus` está instalado.

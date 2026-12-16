@@ -1,0 +1,197 @@
+---
+title: ARGVUS TODO
+description: Trình quản lý công việc cục bộ cho máy tính Linux, chạy trong cửa sổ hoặc trong terminal.
+---
+
+# ARGVUS TODO
+
+ARGVUS TODO lưu các dự án, phần và công việc của bạn trên máy tính của bạn. Ứng dụng có một cửa sổ (GTK 4) và một giao diện terminal (Ratatui), cả hai cùng hiển thị một bộ dữ liệu. Không có dữ liệu nào được gửi tới máy chủ.
+
+ARGVUS TODO là một dự án độc lập. Ứng dụng hoạt động mà không cần máy tính ARGVUS. Khi gói `argvus` được cài đặt, lệnh `argvus todo` cũng sẽ khởi chạy ứng dụng này.
+
+```bash
+argvus-todo                 # cửa sổ, hoặc giao diện terminal khi không có màn hình
+argvus-todo --gui           # cửa sổ
+argvus-todo --tui           # giao diện terminal
+argvus-todo quick-add       # lớp phủ nhỏ để thêm một công việc
+```
+
+## Cách tổ chức
+
+Công việc của bạn được sắp xếp theo ba cấp:
+
+- **Dự án**: nhóm lớn nhất, ví dụ "Nhà" hoặc "Trang web".
+- **Phần**: một danh sách trong dự án, ví dụ "Tiếp theo" hoặc "Đang chờ".
+- **Công việc**: một mục có tiêu đề (tối đa 500 ký tự) và mô tả tùy chọn (tối đa 10000 ký tự, cho phép xuống dòng).
+
+Tên dự án và phần tối đa 120 ký tự. Tiêu đề và tên được cắt bỏ khoảng trắng ở đầu và cuối, không được để trống và không được chứa ký tự điều khiển. Mô tả cũng được cắt bỏ khoảng trắng; mô tả trống sẽ bị xóa.
+
+## Hoàn thành và xóa
+
+**Hoàn thành** một công việc có thể hoàn tác. Công việc đã hoàn thành chuyển sang khu vực **Đã hoàn thành (n)** ở cuối phần của nó. Công việc giữ nguyên vị trí ban đầu, nên khi khôi phục nó sẽ quay lại đúng chỗ. Nhấn **Dấu cách** (hoặc dùng menu của công việc) để hoàn thành hoặc khôi phục. Khu vực Đã hoàn thành có thể mở rộng hoặc thu gọn. Phần Cài đặt quyết định khu vực này có mở sẵn khi khởi động hay không.
+
+**Xóa** là vĩnh viễn và tách biệt với việc hoàn thành. ARGVUS TODO luôn hỏi xác nhận trước và đặt tiêu điểm vào **Hủy**. Xóa một dự án cũng xóa các phần và công việc của dự án đó. Xóa một phần cũng xóa các công việc của phần đó. Hộp xác nhận hiển thị số phần và công việc sẽ bị xóa.
+
+## Cửa sổ
+
+Cửa sổ có một thanh bên với danh sách **Dự án**, hiển thị số công việc chưa xong của từng dự án, và các mục **Dự án mới** (p), **Sao lưu và xuất** (b) và **Cài đặt** (,). Bảng bên phải bắt đầu bằng tên và tóm tắt (công việc chưa xong, đã hoàn thành và tổng số) của dự án đang chọn. Mỗi phần hiển thị tên cùng số công việc chưa xong và đã hoàn thành. Nút **+** trên tiêu đề phần thêm công việc vào phần đó (**n** làm điều tương tự ở phần hiện tại). Bảng cũng hiển thị khu vực Đã hoàn thành và **Thêm phần**.
+
+Phím tắt trong cửa sổ, khi không có ô văn bản nào đang có tiêu điểm:
+
+| Phím | Hành động |
+|---|---|
+| Trái / Phải | Chuyển giữa thanh bên và bảng |
+| Lên / Xuống | Di chuyển vùng chọn |
+| Dấu cách | Hoàn thành hoặc khôi phục công việc đã chọn |
+| n | Công việc mới (trên bảng) hoặc dự án mới (trên thanh bên) |
+| s | Phần mới |
+| p | Dự án mới |
+| e, E hoặc F2 | Sửa mục đã chọn |
+| d hoặc Delete | Xóa mục đã chọn (sau khi xác nhận) |
+| Alt + Lên / Xuống | Di chuyển mục đã chọn lên hoặc xuống |
+| b | Sao lưu và xuất |
+| Dấu phẩy | Cài đặt |
+| Esc | Quay lại, hoặc đóng cửa sổ khi đang ở thanh bên |
+
+Trong trình soạn thảo, Tab chuyển sang ô tiếp theo, **Ctrl+S** hoặc **Ctrl+Enter** lưu, và Esc hủy. Trên trang sao lưu, **c** tạo bản sao lưu và **x** xuất JSON.
+
+ARGVUS TODO kiểm tra cơ sở dữ liệu mỗi giây. Khi một công việc thay đổi trong giao diện terminal hoặc qua dòng lệnh, cửa sổ tự cập nhật.
+
+## Thêm nhanh
+
+`argvus-todo quick-add` mở một lớp phủ nhỏ để thêm một công việc. Nhập tiêu đề, chọn phần trong danh sách có thể lọc (hiển thị dạng "Dự án › Phần"), rồi nhấn Enter. Sau khi thêm, lớp phủ đóng lại. Lên và Xuống chọn phần, Tab chuyển sang ô tiếp theo, và Esc đóng lớp phủ. Mục trên máy tính cũng có hành động **Thêm nhanh**. Trên trình tổng hợp Wayland hỗ trợ layer-shell, nó hiển thị như một lớp phủ; nếu không, nó là một cửa sổ thông thường nhỏ.
+
+## Giao diện terminal
+
+Khởi chạy bằng `argvus-todo --tui`. Kích thước tối thiểu là 60 cột × 18 dòng.
+
+| Phím | Hành động |
+|---|---|
+| Lên / Xuống, j / k | Di chuyển vùng chọn |
+| Home / End | Chuyển đến dòng đầu hoặc dòng cuối |
+| Tab, Trái / Phải | Chuyển giữa danh sách dự án và bảng |
+| Enter | Mở hoặc mở rộng dòng đã chọn |
+| Dấu cách | Hoàn thành hoặc khôi phục công việc đã chọn |
+| n | Công việc mới (trên bảng) hoặc dự án mới (trong danh sách dự án) |
+| s | Phần mới |
+| p | Dự án mới |
+| e hoặc F2 | Sửa tiêu đề hoặc tên |
+| E | Sửa mô tả công việc |
+| d hoặc Delete | Xóa mục đã chọn (sau khi xác nhận) |
+| K / J hoặc Alt + Lên / Xuống | Di chuyển mục đã chọn lên hoặc xuống |
+| b | Sao lưu (c tạo bản sao lưu, x xuất JSON) |
+| Dấu phẩy | Cài đặt |
+| ? | Trợ giúp |
+| Esc | Quay lại, hoặc thoát khi đang ở danh sách dự án |
+| q | Thoát (Ctrl+C cũng thoát) |
+
+## Chọn giao diện
+
+Lệnh `argvus-todo` không có cờ sẽ chọn giao diện theo thứ tự sau:
+
+1. Cờ `--gui` hoặc `--tui`.
+2. Khi đã cài ARGVUS: lựa chọn trong Trung tâm điều khiển ARGVUS (xem bên dưới).
+3. Khi không có ARGVUS: cài đặt `interface` trong `config.toml`.
+4. Cửa sổ, khi có màn hình (`WAYLAND_DISPLAY` hoặc `DISPLAY`); nếu không thì giao diện terminal.
+
+Khi đã cài ARGVUS, lựa chọn là của Trung tâm điều khiển ARGVUS: Diện mạo → Kiểu ứng dụng → Giao diện ứng dụng → ARGVUS TODO (hoặc `argvus control-center appearance todo`). Cài đặt **Giao diện mở mặc định** thay đổi cùng giá trị đó và hiển thị «Dùng chung với Trung tâm điều khiển ARGVUS». Nếu ARGVUS từ chối giá trị, ứng dụng hiển thị lỗi và giữ lựa chọn trước đó. Ở chế độ Cửa sổ nổi của ARGVUS, cửa sổ sẽ mở thay vì giao diện terminal.
+
+Khi giao diện terminal được khởi chạy bên ngoài một terminal, ví dụ từ menu ứng dụng, ARGVUS TODO mở một cửa sổ terminal cho nó thông qua `argvus tui-terminal`. Điều này cần gói `argvus`.
+
+## Cài đặt
+
+Mở Cài đặt bằng phím dấu phẩy hoặc từ thanh bên. Cài đặt chỉ được lưu vào `config.toml` khi bạn lưu chúng:
+
+- **Giao diện**: `gui` hoặc `tui`, dùng khi không có cờ nào được truyền vào.
+- **Hiển thị mục đã hoàn thành**: khu vực Đã hoàn thành có mở sẵn khi khởi động hay không.
+
+Trang cài đặt cũng hiển thị thư mục dữ liệu, kèm một nút để mở thư mục đó.
+
+## Dữ liệu của bạn nằm ở đâu
+
+Mọi thứ được lưu trong một thư mục:
+
+```text
+~/.config/argvus/todo/        (hoặc $XDG_CONFIG_HOME/argvus/todo/)
+├── config.toml               cài đặt, chỉ được ghi khi bạn lưu
+├── data/argvus-todo.db       các dự án, phần và công việc của bạn
+├── backups/sqlite/           bản sao lưu SQLite
+├── backups/json/             bản xuất JSON được tạo mặc định
+└── exports/                  thư mục gợi ý để xuất dữ liệu
+```
+
+Các thư mục chỉ có bạn mới đọc được, và các tệp chỉ thuộc về người dùng của bạn. Dữ liệu không lưu đường dẫn trên máy của bạn, nên thư mục có thể được sao chép nguyên vẹn.
+
+## Sao lưu
+
+Có thể tạo bản sao lưu trong cửa sổ (**Sao lưu và xuất**, rồi **Tạo bản sao lưu**), trong giao diện terminal (**b**, rồi **c**), hoặc bằng dòng lệnh:
+
+```bash
+argvus-todo backup                 # tạo bản sao lưu ngay bây giờ
+argvus-todo backups                # liệt kê bản sao lưu, mới nhất trước
+argvus-todo backups --json         # cùng danh sách dưới dạng JSON
+argvus-todo verify FILE            # kiểm tra một bản sao lưu và đếm nội dung
+```
+
+Bản sao lưu là một tệp SQLite đầy đủ, có tên như `argvus-todo-2026-12-15_22-30-00.db`. Nó vẫn nhất quán ngay cả khi ứng dụng đang được sử dụng. Bản sao lưu không bao giờ tự động bị xóa: hãy tự xóa các tệp cũ khi bạn không cần chúng nữa.
+
+### Khôi phục
+
+```bash
+argvus-todo restore FILE
+```
+
+Khôi phục kiểm tra tệp trước. Sau đó, dữ liệu hiện tại được lưu thành một bản sao lưu an toàn tên `argvus-todo-before-restore-….db` trong `backups/sqlite/`, các bản sao lưu cũ được cập nhật lên định dạng hiện tại, và dữ liệu được thay thế. Các cửa sổ và giao diện terminal đang mở sẽ hiển thị dữ liệu đã khôi phục. Nếu không có `--yes`, lệnh sẽ hỏi xác nhận trong terminal và không chạy khi không có terminal.
+
+Cùng chức năng khôi phục có sẵn trong các giao diện. Trong cửa sổ, mở **Sao lưu và xuất** (`b`): danh sách hiển thị mọi bản sao lưu, chọn một bản sẽ hỏi xác nhận trước khi khôi phục. **Khôi phục từ tệp…** mở hộp chọn tệp. Trong giao diện terminal, nhấn `b`, chọn một bản bằng Enter, hoặc chọn **Khôi phục từ tệp…** để nhập đường dẫn. Hộp xác nhận đặt tiêu điểm trước vào **Hủy**.
+
+## Xuất và nhập JSON
+
+Xuất ghi toàn bộ dự án, phần và công việc, cùng thứ tự, trạng thái hoàn thành và ngày tháng, vào một tệp JSON có thể đọc mà không cần ARGVUS TODO:
+
+```bash
+argvus-todo export-json                 # vào backups/json/
+argvus-todo export-json ~/todo.json     # vào đường dẫn bạn chọn
+```
+
+Bạn cũng có thể chọn **Xuất JSON** trên trang sao lưu của cửa sổ (x trong giao diện terminal).
+
+```bash
+argvus-todo import-json FILE            # hỏi xác nhận
+argvus-todo import-json FILE --yes      # nhập mà không hỏi
+```
+
+Nhập **thay thế toàn bộ dữ liệu** bằng nội dung của tệp. Tệp được kiểm tra đầy đủ trước; nếu không hợp lệ, không có gì thay đổi. Nếu hợp lệ, dữ liệu hiện tại được lưu trước thành bản sao lưu an toàn tên `argvus-todo-before-import-….db` trong `backups/sqlite/`.
+
+Cửa sổ và giao diện terminal cũng xuất và nhập được. Trên trang **Sao lưu và xuất**, **Xuất JSON** lưu tệp vào thư mục mặc định, **Xuất JSON tới…** hỏi nơi lưu (hộp chọn tệp trong cửa sổ, đường dẫn trong giao diện terminal), và **Nhập JSON…** thay thế toàn bộ dữ liệu bằng tệp đã chọn sau khi xác nhận. Tiêu điểm ban đầu ở **Hủy**.
+
+## Chuyển sang máy tính khác
+
+Sao chép thư mục `~/.config/argvus/todo/` vào cùng vị trí trên máy tính kia, hoặc chỉ sao chép `backups/json/` hay một tệp xuất rồi dùng `import-json` ở đó. Bản sao này hoạt động trên một bản cài đặt Linux khác, và một kho dotfiles có thể mang nó đi cùng các cấu hình khác của bạn.
+
+## Cơ sở dữ liệu bị hỏng
+
+Nếu `data/argvus-todo.db` bị hỏng, hoặc không phải là cơ sở dữ liệu của ARGVUS TODO, các giao diện sẽ hiển thị một gợi ý. Để khôi phục, hãy chạy:
+
+```bash
+argvus-todo restore FILE
+```
+
+Tệp bị hỏng không bị xóa. Nó được đổi tên thành `argvus-todo.db.damaged.<time>` nằm cạnh cơ sở dữ liệu, và bản sao lưu được khôi phục vào một cơ sở dữ liệu mới.
+
+## Tham chiếu dòng lệnh
+
+| Lệnh | Mục đích |
+|---|---|
+| `argvus-todo` | Mở giao diện được chọn bằng cờ hoặc cài đặt |
+| `argvus-todo --gui`, `--tui` | Mở cửa sổ hoặc giao diện terminal |
+| `argvus-todo quick-add` | Mở lớp phủ thêm nhanh |
+| `argvus-todo backup` | Tạo bản sao lưu SQLite |
+| `argvus-todo backups [--json]` | Liệt kê các bản sao lưu |
+| `argvus-todo verify FILE` | Kiểm tra một bản sao lưu SQLite |
+| `argvus-todo restore FILE [--yes]` | Thay thế dữ liệu bằng một bản sao lưu |
+| `argvus-todo export-json [PATH]` | Xuất ra JSON |
+| `argvus-todo import-json FILE [--yes]` | Thay thế dữ liệu bằng một bản xuất JSON |
+| `argvus-todo --help`, `--version` | Trợ giúp và phiên bản |
+
+Lệnh `argvus todo` chạy các lệnh tương tự khi gói `argvus` được cài đặt.

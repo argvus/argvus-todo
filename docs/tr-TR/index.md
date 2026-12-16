@@ -1,0 +1,197 @@
+---
+title: ARGVUS TODO
+description: Linux masaüstü için yerel bir görev yöneticisi. Pencerede veya terminalde çalışır.
+---
+
+# ARGVUS TODO
+
+ARGVUS TODO projelerinizi, bölümlerinizi ve görevlerinizi bilgisayarınızda saklar. Bir pencere (GTK 4) ve bir terminal arayüzü (Ratatui) vardır; ikisi de aynı verileri gösterir. Hiçbir veri bir sunucuya gönderilmez.
+
+ARGVUS TODO bağımsız bir projedir. ARGVUS masaüstü olmadan çalışır. `argvus` paketi kuruluysa `argvus todo` komutu da onu başlatır.
+
+```bash
+argvus-todo                 # pencere; ekran yoksa terminal arayüzü
+argvus-todo --gui           # pencere
+argvus-todo --tui           # terminal arayüzü
+argvus-todo quick-add       # tek bir görev eklemek için küçük bir katman
+```
+
+## Düzen
+
+İşleriniz üç düzeyde organize edilir:
+
+- **Proje**: en büyük grup. Örneğin "Ev" veya "Web sitesi".
+- **Bölüm**: bir projenin içindeki liste. Örneğin "Sıradaki" veya "Beklemede".
+- **Görev**: başlığı (en fazla 500 karakter) ve isteğe bağlı açıklaması (en fazla 10000 karakter, satır sonlarına izin verilir) olan öğe.
+
+Proje ve bölüm adları en fazla 120 karakter olabilir. Başlıklar ve adlar baştan ve sondan boşluklardan arındırılır, boş olamaz ve denetim karakteri içeremez. Açıklamalar da arındırılır; boş bir açıklama silinir.
+
+## Tamamlama ve silme
+
+Bir görevi **tamamlamak** geri alınabilir. Tamamlanan görev, bulunduğu bölümün sonundaki **Tamamlananlar (n)** alanına taşınır. Özgün konumunu korur, bu yüzden geri yüklendiğinde eski yerine döner. Tamamlamak veya geri yüklemek için **Boşluk** tuşuna basın (ya da görevin menüsünü kullanın). Tamamlananlar alanı genişletilebilir veya daraltılabilir. Ayarlar, bu alanın başlangıçta açık olup olmayacağını belirler.
+
+**Silme** kalıcıdır ve tamamlamadan ayrıdır. ARGVUS TODO her zaman önce onay ister ve odağı **İptal** düğmesine verir. Bir projeyi silmek, onun bölümlerini ve görevlerini de siler. Bir bölümü silmek, onun görevlerini de siler. Onay penceresi, silinecek bölüm ve görev sayılarını gösterir.
+
+## Pencere
+
+Pencerede **Projeler** listesinin bulunduğu bir kenar çubuğu vardır; bu liste her projede kaç bekleyen görev olduğunu gösterir. Ayrıca **Yeni proje** (p), **Yedeklemeler ve dışa aktarma** (b) ve **Ayarlar** (,) girişleri bulunur. Sağdaki pano, seçili projenin adı ve özetiyle (bekleyen, tamamlanan ve toplam görevler) başlar. Her bölüm, adının yanında bekleyen ve tamamlanan sayılarını gösterir. Bir bölümün başlığındaki **+** düğmesi o bölüme görev ekler (**n** geçerli bölümde aynısını yapar). Pano ayrıca tamamlananlar alanlarını ve **Bölüm ekle** düğmesini gösterir.
+
+Hiçbir metin alanı odakta değilken pencerede kullanılan kısayollar:
+
+| Tuş | İşlem |
+|---|---|
+| Sol / Sağ | Kenar çubuğu ile pano arasında geçiş |
+| Yukarı / Aşağı | Seçimi taşı |
+| Boşluk | Seçili görevi tamamla veya geri yükle |
+| n | Yeni görev (panoda) veya yeni proje (kenar çubuğunda) |
+| s | Yeni bölüm |
+| p | Yeni proje |
+| e, E veya F2 | Seçili öğeyi düzenle |
+| d veya Delete | Seçili öğeyi sil (onaydan sonra) |
+| Alt + Yukarı / Aşağı | Seçili öğeyi yukarı veya aşağı taşı |
+| b | Yedeklemeler ve dışa aktarma |
+| Virgül | Ayarlar |
+| Esc | Geri dön; kenar çubuğundayken pencereyi kapat |
+
+Düzenleyicide Tab sonraki alana geçer, **Ctrl+S** veya **Ctrl+Enter** kaydeder, Esc iptal eder. Yedeklemeler sayfasında **c** yedek oluşturur, **x** ise JSON dışa aktarır.
+
+ARGVUS TODO veritabanını her saniye denetler. Terminal arayüzünde veya komut satırında bir görev değişirse pencere kendiliğinden güncellenir.
+
+## Hızlı ekleme
+
+`argvus-todo quick-add`, tek bir görev eklemek için küçük bir katman açar. Başlığı yazın, süzülebilir listeden bölümü seçin ("Proje › Bölüm" olarak görünür) ve Enter'a basın. Ekleme yapılınca katman kapanır. Yukarı ve Aşağı bir bölüm seçer, Tab sonraki alana geçer, Esc katmanı kapatır. Masaüstü girdisinde ayrıca **Hızlı ekleme** işlemi vardır. layer-shell destekleyen bir Wayland derleyicisinde katman olarak görünür; aksi halde küçük, normal bir pencere olur.
+
+## Terminal arayüzü
+
+`argvus-todo --tui` ile başlatın. En küçük boyut 60 sütun × 18 satırdır.
+
+| Tuş | İşlem |
+|---|---|
+| Yukarı / Aşağı, j / k | Seçimi taşı |
+| Home / End | İlk veya son satıra git |
+| Tab, Sol / Sağ | Proje listesi ile pano arasında geçiş |
+| Enter | Seçili satırı aç veya genişlet |
+| Boşluk | Seçili görevi tamamla veya geri yükle |
+| n | Yeni görev (panoda) veya yeni proje (proje listesinde) |
+| s | Yeni bölüm |
+| p | Yeni proje |
+| e veya F2 | Başlığı veya adı düzenle |
+| E | Görevin açıklamasını düzenle |
+| d veya Delete | Seçili öğeyi sil (onaydan sonra) |
+| K / J veya Alt + Yukarı / Aşağı | Seçili öğeyi yukarı veya aşağı taşı |
+| b | Yedeklemeler (c yedek oluşturur, x JSON dışa aktarır) |
+| Virgül | Ayarlar |
+| ? | Yardım |
+| Esc | Geri dön; proje listesindeyken çık |
+| q | Çık (Ctrl+C de çıkar) |
+
+## Arayüzü seçme
+
+Bayrak verilmeden `argvus-todo` çalıştırıldığında arayüz şu sırayla seçilir:
+
+1. `--gui` veya `--tui` bayrağı.
+2. ARGVUS kuruluysa ARGVUS Kontrol Merkezi'ndeki seçim geçerlidir (aşağıya bakın).
+3. ARGVUS yoksa `config.toml` içindeki `interface` ayarı.
+4. Bir ekran kullanılabiliyorsa (`WAYLAND_DISPLAY` veya `DISPLAY`) pencere; yoksa terminal arayüzü.
+
+ARGVUS kuruluysa ARGVUS Kontrol Merkezi'ndeki seçim geçerlidir: Görünüm → Uygulama Style → Uygulama arayüzleri → ARGVUS TODO (veya `argvus control-center appearance todo`). Ayarlardaki **Varsayılan arayüz** aynı değeri değiştirir ve «ARGVUS Kontrol Merkezi ile paylaşılır» olarak gösterilir. ARGVUS değeri reddederse uygulama bir hata gösterir ve önceki seçimi korur. ARGVUS'un Floating Windows modunda terminal arayüzü yerine pencere açılır.
+
+Terminal arayüzü bir terminalin dışından (örneğin uygulama menüsünden) başlatılırsa, ARGVUS TODO bunun için `argvus tui-terminal` aracılığıyla bir terminal penceresi açar. Bu, `argvus` paketini gerektirir.
+
+## Ayarlar
+
+Ayarları virgül tuşuyla veya kenar çubuğundan açın. Ayarlar yalnızca kaydettiğinizde `config.toml` dosyasına yazılır:
+
+- **Arayüz**: `gui` veya `tui`. Bayrak verilmediğinde kullanılır.
+- **Tamamlananları göster**: Tamamlananlar alanlarının başlangıçta açık olup olmayacağı.
+
+Ayarlar sayfasında ayrıca veri klasörü gösterilir ve onu açmak için bir düğme bulunur.
+
+## Verilerinizin konumu
+
+Her şey tek bir klasörde tutulur:
+
+```text
+~/.config/argvus/todo/        (veya $XDG_CONFIG_HOME/argvus/todo/)
+├── config.toml               ayarlar; yalnızca kaydettiğinizde yazılır
+├── data/argvus-todo.db       projeleriniz, bölümleriniz ve görevleriniz
+├── backups/sqlite/           SQLite yedekleri
+├── backups/json/             varsayılan olarak oluşturulan JSON dışa aktarımları
+└── exports/                  dışa aktarımlar için önerilen klasör
+```
+
+Klasörler yalnızca sizin okuyabileceğiniz şekilde oluşturulur ve dosyalar yalnızca kendi kullanıcınıza aittir. Veriler makinenizin yollarını içermez, bu yüzden klasör olduğu gibi kopyalanabilir.
+
+## Yedeklemeler
+
+Yedekler pencerede (**Yedeklemeler ve dışa aktarma**, ardından **Yedek oluştur**), terminal arayüzünde (**b**, ardından **c**) veya komut satırında oluşturulabilir:
+
+```bash
+argvus-todo backup                 # şimdi bir yedek oluştur
+argvus-todo backups                # yedekleri en yeniden en eskiye listele
+argvus-todo backups --json         # aynı listeyi JSON olarak göster
+argvus-todo verify FILE            # bir yedeği denetle ve içeriğini say
+```
+
+Bir yedek, `argvus-todo-2026-12-15_22-30-00.db` gibi bir adla kaydedilen eksiksiz bir SQLite dosyasıdır. Uygulama kullanılırken bile tutarlıdır. Yedekler otomatik olarak silinmez: artık gerekmeyen eski dosyaları kendiniz kaldırın.
+
+### Geri yükleme
+
+```bash
+argvus-todo restore FILE
+```
+
+Geri yükleme önce dosyayı denetler. Ardından mevcut verileri `backups/sqlite/` içinde `argvus-todo-before-restore-….db` adlı bir güvenlik yedeği olarak kaydeder, eski yedekleri geçerli biçime getirir ve verileri değiştirir. Açık pencereler ve terminal arayüzleri geri yüklenen verileri gösterir. `--yes` olmadan komut bir terminalde onay ister; terminal yoksa çalışmaz.
+
+Aynı geri yükleme arayüzlerde de vardır. Pencerede **Yedekler ve dışa aktarma** (`b`) bölümünü açın: liste her yedeği gösterir ve birini seçmek geri yüklemeden önce onay ister. **Dosyadan geri yükle…** bir dosya penceresi açar. Terminal arayüzünde `b`ye basın, Enter ile bir yedek seçin ya da bir yol yazmak için **Dosyadan geri yükle…** seçeneğini kullanın. Onayda ilk odak **İptal** düğmesindedir.
+
+## JSON dışa aktarma ve içe aktarma
+
+Dışa aktarma, tüm projeleri, bölümleri ve görevleri sıralarıyla, tamamlanma durumlarıyla ve tarihleriyle birlikte, ARGVUS TODO olmadan da okunabilen bir JSON dosyasına yazar:
+
+```bash
+argvus-todo export-json                 # backups/json/ içine
+argvus-todo export-json ~/todo.json     # seçtiğiniz bir yola
+```
+
+Pencerenin yedeklemeler sayfasında **JSON dışa aktar** seçeneğini de kullanabilirsiniz (terminal arayüzünde x).
+
+```bash
+argvus-todo import-json FILE            # onay ister
+argvus-todo import-json FILE --yes      # sormadan içe aktarır
+```
+
+İçe aktarma, **tüm verileri** dosyanın içeriğiyle değiştirir. Dosya önce tamamen denetlenir; geçersizse hiçbir şey değişmez. Geçerliyse, mevcut veriler önce `backups/sqlite/` içinde `argvus-todo-before-import-….db` adlı bir güvenlik yedeği olarak kaydedilir.
+
+Pencere ve terminal arayüzü de dışa ve içe aktarabilir. **Yedekler ve dışa aktarma** sayfasında **JSON olarak dışa aktar** dosyayı varsayılan klasöre kaydeder, **JSON olarak şuraya aktar…** bir hedef sorar (pencerede dosya penceresi, terminal arayüzünde yol), **JSON içe aktar…** ise onaydan sonra tüm verileri seçilen dosyayla değiştirir. Onayda ilk odak **İptal** düğmesindedir.
+
+## Başka bir bilgisayara taşıma
+
+`~/.config/argvus/todo/` klasörünü diğer bilgisayarda aynı konuma kopyalayın. Ya da yalnızca `backups/json/` klasörünü veya bir dışa aktarma dosyasını kopyalayıp orada `import-json` kullanın. Kopya başka bir Linux kurulumunda çalışır ve bir dotfiles deposu onu diğer ayarlarınızla birlikte taşıyabilir.
+
+## Bozuk veritabanı
+
+`data/argvus-todo.db` bozuksa veya bir ARGVUS TODO veritabanı değilse, arayüzler bir ipucu gösterir. Kurtarmak için şunu çalıştırın:
+
+```bash
+argvus-todo restore FILE
+```
+
+Bozuk dosya silinmez. Veritabanının yanında `argvus-todo.db.damaged.<time>` olarak yeniden adlandırılır ve yedek yeni bir veritabanına geri yüklenir.
+
+## Komut satırı başvurusu
+
+| Komut | Amaç |
+|---|---|
+| `argvus-todo` | Bayrak veya ayarlarla seçilen arayüzü açar |
+| `argvus-todo --gui`, `--tui` | Pencereyi veya terminal arayüzünü açar |
+| `argvus-todo quick-add` | Hızlı ekleme katmanını açar |
+| `argvus-todo backup` | SQLite yedeği oluşturur |
+| `argvus-todo backups [--json]` | Yedekleri listeler |
+| `argvus-todo verify FILE` | Bir SQLite yedeğini denetler |
+| `argvus-todo restore FILE [--yes]` | Verileri bir yedekle değiştirir |
+| `argvus-todo export-json [PATH]` | JSON'a dışa aktarır |
+| `argvus-todo import-json FILE [--yes]` | Verileri bir JSON dışa aktarımıyla değiştirir |
+| `argvus-todo --help`, `--version` | Yardım ve sürüm |
+
+`argvus` paketi kuruluyken `argvus todo` aynı komutları çalıştırır.

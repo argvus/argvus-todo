@@ -1,0 +1,197 @@
+---
+title: ARGVUS TODO
+description: Pengelola tugas lokal untuk desktop Linux, di jendela atau di terminal.
+---
+
+# ARGVUS TODO
+
+ARGVUS TODO menyimpan proyek, bagian, dan tugas Anda di komputer Anda. Aplikasi ini memiliki jendela (GTK 4) dan antarmuka terminal (Ratatui), dan keduanya menampilkan data yang sama. Tidak ada data yang dikirim ke server.
+
+ARGVUS TODO adalah proyek mandiri. Aplikasi ini berjalan tanpa desktop ARGVUS. Jika paket `argvus` terpasang, `argvus todo` juga akan menjalankannya.
+
+```bash
+argvus-todo                 # jendela, atau antarmuka terminal saat tidak ada layar yang tersedia
+argvus-todo --gui           # jendela
+argvus-todo --tui           # antarmuka terminal
+argvus-todo quick-add       # lapisan kecil untuk menambahkan satu tugas
+```
+
+## Organisasi
+
+Pekerjaan Anda diatur dalam tiga tingkat:
+
+- **Proyek**: kelompok terbesar, misalnya "Rumah" atau "Situs web".
+- **Bagian**: daftar di dalam proyek, misalnya "Berikutnya" atau "Menunggu".
+- **Tugas**: item dengan judul (hingga 500 karakter) dan deskripsi opsional (hingga 10000 karakter, baris baru diizinkan).
+
+Nama proyek dan bagian dapat berisi hingga 120 karakter. Judul dan nama dipangkas spasi di awal dan akhirnya, tidak boleh kosong, dan tidak boleh berisi karakter kontrol. Deskripsi juga dipangkas, dan deskripsi kosong akan dihapus.
+
+## Menyelesaikan dan menghapus
+
+**Menyelesaikan** tugas dapat dibatalkan. Tugas yang selesai pindah ke area **Selesai (n)** di akhir bagiannya. Tugas itu mempertahankan posisi aslinya, sehingga saat dipulihkan ia kembali ke tempatnya. Tekan **Spasi** (atau gunakan menu tugas) untuk menyelesaikan atau memulihkan tugas. Area Selesai dapat dibuka atau dilipat. Pengaturan menentukan apakah area itu terbuka saat awal.
+
+**Menghapus** bersifat permanen dan terpisah dari menyelesaikan. ARGVUS TODO selalu meminta konfirmasi terlebih dahulu dan menempatkan fokus pada **Batal**. Menghapus proyek juga menghapus bagian dan tugasnya. Menghapus bagian juga menghapus tugasnya. Konfirmasi menampilkan jumlah bagian dan tugas yang akan dihapus.
+
+## Jendela
+
+Jendela memiliki bilah sisi dengan daftar **Proyek** yang menampilkan jumlah tugas yang belum selesai di setiap proyek, serta entri **Proyek baru** (p), **Cadangan dan ekspor** (b), dan **Pengaturan** (,). Papan di sebelah kanan dimulai dengan nama dan ringkasan (tugas belum selesai, selesai, dan total) dari proyek yang dipilih. Setiap bagian menampilkan namanya beserta jumlah tugas belum selesai dan selesai. **+** pada header bagian menambahkan tugas ke bagian tersebut (**n** melakukan hal yang sama di bagian saat ini). Papan juga menampilkan area Selesai dan **Tambah bagian**.
+
+Pintasan keyboard di jendela, ketika tidak ada kolom teks yang memiliki fokus:
+
+| Tombol | Aksi |
+|---|---|
+| Kiri / Kanan | Berpindah antara bilah sisi dan papan |
+| Atas / Bawah | Memindahkan pilihan |
+| Spasi | Menyelesaikan atau memulihkan tugas yang dipilih |
+| n | Tugas baru (di papan) atau proyek baru (di bilah sisi) |
+| s | Bagian baru |
+| p | Proyek baru |
+| e, E, atau F2 | Mengedit item yang dipilih |
+| d atau Delete | Menghapus item yang dipilih (setelah konfirmasi) |
+| Alt + Atas / Bawah | Memindahkan item yang dipilih ke atas atau ke bawah |
+| b | Cadangan dan ekspor |
+| Koma | Pengaturan |
+| Esc | Kembali, atau menutup jendela dari bilah sisi |
+
+Di editor, Tab berpindah ke kolom berikutnya, **Ctrl+S** atau **Ctrl+Enter** menyimpan, dan Esc membatalkan. Di halaman cadangan, **c** membuat cadangan dan **x** mengekspor JSON.
+
+ARGVUS TODO memeriksa basis data setiap detik. Ketika sebuah tugas berubah di antarmuka terminal atau di baris perintah, jendela diperbarui sendiri.
+
+## Tambah cepat
+
+`argvus-todo quick-add` membuka lapisan kecil untuk menambahkan satu tugas. Ketik judulnya, pilih bagian dari daftar yang dapat disaring (ditampilkan sebagai "Proyek › Bagian"), lalu tekan Enter. Lapisan ini tertutup setelah menambahkan. Atas dan Bawah memilih bagian, Tab berpindah ke kolom berikutnya, dan Esc menutup lapisan. Entri desktop juga memiliki aksi **Tambah cepat**. Pada kompositor Wayland yang mendukung layer-shell, lapisan ini tampil sebagai overlay; jika tidak, ia menjadi jendela biasa yang kecil.
+
+## Antarmuka terminal
+
+Jalankan dengan `argvus-todo --tui`. Ukuran minimum adalah 60 kolom × 18 baris.
+
+| Tombol | Aksi |
+|---|---|
+| Atas / Bawah, j / k | Memindahkan pilihan |
+| Home / End | Pergi ke baris pertama atau terakhir |
+| Tab, Kiri / Kanan | Berpindah antara daftar proyek dan papan |
+| Enter | Membuka atau memperluas baris yang dipilih |
+| Spasi | Menyelesaikan atau memulihkan tugas yang dipilih |
+| n | Tugas baru (di papan) atau proyek baru (di daftar proyek) |
+| s | Bagian baru |
+| p | Proyek baru |
+| e atau F2 | Mengedit judul atau nama |
+| E | Mengedit deskripsi tugas |
+| d atau Delete | Menghapus item yang dipilih (setelah konfirmasi) |
+| K / J atau Alt + Atas / Bawah | Memindahkan item yang dipilih ke atas atau ke bawah |
+| b | Cadangan (c membuat cadangan, x mengekspor JSON) |
+| Koma | Pengaturan |
+| ? | Bantuan |
+| Esc | Kembali, atau keluar dari daftar proyek |
+| q | Keluar (Ctrl+C juga keluar) |
+
+## Memilih antarmuka
+
+`argvus-todo` tanpa flag memilih antarmuka dalam urutan ini:
+
+1. Flag `--gui` atau `--tui`.
+2. Jika ARGVUS terpasang, yang berlaku pilihan di Pusat Kendali ARGVUS (lihat di bawah).
+3. Tanpa ARGVUS, pengaturan `interface` di `config.toml`.
+4. Jendela, jika layar tersedia (`WAYLAND_DISPLAY` atau `DISPLAY`); jika tidak, antarmuka terminal.
+
+Jika ARGVUS terpasang, yang berlaku adalah pilihan di Pusat Kendali ARGVUS: Penampilan → Gaya Aplikasi → Antarmuka aplikasi → ARGVUS TODO (atau `argvus control-center appearance todo`). Pengaturan **Antarmuka yang dibuka secara default** mengubah nilai yang sama dan menampilkan «Dibagikan dengan Pusat Kendali ARGVUS». Jika ARGVUS menolak nilai tersebut, aplikasi menampilkan galat dan mempertahankan pilihan sebelumnya. Dalam mode Floating Windows ARGVUS, jendela terbuka menggantikan antarmuka terminal.
+
+Ketika antarmuka terminal dimulai di luar terminal, misalnya dari menu aplikasi, ARGVUS TODO membuka jendela terminal untuknya melalui `argvus tui-terminal`. Ini memerlukan paket `argvus`.
+
+## Pengaturan
+
+Buka Pengaturan dengan tombol koma atau dari bilah sisi. Pengaturan disimpan ke `config.toml` hanya ketika Anda menyimpannya:
+
+- **Antarmuka**: `gui` atau `tui`, dipakai ketika tidak ada flag yang diberikan.
+- **Tampilkan yang selesai**: apakah area Selesai terbuka saat awal.
+
+Halaman pengaturan juga menampilkan folder data, dengan tombol untuk membukanya.
+
+## Lokasi data Anda
+
+Semua data disimpan dalam satu folder:
+
+```text
+~/.config/argvus/todo/        (atau $XDG_CONFIG_HOME/argvus/todo/)
+├── config.toml               pengaturan, hanya ditulis ketika Anda menyimpannya
+├── data/argvus-todo.db       proyek, bagian, dan tugas Anda
+├── backups/sqlite/           cadangan SQLite
+├── backups/json/             ekspor JSON yang dibuat secara bawaan
+└── exports/                  folder yang disarankan untuk ekspor
+```
+
+Folder hanya dapat dibaca oleh Anda, dan berkas bersifat pribadi bagi pengguna Anda. Data tidak menyimpan path mesin Anda, sehingga folder dapat disalin apa adanya.
+
+## Cadangan
+
+Cadangan dibuat di jendela (**Cadangan dan ekspor**, lalu **Buat cadangan**), di antarmuka terminal (**b**, lalu **c**), atau dari baris perintah:
+
+```bash
+argvus-todo backup                 # buat cadangan sekarang
+argvus-todo backups                # daftar cadangan, terbaru lebih dulu
+argvus-todo backups --json         # daftar yang sama dalam JSON
+argvus-todo verify FILE            # periksa cadangan dan hitung isinya
+```
+
+Cadangan adalah berkas SQLite lengkap, dengan nama seperti `argvus-todo-2026-12-15_22-30-00.db`. Cadangan tetap konsisten meskipun aplikasi sedang digunakan. Cadangan tidak pernah dihapus otomatis: hapus sendiri berkas lama ketika Anda tidak membutuhkannya lagi.
+
+### Memulihkan
+
+```bash
+argvus-todo restore FILE
+```
+
+Pemulihan memeriksa berkas terlebih dahulu. Lalu data saat ini disimpan sebagai cadangan pengaman bernama `argvus-todo-before-restore-….db` di `backups/sqlite/`, cadangan lama diperbarui ke format saat ini, dan data diganti. Jendela dan antarmuka terminal yang terbuka menampilkan data yang dipulihkan. Tanpa `--yes`, perintah meminta konfirmasi di terminal dan tidak berjalan tanpa terminal.
+
+Pemulihan yang sama tersedia di antarmuka. Di jendela, buka **Cadangan dan ekspor** (`b`): daftar menampilkan setiap cadangan, dan memilih salah satunya meminta konfirmasi sebelum dipulihkan. **Pulihkan dari berkas…** membuka dialog berkas. Di antarmuka terminal, tekan `b`, pilih cadangan dengan Enter, atau pilih **Pulihkan dari berkas…** untuk mengetik path. Pada konfirmasi, fokus pertama ada pada **Batal**.
+
+## Ekspor dan impor JSON
+
+Ekspor menulis semua proyek, bagian, dan tugas, beserta urutan, status selesai, dan tanggalnya, ke berkas JSON yang dapat dibaca tanpa ARGVUS TODO:
+
+```bash
+argvus-todo export-json                 # ke backups/json/
+argvus-todo export-json ~/todo.json     # ke path pilihan Anda
+```
+
+Anda juga dapat memilih **Ekspor JSON** di halaman cadangan jendela (x di antarmuka terminal).
+
+```bash
+argvus-todo import-json FILE            # meminta konfirmasi
+argvus-todo import-json FILE --yes      # mengimpor tanpa bertanya
+```
+
+Impor **mengganti semua data** dengan isi berkas. Berkas diperiksa lengkap terlebih dahulu; jika tidak valid, tidak ada yang berubah. Jika valid, data saat ini disimpan lebih dulu sebagai cadangan pengaman bernama `argvus-todo-before-import-….db` di `backups/sqlite/`.
+
+Jendela dan antarmuka terminal juga dapat mengekspor dan mengimpor. Di halaman **Cadangan dan ekspor**, **Ekspor JSON** menyimpan berkas ke folder bawaan, **Ekspor JSON ke…** meminta tujuan (dialog berkas di jendela, path di antarmuka terminal), dan **Impor JSON…** mengganti semua data dengan berkas yang dipilih setelah konfirmasi. Fokus pertama ada pada **Batal**.
+
+## Pindah ke komputer lain
+
+Salin folder `~/.config/argvus/todo/` ke lokasi yang sama di komputer lain, atau salin hanya `backups/json/` atau berkas ekspor lalu gunakan `import-json` di sana. Salinan ini berfungsi di instalasi Linux lain, dan repositori dotfiles dapat membawanya bersama pengaturan Anda yang lain.
+
+## Basis data rusak
+
+Jika `data/argvus-todo.db` rusak, atau bukan basis data ARGVUS TODO, antarmuka menampilkan petunjuk. Untuk memulihkan, jalankan:
+
+```bash
+argvus-todo restore FILE
+```
+
+Berkas yang rusak tidak dihapus. Berkas itu diganti namanya menjadi `argvus-todo.db.damaged.<time>` di sebelah basis data, dan cadangan dipulihkan ke basis data baru.
+
+## Referensi baris perintah
+
+| Perintah | Tujuan |
+|---|---|
+| `argvus-todo` | Membuka antarmuka yang dipilih lewat flag atau pengaturan |
+| `argvus-todo --gui`, `--tui` | Membuka jendela atau antarmuka terminal |
+| `argvus-todo quick-add` | Membuka lapisan tambah cepat |
+| `argvus-todo backup` | Membuat cadangan SQLite |
+| `argvus-todo backups [--json]` | Menampilkan daftar cadangan |
+| `argvus-todo verify FILE` | Memeriksa cadangan SQLite |
+| `argvus-todo restore FILE [--yes]` | Mengganti data dengan cadangan |
+| `argvus-todo export-json [PATH]` | Mengekspor ke JSON |
+| `argvus-todo import-json FILE [--yes]` | Mengganti data dengan ekspor JSON |
+| `argvus-todo --help`, `--version` | Bantuan dan versi |
+
+`argvus todo` menjalankan perintah yang sama ketika paket `argvus` terpasang.

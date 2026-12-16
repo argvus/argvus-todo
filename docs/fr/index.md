@@ -1,0 +1,197 @@
+---
+title: ARGVUS TODO
+description: Un gestionnaire de tâches local pour le bureau Linux, dans une fenêtre ou dans le terminal.
+---
+
+# ARGVUS TODO
+
+ARGVUS TODO conserve vos projets, sections et tâches sur votre ordinateur. Il dispose d'une fenêtre (GTK 4) et d'une interface en terminal (Ratatui), et les deux affichent les mêmes données. Rien n'est envoyé à un serveur.
+
+ARGVUS TODO est un projet indépendant. Il fonctionne sans le bureau ARGVUS. Lorsque le paquet `argvus` est installé, `argvus todo` le lance également.
+
+```bash
+argvus-todo                 # fenêtre, ou l'interface en terminal lorsqu'aucun écran n'est disponible
+argvus-todo --gui           # fenêtre
+argvus-todo --tui           # interface en terminal
+argvus-todo quick-add       # petite superposition pour ajouter une tâche
+```
+
+## Organisation
+
+Votre travail est organisé en trois niveaux :
+
+- **Projet** : le groupe le plus large, par exemple « Maison » ou « Site web ».
+- **Section** : une liste à l'intérieur d'un projet, par exemple « Prochainement » ou « En attente ».
+- **Tâche** : un élément avec un titre (jusqu'à 500 caractères) et une description facultative (jusqu'à 10000 caractères, sauts de ligne autorisés).
+
+Les noms de projets et de sections comptent jusqu'à 120 caractères. Les titres et les noms sont épurés des espaces superflus, ne peuvent pas être vides et ne peuvent pas contenir de caractères de contrôle. Les descriptions sont aussi épurées, et une description vide est supprimée.
+
+## Terminer et supprimer
+
+**Terminer** une tâche est réversible. Une tâche terminée passe dans la zone **Terminées (n)** à la fin de sa section. Elle garde sa position d'origine : la restaurer la remet donc à sa place. Appuyez sur **Espace** (ou utilisez le menu de la tâche) pour la terminer ou la restaurer. La zone des tâches terminées peut être dépliée ou repliée. Les réglages déterminent si elle s'affiche dépliée au départ.
+
+**Supprimer** est définitif et distinct de terminer. ARGVUS TODO demande toujours confirmation et place le focus sur **Annuler**. Supprimer un projet supprime aussi ses sections et ses tâches. Supprimer une section supprime aussi ses tâches. La confirmation indique combien de sections et de tâches seront retirées.
+
+## Fenêtre
+
+La fenêtre comporte une barre latérale avec la liste **Projets**, qui indique le nombre de tâches en attente de chaque projet, et les entrées **Nouveau projet** (p), **Sauvegardes et export** (b) et **Réglages** (,). Le tableau à droite commence par le nom et le résumé (tâches en attente, terminées et total) du projet sélectionné. Chaque section affiche son nom avec ses nombres de tâches en attente et terminées. Le **+** de l'en-tête d'une section ajoute une tâche à cette section (**n** fait de même dans la section courante). Le tableau affiche aussi les zones des tâches terminées et **Ajouter une section**.
+
+Raccourcis clavier dans la fenêtre, lorsqu'aucun champ de texte n'a le focus :
+
+| Touche | Action |
+|---|---|
+| Gauche / Droite | Passer de la barre latérale au tableau |
+| Haut / Bas | Déplacer la sélection |
+| Espace | Terminer ou restaurer la tâche sélectionnée |
+| n | Nouvelle tâche (dans le tableau) ou nouveau projet (dans la barre latérale) |
+| s | Nouvelle section |
+| p | Nouveau projet |
+| e, E ou F2 | Modifier l'élément sélectionné |
+| d ou Suppr | Supprimer l'élément sélectionné (après confirmation) |
+| Alt + Haut / Bas | Déplacer l'élément sélectionné vers le haut ou le bas |
+| b | Sauvegardes et export |
+| Virgule | Réglages |
+| Échap | Revenir en arrière, ou fermer la fenêtre depuis la barre latérale |
+
+Dans l'éditeur, Tab passe au champ suivant, **Ctrl+S** ou **Ctrl+Entrée** enregistre, et Échap annule. Sur la page des sauvegardes, **c** crée une sauvegarde et **x** exporte en JSON.
+
+ARGVUS TODO vérifie la base de données chaque seconde. Lorsqu'une tâche change dans l'interface en terminal ou en ligne de commande, la fenêtre se met à jour toute seule.
+
+## Ajout rapide
+
+`argvus-todo quick-add` ouvre une petite superposition pour ajouter une tâche. Saisissez le titre, choisissez la section dans la liste filtrable (affichée « Projet › Section ») et appuyez sur Entrée. La superposition se ferme après l'ajout. Haut et Bas choisissent une section, Tab passe au champ suivant, et Échap ferme la superposition. L'entrée du bureau propose aussi l'action **Ajout rapide**. Sur un compositeur Wayland prenant en charge layer-shell, elle apparaît comme superposition ; sinon, c'est une petite fenêtre classique.
+
+## Interface en terminal
+
+Lancez-la avec `argvus-todo --tui`. La taille minimale est de 60 colonnes sur 18 lignes.
+
+| Touche | Action |
+|---|---|
+| Haut / Bas, j / k | Déplacer la sélection |
+| Début / Fin | Aller à la première ou à la dernière ligne |
+| Tab, Gauche / Droite | Passer de la liste des projets au tableau |
+| Entrée | Ouvrir ou déplier la ligne sélectionnée |
+| Espace | Terminer ou restaurer la tâche sélectionnée |
+| n | Nouvelle tâche (dans le tableau) ou nouveau projet (dans la liste des projets) |
+| s | Nouvelle section |
+| p | Nouveau projet |
+| e ou F2 | Modifier le titre ou le nom |
+| E | Modifier la description d'une tâche |
+| d ou Suppr | Supprimer l'élément sélectionné (après confirmation) |
+| K / J ou Alt + Haut / Bas | Déplacer l'élément sélectionné vers le haut ou le bas |
+| b | Sauvegardes (c crée une sauvegarde, x exporte en JSON) |
+| Virgule | Réglages |
+| ? | Aide |
+| Échap | Revenir en arrière, ou quitter depuis la liste des projets |
+| q | Quitter (Ctrl+C quitte aussi) |
+
+## Choisir l'interface
+
+`argvus-todo` sans paramètre choisit l'interface dans cet ordre :
+
+1. Le paramètre `--gui` ou `--tui`.
+2. Avec ARGVUS installé, le choix fait dans le Centre de contrôle ARGVUS (voir ci-dessous).
+3. Sans ARGVUS, le réglage `interface` dans `config.toml`.
+4. La fenêtre, lorsqu'un écran est disponible (`WAYLAND_DISPLAY` ou `DISPLAY`) ; sinon l'interface en terminal.
+
+Avec ARGVUS installé, le choix est celui du Centre de contrôle ARGVUS : Apparence → Style d'application → Interfaces des applications → ARGVUS TODO (ou `argvus control-center appearance todo`). Le réglage **Interface ouverte par défaut** modifie la même valeur et affiche « Partagé avec le Centre de contrôle ARGVUS ». Si ARGVUS refuse la valeur, l'application affiche une erreur et conserve le choix précédent. En mode Fenêtres flottantes d'ARGVUS, la fenêtre s'ouvre à la place de l'interface en terminal.
+
+Lorsque l'interface en terminal est lancée hors d'un terminal, par exemple depuis le menu des applications, ARGVUS TODO ouvre une fenêtre de terminal pour elle via `argvus tui-terminal`. Cela nécessite le paquet `argvus`.
+
+## Réglages
+
+Ouvrez les réglages avec la virgule ou depuis la barre latérale. Les réglages ne sont enregistrés dans `config.toml` que lorsque vous les validez :
+
+- **Interface** : `gui` ou `tui`, utilisée lorsqu'aucun paramètre n'est donné.
+- **Afficher les terminées** : si les zones des tâches terminées s'affichent dépliées au départ.
+
+La page des réglages affiche aussi le dossier des données, avec un bouton pour l'ouvrir.
+
+## Où se trouvent vos données
+
+Tout est conservé dans un seul dossier :
+
+```text
+~/.config/argvus/todo/        (ou $XDG_CONFIG_HOME/argvus/todo/)
+├── config.toml               réglages, écrits seulement lorsque vous les enregistrez
+├── data/argvus-todo.db       vos projets, sections et tâches
+├── backups/sqlite/           sauvegardes SQLite
+├── backups/json/             exports JSON créés par défaut
+└── exports/                  dossier suggéré pour les exports
+```
+
+Les dossiers ne sont lisibles que par vous, et les fichiers sont privés à votre utilisateur. Les données ne contiennent aucun chemin de votre machine : le dossier peut donc être copié tel quel.
+
+## Sauvegardes
+
+Les sauvegardes se font dans la fenêtre (**Sauvegardes et export**, puis **Créer une sauvegarde**), dans l'interface en terminal (**b**, puis **c**), ou en ligne de commande :
+
+```bash
+argvus-todo backup                 # crée une sauvegarde maintenant
+argvus-todo backups                # liste les sauvegardes, la plus récente en premier
+argvus-todo backups --json         # la même liste en JSON
+argvus-todo verify FILE            # vérifie une sauvegarde et compte son contenu
+```
+
+Une sauvegarde est un fichier SQLite complet, nommé par exemple `argvus-todo-2026-12-15_22-30-00.db`. Elle est cohérente même pendant l'utilisation de l'application. Les sauvegardes ne sont jamais supprimées automatiquement : supprimez vous-même les anciens fichiers lorsque vous n'en avez plus besoin.
+
+### Restaurer
+
+```bash
+argvus-todo restore FILE
+```
+
+La restauration vérifie d'abord le fichier. Elle enregistre ensuite les données actuelles dans une sauvegarde de sécurité nommée `argvus-todo-before-restore-….db` dans `backups/sqlite/`, met à jour les anciennes sauvegardes au format actuel, puis remplace les données. Les fenêtres et les interfaces en terminal ouvertes affichent les données restaurées. Sans `--yes`, la commande demande confirmation dans un terminal et ne s'exécute pas sans terminal.
+
+La même restauration est disponible dans les interfaces. Dans la fenêtre, ouvrez **Sauvegardes et export** (`b`) : la liste affiche chaque sauvegarde, et en choisir une demande une confirmation avant la restauration. **Restaurer depuis un fichier…** ouvre un sélecteur de fichiers. Dans l'interface en terminal, appuyez sur `b`, choisissez une sauvegarde avec Entrée, ou choisissez **Restaurer depuis un fichier…** pour saisir un chemin. La confirmation place d'abord le focus sur **Annuler**.
+
+## Export et import JSON
+
+L'export écrit tous les projets, sections et tâches, avec leur ordre, leur état de réalisation et leurs dates, dans un fichier JSON que vous pouvez lire sans ARGVUS TODO :
+
+```bash
+argvus-todo export-json                 # dans backups/json/
+argvus-todo export-json ~/todo.json     # vers un chemin de votre choix
+```
+
+Vous pouvez aussi choisir **Exporter en JSON** sur la page des sauvegardes de la fenêtre (x dans l'interface en terminal).
+
+```bash
+argvus-todo import-json FILE            # demande confirmation
+argvus-todo import-json FILE --yes      # importe sans demander
+```
+
+L'import **remplace toutes les données** par le contenu du fichier. Le fichier est entièrement vérifié au préalable ; s'il est invalide, rien ne change. Lorsqu'il est valide, les données actuelles sont d'abord enregistrées dans une sauvegarde de sécurité nommée `argvus-todo-before-import-….db` dans `backups/sqlite/`.
+
+La fenêtre et l'interface en terminal exportent et importent aussi. Sur la page **Sauvegardes et export**, **Exporter en JSON** enregistre le fichier dans le dossier par défaut, **Exporter en JSON vers…** demande une destination (un sélecteur de fichiers dans la fenêtre, un chemin dans l'interface en terminal), et **Importer un JSON…** remplace toutes les données par le fichier choisi après confirmation, avec **Annuler** en premier focus.
+
+## Transférer vers un autre ordinateur
+
+Copiez le dossier `~/.config/argvus/todo/` au même emplacement sur l'autre ordinateur, ou copiez seulement `backups/json/` ou un fichier d'export puis utilisez `import-json` là-bas. La copie fonctionne sur une autre installation Linux, et un dépôt de fichiers de configuration (dotfiles) peut l'emporter avec le reste de vos réglages.
+
+## Base de données endommagée
+
+Si `data/argvus-todo.db` est endommagée, ou n'est pas une base de données ARGVUS TODO, les interfaces affichent une indication. Pour récupérer, exécutez :
+
+```bash
+argvus-todo restore FILE
+```
+
+Le fichier endommagé n'est pas supprimé. Il est renommé `argvus-todo.db.damaged.<time>` à côté de la base, et la sauvegarde est restaurée dans une nouvelle base.
+
+## Référence de la ligne de commande
+
+| Commande | Rôle |
+|---|---|
+| `argvus-todo` | Ouvre l'interface choisie par paramètre ou réglages |
+| `argvus-todo --gui`, `--tui` | Ouvre la fenêtre ou l'interface en terminal |
+| `argvus-todo quick-add` | Ouvre la superposition d'ajout rapide |
+| `argvus-todo backup` | Crée une sauvegarde SQLite |
+| `argvus-todo backups [--json]` | Liste les sauvegardes |
+| `argvus-todo verify FILE` | Vérifie une sauvegarde SQLite |
+| `argvus-todo restore FILE [--yes]` | Remplace les données par une sauvegarde |
+| `argvus-todo export-json [PATH]` | Exporte en JSON |
+| `argvus-todo import-json FILE [--yes]` | Remplace les données par un export JSON |
+| `argvus-todo --help`, `--version` | Aide et version |
+
+`argvus todo` exécute les mêmes commandes lorsque le paquet `argvus` est installé.

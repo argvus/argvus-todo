@@ -1,0 +1,197 @@
+---
+title: ARGVUS TODO
+description: Ein lokaler Aufgabenverwalter für den Linux-Desktop, im Fenster oder im Terminal.
+---
+
+# ARGVUS TODO
+
+ARGVUS TODO speichert deine Projekte, Abschnitte und Aufgaben auf deinem Computer. Es gibt ein Fenster (GTK 4) und eine Terminal-Oberfläche (Ratatui), und beide zeigen dieselben Daten. Nichts wird an einen Server gesendet.
+
+ARGVUS TODO ist ein eigenständiges Projekt. Es funktioniert ohne den ARGVUS-Desktop. Wenn das Paket `argvus` installiert ist, führt `argvus todo` es ebenfalls aus.
+
+```bash
+argvus-todo                 # Fenster, oder die Terminal-Oberfläche, wenn kein Bildschirm verfügbar ist
+argvus-todo --gui           # Fenster
+argvus-todo --tui           # Terminal-Oberfläche
+argvus-todo quick-add       # kleines Overlay zum Hinzufügen einer Aufgabe
+```
+
+## Organisation
+
+Deine Arbeit ist in drei Ebenen gegliedert:
+
+- **Projekt**: die größte Gruppe, zum Beispiel „Zuhause“ oder „Website“.
+- **Abschnitt**: eine Liste innerhalb eines Projekts, zum Beispiel „Als Nächstes“ oder „Wartet“.
+- **Aufgabe**: ein Eintrag mit Titel (bis 500 Zeichen) und optionaler Beschreibung (bis 10000 Zeichen, Zeilenumbrüche erlaubt).
+
+Projekt- und Abschnittsnamen sind bis zu 120 Zeichen lang. Titel und Namen werden gekürzt, dürfen nicht leer sein und keine Steuerzeichen enthalten. Auch Beschreibungen werden gekürzt; eine leere Beschreibung wird entfernt.
+
+## Erledigen und Löschen
+
+**Erledigen** einer Aufgabe lässt sich rückgängig machen. Eine erledigte Aufgabe wandert in den Bereich **Erledigt (n)** am Ende ihres Abschnitts. Sie behält ihre ursprüngliche Position, sodass sie beim Wiederherstellen an ihren Platz zurückkehrt. Drücke **Leertaste** (oder nutze das Menü der Aufgabe), um sie zu erledigen oder wiederherzustellen. Der Bereich „Erledigt“ lässt sich ein- und ausklappen. In den Einstellungen legst du fest, ob er geöffnet startet.
+
+**Löschen** ist dauerhaft und vom Erledigen getrennt. ARGVUS TODO fragt immer nach, und **Abbrechen** hat den Fokus. Wenn du ein Projekt löschst, werden auch seine Abschnitte und Aufgaben gelöscht. Wenn du einen Abschnitt löschst, werden auch seine Aufgaben gelöscht. Die Bestätigung zeigt, wie viele Abschnitte und Aufgaben entfernt werden.
+
+## Fenster
+
+Das Fenster hat eine Seitenleiste mit der Liste **Projekte**, in der die Anzahl offener Aufgaben je Projekt steht, sowie den Einträgen **Neues Projekt** (p), **Sicherungen und Export** (b) und **Einstellungen** (,). Die Ansicht rechts beginnt mit Name und Zusammenfassung (offene, erledigte und alle Aufgaben) des gewählten Projekts. Jeder Abschnitt zeigt seinen Namen mit der Anzahl offener und erledigter Aufgaben. Das **+** in der Abschnittszeile fügt dem Abschnitt eine Aufgabe hinzu (**n** tut dasselbe im aktuellen Abschnitt). Außerdem zeigt die Ansicht die Bereiche „Erledigt“ und **Abschnitt hinzufügen**.
+
+Tastenkürzel im Fenster, wenn kein Textfeld den Fokus hat:
+
+| Taste | Aktion |
+|---|---|
+| Links / Rechts | Zwischen Seitenleiste und Ansicht wechseln |
+| Hoch / Runter | Auswahl bewegen |
+| Leertaste | Ausgewählte Aufgabe erledigen oder wiederherstellen |
+| n | Neue Aufgabe (in der Ansicht) oder neues Projekt (in der Seitenleiste) |
+| s | Neuer Abschnitt |
+| p | Neues Projekt |
+| e, E oder F2 | Ausgewähltes Element bearbeiten |
+| d oder Entf | Ausgewähltes Element löschen (nach Bestätigung) |
+| Alt + Hoch / Runter | Ausgewähltes Element nach oben oder unten verschieben |
+| b | Sicherungen und Export |
+| Komma | Einstellungen |
+| Esc | Zurück, oder das Fenster aus der Seitenleiste schließen |
+
+Im Editor wechselt Tab zum nächsten Feld, **Strg+S** oder **Strg+Enter** speichert, und Esc bricht ab. Auf der Sicherungsseite erstellt **c** eine Sicherung und **x** exportiert JSON.
+
+ARGVUS TODO prüft die Datenbank jede Sekunde. Wenn sich eine Aufgabe in der Terminal-Oberfläche oder in der Befehlszeile ändert, aktualisiert sich das Fenster von selbst.
+
+## Schnelles Hinzufügen
+
+`argvus-todo quick-add` öffnet ein kleines Overlay zum Hinzufügen einer Aufgabe. Gib den Titel ein, wähle den Abschnitt in der filterbaren Liste (angezeigt als „Projekt › Abschnitt“) und drücke Enter. Das Overlay schließt sich nach dem Hinzufügen. Hoch und Runter wählen einen Abschnitt, Tab wechselt zum nächsten Feld, und Esc schließt das Overlay. Der Desktop-Eintrag hat außerdem die Aktion **Schnell hinzufügen**. Unter einem Wayland-Compositor mit layer-shell-Unterstützung erscheint es als Overlay, andernfalls als kleines normales Fenster.
+
+## Terminal-Oberfläche
+
+Starte sie mit `argvus-todo --tui`. Die Mindestgröße beträgt 60 Spalten mal 18 Zeilen.
+
+| Taste | Aktion |
+|---|---|
+| Hoch / Runter, j / k | Auswahl bewegen |
+| Pos1 / Ende | Zur ersten oder letzten Zeile springen |
+| Tab, Links / Rechts | Zwischen Projektliste und Ansicht wechseln |
+| Enter | Ausgewählte Zeile öffnen oder aufklappen |
+| Leertaste | Ausgewählte Aufgabe erledigen oder wiederherstellen |
+| n | Neue Aufgabe (in der Ansicht) oder neues Projekt (in der Projektliste) |
+| s | Neuer Abschnitt |
+| p | Neues Projekt |
+| e oder F2 | Titel oder Namen bearbeiten |
+| E | Beschreibung einer Aufgabe bearbeiten |
+| d oder Entf | Ausgewähltes Element löschen (nach Bestätigung) |
+| K / J oder Alt + Hoch / Runter | Ausgewähltes Element nach oben oder unten verschieben |
+| b | Sicherungen (c erstellt eine Sicherung, x exportiert JSON) |
+| Komma | Einstellungen |
+| ? | Hilfe |
+| Esc | Zurück, oder aus der Projektliste beenden |
+| q | Beenden (Strg+C beendet ebenfalls) |
+
+## Oberfläche wählen
+
+`argvus-todo` ohne Parameter wählt die Oberfläche in dieser Reihenfolge:
+
+1. Der Parameter `--gui` oder `--tui`.
+2. Mit installiertem ARGVUS gilt die Wahl in der ARGVUS-Systemsteuerung (siehe unten).
+3. Ohne ARGVUS die Einstellung `interface` in `config.toml`.
+4. Das Fenster, wenn ein Bildschirm verfügbar ist (`WAYLAND_DISPLAY` oder `DISPLAY`); andernfalls die Terminal-Oberfläche.
+
+Mit installiertem ARGVUS gilt die Wahl in der ARGVUS-Systemsteuerung: Erscheinungsbild → Anwendungsstil → Anwendungsoberflächen → ARGVUS TODO (oder `argvus control-center appearance todo`). Die Einstellung **Standardmäßig geöffnete Oberfläche** ändert denselben Wert und zeigt „Mit dem ARGVUS-Kontrollzentrum geteilt“. Lehnt ARGVUS den Wert ab, zeigt die App einen Fehler und behält die bisherige Wahl. Im ARGVUS-Modus „Floating Windows“ öffnet sich das Fenster statt der Terminal-Oberfläche.
+
+Wird die Terminal-Oberfläche außerhalb eines Terminals gestartet, etwa aus dem Anwendungsmenü, öffnet ARGVUS TODO dafür ein Terminalfenster über `argvus tui-terminal`. Dafür wird das Paket `argvus` benötigt.
+
+## Einstellungen
+
+Öffne die Einstellungen mit dem Komma oder über die Seitenleiste. Die Einstellungen werden erst in `config.toml` gespeichert, wenn du sie speicherst:
+
+- **Oberfläche**: `gui` oder `tui`, verwendet, wenn kein Parameter angegeben ist.
+- **Erledigte anzeigen**: ob die Bereiche „Erledigt“ geöffnet starten.
+
+Die Einstellungsseite zeigt außerdem den Datenordner mit einer Schaltfläche, um ihn zu öffnen.
+
+## Wo deine Daten liegen
+
+Alles liegt in einem Ordner:
+
+```text
+~/.config/argvus/todo/        (oder $XDG_CONFIG_HOME/argvus/todo/)
+├── config.toml               Einstellungen, nur beim Speichern geschrieben
+├── data/argvus-todo.db       deine Projekte, Abschnitte und Aufgaben
+├── backups/sqlite/           SQLite-Sicherungen
+├── backups/json/             standardmäßige JSON-Exporte
+└── exports/                  vorgeschlagener Ordner für Exporte
+```
+
+Die Ordner sind nur für dich lesbar, und die Dateien sind nur für deinen Benutzer zugänglich. Die Daten enthalten keine Pfade deines Rechners, daher kann der Ordner unverändert kopiert werden.
+
+## Sicherungen
+
+Sicherungen erstellst du im Fenster (**Sicherungen und Export**, dann **Sicherung erstellen**), in der Terminal-Oberfläche (**b**, dann **c**) oder in der Befehlszeile:
+
+```bash
+argvus-todo backup                 # jetzt eine Sicherung erstellen
+argvus-todo backups                # Sicherungen auflisten, neueste zuerst
+argvus-todo backups --json         # dieselbe Liste als JSON
+argvus-todo verify FILE            # eine Sicherung prüfen und ihren Inhalt zählen
+```
+
+Eine Sicherung ist eine vollständige SQLite-Datei mit einem Namen wie `argvus-todo-2026-12-15_22-30-00.db`. Sie ist auch während der Nutzung konsistent. Sicherungen werden nie automatisch gelöscht: Entferne alte Dateien selbst, wenn du sie nicht mehr brauchst.
+
+### Wiederherstellen
+
+```bash
+argvus-todo restore FILE
+```
+
+Das Wiederherstellen prüft zuerst die Datei. Danach speichert es die aktuellen Daten als Sicherung für den Fall eines Fehlers mit dem Namen `argvus-todo-before-restore-….db` in `backups/sqlite/`, aktualisiert ältere Sicherungen auf das aktuelle Format und ersetzt die Daten. Geöffnete Fenster und Terminal-Oberflächen zeigen die wiederhergestellten Daten. Ohne `--yes` fragt der Befehl in einem Terminal nach einer Bestätigung und läuft ohne Terminal nicht.
+
+Dieselbe Wiederherstellung ist in den Oberflächen verfügbar. Im Fenster öffnest du **Sicherungen und Export** (`b`): Die Liste zeigt jede Sicherung, und wenn du eine auswählst, wird vor der Wiederherstellung nachgefragt. **Aus Datei wiederherstellen…** öffnet einen Dateidialog. In der Terminal-Oberfläche drückst du `b`, wählst eine Sicherung mit Enter oder wählst **Aus Datei wiederherstellen…**, um einen Pfad einzugeben. In der Bestätigung hat **Abbrechen** zuerst den Fokus.
+
+## JSON-Export und -Import
+
+Der Export schreibt alle Projekte, Abschnitte und Aufgaben mit ihrer Reihenfolge, ihrem Erledigt-Status und ihren Daten in eine JSON-Datei, die du ohne ARGVUS TODO lesen kannst:
+
+```bash
+argvus-todo export-json                 # in backups/json/
+argvus-todo export-json ~/todo.json     # an einen Pfad deiner Wahl
+```
+
+Du kannst auch auf der Sicherungsseite des Fensters **JSON exportieren** wählen (x in der Terminal-Oberfläche).
+
+```bash
+argvus-todo import-json FILE            # fragt nach einer Bestätigung
+argvus-todo import-json FILE --yes      # importiert ohne Nachfrage
+```
+
+Der Import **ersetzt alle Daten** durch den Inhalt der Datei. Die Datei wird vorher vollständig geprüft; ist sie ungültig, ändert sich nichts. Ist sie gültig, werden die aktuellen Daten zuerst als Sicherung `argvus-todo-before-import-….db` in `backups/sqlite/` gespeichert.
+
+Fenster und Terminal-Oberfläche können auch exportieren und importieren. Auf der Seite **Sicherungen und Export** speichert **Als JSON exportieren** die Datei im Standardordner, **Als JSON exportieren nach…** fragt nach dem Ziel (Dateidialog im Fenster, Pfad in der Terminal-Oberfläche), und **JSON importieren…** ersetzt nach einer Bestätigung alle Daten durch die gewählte Datei. **Abbrechen** hat in der Bestätigung zuerst den Fokus.
+
+## Auf einen anderen Computer umziehen
+
+Kopiere den Ordner `~/.config/argvus/todo/` an dieselbe Stelle auf dem anderen Computer, oder kopiere nur `backups/json/` bzw. eine Exportdatei und nutze dort `import-json`. Die Kopie funktioniert auf einer anderen Linux-Installation, und ein Dotfiles-Repository kann sie mit deinen übrigen Einstellungen mitnehmen.
+
+## Beschädigte Datenbank
+
+Ist `data/argvus-todo.db` beschädigt oder keine ARGVUS-TODO-Datenbank, zeigen die Oberflächen einen Hinweis. Zur Wiederherstellung führe aus:
+
+```bash
+argvus-todo restore FILE
+```
+
+Die beschädigte Datei wird nicht gelöscht. Sie wird neben der Datenbank in `argvus-todo.db.damaged.<time>` umbenannt, und die Sicherung wird in eine neue Datenbank wiederhergestellt.
+
+## Befehlsübersicht
+
+| Befehl | Zweck |
+|---|---|
+| `argvus-todo` | Öffnet die durch Parameter oder Einstellungen gewählte Oberfläche |
+| `argvus-todo --gui`, `--tui` | Öffnet das Fenster oder die Terminal-Oberfläche |
+| `argvus-todo quick-add` | Öffnet das Overlay zum schnellen Hinzufügen |
+| `argvus-todo backup` | Erstellt eine SQLite-Sicherung |
+| `argvus-todo backups [--json]` | Listet die Sicherungen |
+| `argvus-todo verify FILE` | Prüft eine SQLite-Sicherung |
+| `argvus-todo restore FILE [--yes]` | Ersetzt die Daten durch eine Sicherung |
+| `argvus-todo export-json [PATH]` | Exportiert nach JSON |
+| `argvus-todo import-json FILE [--yes]` | Ersetzt die Daten durch einen JSON-Export |
+| `argvus-todo --help`, `--version` | Hilfe und Version |
+
+`argvus todo` führt dieselben Befehle aus, wenn das Paket `argvus` installiert ist.

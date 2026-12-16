@@ -1,0 +1,197 @@
+---
+title: ARGVUS TODO
+description: A local task manager for the Linux desktop, in a window or in the terminal.
+---
+
+# ARGVUS TODO
+
+ARGVUS TODO keeps your projects, sections and tasks on your computer. It has a window (GTK 4) and a terminal interface (Ratatui), and both show the same data. Nothing is sent to a server.
+
+ARGVUS TODO is an independent project. It works without the ARGVUS desktop. When the `argvus` package is installed, `argvus todo` runs it too.
+
+```bash
+argvus-todo                 # window, or the terminal interface when no display is available
+argvus-todo --gui           # window
+argvus-todo --tui           # terminal interface
+argvus-todo quick-add       # small overlay to add one task
+```
+
+## Organization
+
+Your work is organized in three levels:
+
+- **Project**: the largest group, for example "Home" or "Website".
+- **Section**: a list inside a project, for example "Next" or "Waiting".
+- **Task**: an item with a title (up to 500 characters) and an optional description (up to 10000 characters, line breaks allowed).
+
+Project and section names are up to 120 characters. Titles and names are trimmed, cannot be empty and cannot contain control characters. Descriptions are trimmed too, and an empty description is removed.
+
+## Completing and deleting
+
+**Completing** a task is reversible. A completed task moves to the **Completed (n)** area at the end of its section. It keeps its original position, so restoring it puts it back where it was. Press **Space** (or choose the task's menu) to complete or restore it. The Completed area can be expanded or collapsed. The Settings choose whether it starts expanded.
+
+**Deleting** is permanent and separate from completing. ARGVUS TODO always asks first and puts **Cancel** in focus. Deleting a project also deletes its sections and tasks. Deleting a section also deletes its tasks. The confirmation shows how many sections and tasks will be removed.
+
+## Window
+
+The window has a sidebar with a **Projects** list that shows the number of pending tasks in each project, and the entries **New project** (p), **Backups and export** (b) and **Settings** (,). The board on the right starts with the name and summary (pending, completed and total tasks) of the selected project. Each section shows its name with its pending and completed counts. The **+** on a section header adds a task to that section (**n** does the same in the current section). The board also shows the Completed areas and **Add section**.
+
+Keyboard shortcuts in the window, when no text field has focus:
+
+| Key | Action |
+|---|---|
+| Left / Right | Move between the sidebar and the board |
+| Up / Down | Move the selection |
+| Space | Complete or restore the selected task |
+| n | New task (on the board) or new project (in the sidebar) |
+| s | New section |
+| p | New project |
+| e, E or F2 | Edit the selected item |
+| d or Delete | Delete the selected item (after confirmation) |
+| Alt + Up / Down | Move the selected item up or down |
+| b | Backups and export |
+| comma | Settings |
+| Esc | Go back, or close the window from the sidebar |
+
+In the editor, Tab moves between fields, **Ctrl+S** or **Ctrl+Enter** saves, and Esc cancels. On the backups page, **c** creates a backup and **x** exports JSON.
+
+ARGVUS TODO checks the database every second. When a task changes in the terminal interface or in the command line, the window updates by itself.
+
+## Quick add
+
+`argvus-todo quick-add` opens a small overlay to add one task. Type the title, choose the section in the filterable list (shown as "Project › Section"), and press Enter. The overlay closes after adding. Up and Down choose a section, Tab moves to the next field, and Esc closes the overlay. The desktop entry also has a **Quick add** action. Under a Wayland compositor with layer-shell support it appears as an overlay; otherwise it is a small normal window.
+
+## Terminal interface
+
+Start it with `argvus-todo --tui`. The minimum size is 60 columns by 18 rows.
+
+| Key | Action |
+|---|---|
+| Up / Down, j / k | Move the selection |
+| Home / End | Go to the first or last row |
+| Tab, Left / Right | Switch between the project list and the board |
+| Enter | Open or expand the selected row |
+| Space | Complete or restore the selected task |
+| n | New task (on the board) or new project (in the project list) |
+| s | New section |
+| p | New project |
+| e or F2 | Edit the title or name |
+| E | Edit the description of a task |
+| d or Delete | Delete the selected item (after confirmation) |
+| K / J or Alt + Up / Down | Move the selected item up or down |
+| b | Backups (c creates a backup, x exports JSON) |
+| comma | Settings |
+| ? | Help |
+| Esc | Go back, or quit from the project list |
+| q | Quit (Ctrl+C also quits) |
+
+## Choosing the interface
+
+`argvus-todo` without a flag chooses the interface in this order:
+
+1. The `--gui` or `--tui` flag.
+2. With ARGVUS installed, the choice made in the ARGVUS Control Center (see below).
+3. Without ARGVUS, the `interface` setting in `config.toml`.
+4. The window when a display is available (`WAYLAND_DISPLAY` or `DISPLAY`), otherwise the terminal interface.
+
+With ARGVUS installed, the choice is the one in the ARGVUS Control Center: Appearance → Application Style → Application Interfaces → ARGVUS TODO (or `argvus control-center appearance todo`). The **Interface opened by default** setting changes the same value and shows "Shared with the ARGVUS Control Center". If ARGVUS refuses the value, the app shows an error and keeps the previous choice. With ARGVUS in Floating Windows mode, the window opens instead of the terminal interface.
+
+When the terminal interface is started outside a terminal, for example from the application menu, ARGVUS TODO opens a terminal window for it through `argvus tui-terminal`. That needs the `argvus` package.
+
+## Settings
+
+Open Settings with comma, or from the sidebar. The settings are saved to `config.toml` only when you save them:
+
+- **Interface**: `gui` or `tui`, used when no flag is given.
+- **Show completed**: whether the Completed areas start expanded.
+
+The settings page also shows the data folder, with a button to open it.
+
+## Where your data is
+
+Everything is kept in one folder:
+
+```text
+~/.config/argvus/todo/        (or $XDG_CONFIG_HOME/argvus/todo/)
+├── config.toml               settings, written only when you save them
+├── data/argvus-todo.db       your projects, sections and tasks
+├── backups/sqlite/           SQLite backups
+├── backups/json/             JSON exports made by default
+└── exports/                  suggested folder for exports
+```
+
+The folders are readable only by you, and the files are private to your user. The data stores no paths of your machine, so the folder can be copied as it is.
+
+## Backups
+
+Backups are made in the window (**Backups and export**, then **Create backup**), in the terminal interface (**b**, then **c**), or with the command line:
+
+```bash
+argvus-todo backup                 # create a backup now
+argvus-todo backups                # list backups, newest first
+argvus-todo backups --json         # the same list as JSON
+argvus-todo verify FILE            # check a backup and count its contents
+```
+
+A backup is a complete SQLite file, named like `argvus-todo-2026-12-15_22-30-00.db`. It is consistent even while the application is in use. Backups are never deleted automatically: remove the old files yourself when you no longer need them.
+
+### Restore
+
+```bash
+argvus-todo restore FILE
+```
+
+Restore first checks the file. Then it saves the current data as a safety backup named `argvus-todo-before-restore-….db` in `backups/sqlite/`, updates older backups to the current format, and replaces the data. Open windows and terminal interfaces show the restored data. Without `--yes`, the command asks for confirmation in a terminal and refuses to run without a terminal.
+
+The same restore is available in the interfaces. In the window, open **Backups and export** (`b`): the list shows every backup, and selecting one asks for confirmation before it is restored. **Restore from file…** opens a file dialog. In the terminal interface, press `b`, select a backup with Enter, or choose **Restore from file…** to type a path. The confirmation has **Cancel** focused first.
+
+## JSON export and import
+
+Export writes every project, section and task, with their order, completion state and dates, to a JSON file that you can read without ARGVUS TODO:
+
+```bash
+argvus-todo export-json                 # into backups/json/
+argvus-todo export-json ~/todo.json     # to a path of your choice
+```
+
+You can also choose **Export JSON** on the backups page of the window (x in the terminal interface).
+
+```bash
+argvus-todo import-json FILE            # asks for confirmation
+argvus-todo import-json FILE --yes      # imports without asking
+```
+
+Import **replaces all data** with the content of the file. The file is checked completely first; if it is invalid, nothing changes. When it is valid, the current data is first saved as a safety backup named `argvus-todo-before-import-….db` in `backups/sqlite/`.
+
+The window and the terminal interface also export and import. On the **Backups and export** page, **Export JSON** saves the file in the default folder, **Export JSON to…** asks for a destination (a file dialog in the window, a path in the terminal interface), and **Import JSON…** replaces all data with the chosen file after a confirmation, with **Cancel** focused first.
+
+## Moving to another computer
+
+Copy the folder `~/.config/argvus/todo/` to the same place on the other computer, or copy only `backups/json/` or an export file and use `import-json` there. The copy works on another Linux installation, and a dotfiles repository can carry it along with your other configuration.
+
+## Damaged database
+
+If `data/argvus-todo.db` is damaged, or is not an ARGVUS TODO database, the interfaces show a hint. To recover, run:
+
+```bash
+argvus-todo restore FILE
+```
+
+The damaged file is not deleted. It is renamed to `argvus-todo.db.damaged.<time>` next to the database, and the backup is restored into a new database.
+
+## Command line reference
+
+| Command | Purpose |
+|---|---|
+| `argvus-todo` | Open the interface chosen by flag or settings |
+| `argvus-todo --gui`, `--tui` | Open the window or the terminal interface |
+| `argvus-todo quick-add` | Open the quick-add overlay |
+| `argvus-todo backup` | Create a SQLite backup |
+| `argvus-todo backups [--json]` | List the backups |
+| `argvus-todo verify FILE` | Check a SQLite backup |
+| `argvus-todo restore FILE [--yes]` | Replace the data with a backup |
+| `argvus-todo export-json [PATH]` | Export to JSON |
+| `argvus-todo import-json FILE [--yes]` | Replace the data with a JSON export |
+| `argvus-todo --help`, `--version` | Help and version |
+
+`argvus todo` runs the same commands when the `argvus` package is installed.
