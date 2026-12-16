@@ -38,7 +38,7 @@ All interfaces read and write the same SQLite database through `argvus-todo-core
 
 ## Dependencies
 
-Runtime (from the Arch Linux package): `gcc-libs`, `glib2`, `glibc`, `gtk4`, `gtk4-layer-shell`, `hicolor-icon-theme`. Optional: `argvus`, which provides the `argvus todo` command and the terminal window for the TUI outside a terminal. SQLite is compiled into the binary.
+Runtime (from the Arch Linux package): `gcc-libs`, `glib2`, `glibc`, `gtk4`, `gtk4-layer-shell`, `hicolor-icon-theme`. Optional: `argvus`, which provides the `argvus todo` command and the terminal window for the TUI outside a terminal; `wl-clipboard`, which copies and pastes text in the terminal interface on Wayland. SQLite is compiled into the binary.
 
 Build time: `cargo` and `pkgconf`, and a Rust toolchain for the workspace (see `rust-toolchain.toml`).
 
