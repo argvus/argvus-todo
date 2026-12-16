@@ -42,6 +42,7 @@ pub fn edit_page(texts: &Texts) -> EditPage {
   let heading = widgets::label("", "row-title");
   root.append(&heading);
   let entry = gtk::Entry::builder().hexpand(true).build();
+  widgets::compose_dead_keys(&entry);
   let caption = gtk::Label::builder()
     .xalign(0.0)
     .mnemonic_widget(&entry)
@@ -54,6 +55,7 @@ pub fn edit_page(texts: &Texts) -> EditPage {
     .wrap_mode(gtk::WrapMode::WordChar)
     .accepts_tab(false)
     .build();
+  widgets::compose_dead_keys(&description);
   let label = texts.tr("task.description");
   description.update_property(&[gtk::accessible::Property::Label(&label)]);
   let description_caption = gtk::Label::builder()

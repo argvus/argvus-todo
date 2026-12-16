@@ -45,6 +45,7 @@ pub fn build(
   form.set_vexpand(true);
 
   let title = gtk::Entry::builder().hexpand(true).build();
+  widgets::compose_dead_keys(&title);
   let caption = texts.tr("quick_add.prompt");
   title.update_property(&[gtk::accessible::Property::Label(&caption)]);
   form.append(
@@ -60,6 +61,7 @@ pub fn build(
   let filter = gtk::SearchEntry::builder()
     .placeholder_text(texts.tr("quick_add.filter"))
     .build();
+  widgets::compose_dead_keys(&filter);
   let destination = texts.tr("quick_add.destination");
   form.append(&widgets::label(&destination, "detail"));
   form.append(&filter);

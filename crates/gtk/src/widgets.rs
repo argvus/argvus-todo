@@ -69,6 +69,28 @@ pub fn install_css(window: &gtk::Window) {
   );
 }
 
+/// Lets dead keys and the compose key build accented letters in a text field
+/// (´ + a → á) when no input method runs.
+///
+/// Since GTK 4.20 the Wayland input context leaves dead keys to an input
+/// method (ibus, fcitx); without one they are dropped and only the plain
+/// letter is typed. The simple context composes them inside the application,
+/// as the ARGVUS theme selector already does for its search field. An input
+/// method is then not used in this field.
+pub fn compose_dead_keys(widget: &impl IsA<gtk::Widget>) {
+  const SIMPLE: Option<&str> = Some("gtk-im-context-simple");
+  let widget = widget.upcast_ref::<gtk::Widget>();
+  if let Some(view) = widget.downcast_ref::<gtk::TextView>() {
+    view.set_im_module(SIMPLE);
+  } else if let Some(text) = widget
+    .downcast_ref::<gtk::Editable>()
+    .and_then(|editable| editable.delegate())
+    .and_downcast::<gtk::Text>()
+  {
+    text.set_im_module(SIMPLE);
+  }
+}
+
 /// A left-aligned label with one of the picker's text classes.
 pub fn label(text: &str, class: &str) -> gtk::Label {
   let label = gtk::Label::builder()
