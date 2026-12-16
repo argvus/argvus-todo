@@ -34,9 +34,9 @@ Projekt- und Abschnittsnamen sind bis zu 120 Zeichen lang. Titel und Namen werde
 
 ## Fenster
 
-Das Fenster öffnet sich mit `1380 × 840`, der Größe des ARGVUS Control Centers; in ARGVUS schwebt es zentriert auf dem Bildschirm. Das Fenster hat eine Seitenleiste mit der Liste **Projekte**, in der die Anzahl offener Aufgaben je Projekt steht, sowie den Einträgen **Neues Projekt** (p), **Sicherungen und Export** (b) und **Einstellungen** (,). Die Ansicht rechts beginnt mit Name und Zusammenfassung (offene, erledigte und alle Aufgaben) des gewählten Projekts. Jeder Abschnitt zeigt seinen Namen mit der Anzahl offener und erledigter Aufgaben. Das **+** in der Abschnittszeile fügt dem Abschnitt eine Aufgabe hinzu (**n** tut dasselbe im aktuellen Abschnitt). Außerdem zeigt die Ansicht die Bereiche „Erledigt“ und **Abschnitt hinzufügen**.
+Das Fenster öffnet sich mit `1380 × 840`, der Größe des ARGVUS Control Centers; in ARGVUS schwebt es zentriert auf dem Bildschirm. Das Fenster hat eine Seitenleiste mit der Liste **Projekte**, in der die Anzahl offener Aufgaben je Projekt steht, sowie den Einträgen **Neues Projekt** (p), **Sicherungen und Export** (b) und **Einstellungen** (,). Die Ansicht rechts beginnt mit Name und Zusammenfassung (offene, erledigte und alle Aufgaben) des gewählten Projekts. Jeder Abschnitt zeigt seinen Namen mit der Anzahl offener und erledigter Aufgaben. Das **+** in der Abschnittszeile fügt dem Abschnitt eine Aufgabe hinzu (**n** tut dasselbe im aktuellen Abschnitt). Der Stift neben dem **+** benennt den Abschnitt um (wie **e** oder **F2**). Außerdem zeigt die Ansicht die Bereiche „Erledigt“ und **Abschnitt hinzufügen**.
 
-Jede Abschnittszeile hat am Anfang einen Pfeil: Ein Klick darauf klappt den Abschnitt ein oder aus. Ein Rechtsklick irgendwo auf die Abschnittszeile tut dasselbe, und das Aktionsmenü des Abschnitts bietet **Abschnitt einklappen** oder **Abschnitt ausklappen**. Ein eingeklappter Abschnitt zeigt nur seine Zeile; seine Aufgaben, die Zeile **Aufgabe hinzufügen** und sein Bereich „Erledigt“ sind ausgeblendet. Die Schaltfläche **Alle einklappen** bzw. **Alle ausklappen** in der Projektzeile wirkt auf alle Abschnitte des Projekts (Shift+C): Ist ein Abschnitt ausgeklappt, klappen alle ein; sind alle eingeklappt, klappen alle aus. Der Zustand wird in der Datenbank gespeichert, sodass Fenster und Terminal-Oberfläche dasselbe zeigen.
+Ein Klick irgendwo auf eine Abschnittszeile oder Enter auf der ausgewählten Zeile klappt den Abschnitt ein oder aus. Der Pfeil am Anfang zeigt nur den Zustand: Er zeigt nach unten, wenn der Abschnitt ausgeklappt ist, und zur Seite, wenn er eingeklappt ist; er dreht sich kurz, wenn sich der Zustand ändert. Das Aktionsmenü des Abschnitts bietet weiterhin **Abschnitt einklappen** oder **Abschnitt ausklappen**. Ein eingeklappter Abschnitt zeigt nur seine Zeile; seine Aufgaben, die Zeile **Aufgabe hinzufügen** und sein Bereich „Erledigt“ sind ausgeblendet. Die Schaltfläche **Alle einklappen** bzw. **Alle ausklappen** in der Projektzeile wirkt auf alle Abschnitte des Projekts (Shift+C): Ist ein Abschnitt ausgeklappt, klappen alle ein; sind alle eingeklappt, klappen alle aus. Der Zustand wird in der Datenbank gespeichert, sodass Fenster und Terminal-Oberfläche dasselbe zeigen.
 
 Tastenkürzel im Fenster, wenn kein Textfeld den Fokus hat:
 
@@ -54,7 +54,7 @@ Tastenkürzel im Fenster, wenn kein Textfeld den Fokus hat:
 | b | Sicherungen und Export |
 | Komma | Einstellungen |
 | c | Den Abschnitt der ausgewählten Zeile ein- oder ausklappen |
-| Shift + C | Alle Abschnitte des Projekts ein- oder ausklappen |
+| Shift + C | Alle Abschnitte des Projekts ein- oder ausklappen (die Shift-Taste entscheidet, nicht die Feststelltaste) |
 | Esc | Zurück, oder das Fenster aus der Seitenleiste schließen |
 
 Im Editor wechselt Tab zum nächsten Feld, **Strg+S** oder **Strg+Enter** speichert, und Esc bricht ab. **Strg+P** wechselt bei der Aufgabenbeschreibung zwischen den Tabs **Schreiben** und **Vorschau**. Auf der Sicherungsseite erstellt **c** eine Sicherung und **x** exportiert JSON.

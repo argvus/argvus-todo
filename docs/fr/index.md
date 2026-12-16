@@ -34,9 +34,9 @@ Les noms de projets et de sections comptent jusqu'à 120 caractères. Les titres
 
 ## Fenêtre
 
-La fenêtre s'ouvre à `1380 × 840`, la taille du Centre de Contrôle d'ARGVUS ; dans ARGVUS, elle flotte, centrée à l'écran. La fenêtre comporte une barre latérale avec la liste **Projets**, qui indique le nombre de tâches en attente de chaque projet, et les entrées **Nouveau projet** (p), **Sauvegardes et export** (b) et **Réglages** (,). Le tableau à droite commence par le nom et le résumé (tâches en attente, terminées et total) du projet sélectionné. Chaque section affiche son nom avec ses nombres de tâches en attente et terminées. Le **+** de l'en-tête d'une section ajoute une tâche à cette section (**n** fait de même dans la section courante). Le tableau affiche aussi les zones des tâches terminées et **Ajouter une section**.
+La fenêtre s'ouvre à `1380 × 840`, la taille du Centre de Contrôle d'ARGVUS ; dans ARGVUS, elle flotte, centrée à l'écran. La fenêtre comporte une barre latérale avec la liste **Projets**, qui indique le nombre de tâches en attente de chaque projet, et les entrées **Nouveau projet** (p), **Sauvegardes et export** (b) et **Réglages** (,). Le tableau à droite commence par le nom et le résumé (tâches en attente, terminées et total) du projet sélectionné. Chaque section affiche son nom avec ses nombres de tâches en attente et terminées. Le **+** de l'en-tête d'une section ajoute une tâche à cette section (**n** fait de même dans la section courante). Le crayon à côté du **+** renomme la section (comme **e** ou **F2**). Le tableau affiche aussi les zones des tâches terminées et **Ajouter une section**.
 
-Chaque en-tête de section porte une flèche au début : cliquez dessus pour réduire ou développer la section. Un clic droit n'importe où sur l'en-tête fait de même, et le menu d'actions de la section propose **Réduire la section** ou **Développer la section**. Une section réduite n'affiche que son en-tête ; ses tâches, sa ligne **Ajouter une tâche** et sa zone des tâches terminées sont masquées. Le bouton **Tout réduire** ou **Tout développer** de l'en-tête du projet agit sur toutes les sections du projet (Maj+C) : si une section est développée, toutes se réduisent ; si toutes sont réduites, toutes se développent. L'état est enregistré dans la base de données, donc l'interface en terminal et la fenêtre affichent le même état.
+Cliquez n'importe où sur un en-tête de section, ou appuyez sur Entrée sur l'en-tête sélectionné, pour réduire ou développer la section. La flèche au début ne fait qu'indiquer l'état : elle pointe vers le bas quand la section est développée et sur le côté quand elle est réduite, et elle tourne brièvement quand l'état change. Le menu d'actions de la section propose toujours **Réduire la section** ou **Développer la section**. Une section réduite n'affiche que son en-tête ; ses tâches, sa ligne **Ajouter une tâche** et sa zone des tâches terminées sont masquées. Le bouton **Tout réduire** ou **Tout développer** de l'en-tête du projet agit sur toutes les sections du projet (Maj+C) : si une section est développée, toutes se réduisent ; si toutes sont réduites, toutes se développent. L'état est enregistré dans la base de données, donc l'interface en terminal et la fenêtre affichent le même état.
 
 Raccourcis clavier dans la fenêtre, lorsqu'aucun champ de texte n'a le focus :
 
@@ -54,7 +54,7 @@ Raccourcis clavier dans la fenêtre, lorsqu'aucun champ de texte n'a le focus :
 | b | Sauvegardes et export |
 | Virgule | Réglages |
 | c | Réduire ou développer la section de la ligne sélectionnée |
-| Maj + C | Réduire ou développer toutes les sections du projet |
+| Maj + C | Réduire ou développer toutes les sections du projet (c'est la touche Maj qui décide, pas Verr. Maj) |
 | Échap | Revenir en arrière, ou fermer la fenêtre depuis la barre latérale |
 
 Dans l'éditeur, Tab passe au champ suivant, **Ctrl+S** ou **Ctrl+Entrée** enregistre, et Échap annule. **Ctrl+P** bascule entre les onglets **Écrire** et **Aperçu** de la description d'une tâche. Sur la page des sauvegardes, **c** crée une sauvegarde et **x** exporte en JSON.

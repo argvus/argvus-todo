@@ -34,9 +34,9 @@ Los nombres de proyectos y secciones tienen hasta 120 caracteres. Los títulos y
 
 ## Ventana
 
-La ventana se abre a `1380 × 840`, el tamaño del Centro de Control de ARGVUS; en ARGVUS flota, centrada en la pantalla. La ventana tiene una barra lateral con la lista **Proyectos**, que muestra el número de tareas pendientes de cada proyecto, y las entradas **Nuevo proyecto** (p), **Copias de seguridad y exportación** (b) y **Ajustes** (,). El tablero de la derecha empieza con el nombre y el resumen (tareas pendientes, completadas y totales) del proyecto seleccionado. Cada sección muestra su nombre con sus contadores de pendientes y completadas. El **+** de la cabecera de una sección añade una tarea a esa sección (**n** hace lo mismo en la sección actual). El tablero también muestra las áreas de completadas y **Añadir sección**.
+La ventana se abre a `1380 × 840`, el tamaño del Centro de Control de ARGVUS; en ARGVUS flota, centrada en la pantalla. La ventana tiene una barra lateral con la lista **Proyectos**, que muestra el número de tareas pendientes de cada proyecto, y las entradas **Nuevo proyecto** (p), **Copias de seguridad y exportación** (b) y **Ajustes** (,). El tablero de la derecha empieza con el nombre y el resumen (tareas pendientes, completadas y totales) del proyecto seleccionado. Cada sección muestra su nombre con sus contadores de pendientes y completadas. El **+** de la cabecera de una sección añade una tarea a esa sección (**n** hace lo mismo en la sección actual). El lápiz junto al **+** renombra la sección (igual que **e** o **F2**). El tablero también muestra las áreas de completadas y **Añadir sección**.
 
-Cada cabecera de sección tiene una flecha al inicio: haz clic en ella para contraer o expandir la sección. Un clic con el botón derecho en cualquier parte de la cabecera hace lo mismo, y el menú de acciones de la sección ofrece **Contraer sección** o **Expandir sección**. Una sección contraída muestra solo su cabecera; sus tareas, su fila **Añadir tarea** y su área de completadas quedan ocultas. El botón **Contraer todo** o **Expandir todo** de la cabecera del proyecto hace lo mismo con todas las secciones del proyecto (Mayús+C): si alguna sección está expandida, se contraen todas; si todas están contraídas, se expanden todas. El estado se guarda en la base de datos, así que la interfaz de terminal y la ventana muestran el mismo estado.
+Haz clic en cualquier parte de una cabecera de sección, o pulsa Intro sobre la cabecera seleccionada, para contraer o expandir la sección. La flecha del inicio solo muestra el estado: apunta hacia abajo cuando la sección está expandida y hacia el lado cuando está contraída, y gira brevemente al cambiar. El menú de acciones de la sección sigue ofreciendo **Contraer sección** o **Expandir sección**. Una sección contraída muestra solo su cabecera; sus tareas, su fila **Añadir tarea** y su área de completadas quedan ocultas. El botón **Contraer todo** o **Expandir todo** de la cabecera del proyecto hace lo mismo con todas las secciones del proyecto (Mayús+C): si alguna sección está expandida, se contraen todas; si todas están contraídas, se expanden todas. El estado se guarda en la base de datos, así que la interfaz de terminal y la ventana muestran el mismo estado.
 
 Atajos de teclado en la ventana, cuando ningún campo de texto tiene el foco:
 
@@ -54,7 +54,7 @@ Atajos de teclado en la ventana, cuando ningún campo de texto tiene el foco:
 | b | Copias de seguridad y exportación |
 | Coma | Ajustes |
 | c | Contraer o expandir la sección de la fila seleccionada |
-| Mayús + C | Contraer o expandir todas las secciones del proyecto |
+| Mayús + C | Contraer o expandir todas las secciones del proyecto (decide la tecla Mayús, no Bloq Mayús) |
 | Esc | Volver, o cerrar la ventana desde la barra lateral |
 
 En el editor, Tab pasa al siguiente campo, **Ctrl+S** o **Ctrl+Intro** guarda, y Esc cancela. **Ctrl+P** alterna entre las pestañas **Escribir** y **Vista previa** de la descripción de una tarea. En la página de copias de seguridad, **c** crea una copia y **x** exporta JSON.

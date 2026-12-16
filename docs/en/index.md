@@ -34,9 +34,9 @@ Project and section names are up to 120 characters. Titles and names are trimmed
 
 ## Window
 
-The window opens at `1380 × 840`, the size of the ARGVUS Control Center; in ARGVUS it floats, centered on the screen. The window has a sidebar with a **Projects** list that shows the number of pending tasks in each project, and the entries **New project** (p), **Backups and export** (b) and **Settings** (,). The board on the right starts with the name and summary (pending, completed and total tasks) of the selected project. Each section shows its name with its pending and completed counts. The **+** on a section header adds a task to that section (**n** does the same in the current section). The board also shows the Completed areas and **Add section**.
+The window opens at `1380 × 840`, the size of the ARGVUS Control Center; in ARGVUS it floats, centered on the screen. The window has a sidebar with a **Projects** list that shows the number of pending tasks in each project, and the entries **New project** (p), **Backups and export** (b) and **Settings** (,). The board on the right starts with the name and summary (pending, completed and total tasks) of the selected project. Each section shows its name with its pending and completed counts. The **+** on a section header adds a task to that section (**n** does the same in the current section). The pencil beside it renames the section (same as **e** or **F2**). The board also shows the Completed areas and **Add section**.
 
-Each section header has a chevron at its start: click it to collapse or expand the section. A right click anywhere on the header does the same, and the section's actions menu offers **Collapse section** or **Expand section**. A collapsed section shows only its header; its tasks, its **Add task** row and its Completed area are hidden. The **Collapse all** or **Expand all** button in the project header does the same for every section of the project (Shift+C): if any section is expanded, all of them collapse; if all are collapsed, all of them expand. The collapsed state is saved in the database, so the terminal interface and the window show the same state.
+Click anywhere on a section header, or press Enter on the selected header, to collapse or expand the section. The chevron at its start only shows the state: it points down when the section is expanded and to the side when collapsed, and it turns briefly when the state changes. The section's actions menu still offers **Collapse section** or **Expand section**. A collapsed section shows only its header; its tasks, its **Add task** row and its Completed area are hidden. The **Collapse all** or **Expand all** button in the project header does the same for every section of the project (Shift+C): if any section is expanded, all of them collapse; if all are collapsed, all of them expand. The collapsed state is saved in the database, so the terminal interface and the window show the same state.
 
 Keyboard shortcuts in the window, when no text field has focus:
 
@@ -54,7 +54,7 @@ Keyboard shortcuts in the window, when no text field has focus:
 | b | Backups and export |
 | comma | Settings |
 | c | Collapse or expand the section of the selected row |
-| Shift + C | Collapse or expand all sections of the project |
+| Shift + C | Collapse or expand all sections of the project (the Shift key decides, so Caps Lock does not change it) |
 | Esc | Go back, or close the window from the sidebar |
 
 In the editor, Tab moves between fields, **Ctrl+S** or **Ctrl+Enter** saves, and Esc cancels. **Ctrl+P** switches between the Write and Preview tabs of a task description. On the backups page, **c** creates a backup and **x** exports JSON.

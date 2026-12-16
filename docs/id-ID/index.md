@@ -34,9 +34,9 @@ Nama proyek dan bagian dapat berisi hingga 120 karakter. Judul dan nama dipangka
 
 ## Jendela
 
-Jendela dibuka dengan ukuran `1380 × 840`, sama dengan ukuran ARGVUS Control Center; di ARGVUS jendela ini melayang, terpusat di layar. Jendela memiliki bilah sisi dengan daftar **Proyek** yang menampilkan jumlah tugas yang belum selesai di setiap proyek, serta entri **Proyek baru** (p), **Cadangan dan ekspor** (b), dan **Pengaturan** (,). Papan di sebelah kanan dimulai dengan nama dan ringkasan (tugas belum selesai, selesai, dan total) dari proyek yang dipilih. Setiap bagian menampilkan namanya beserta jumlah tugas belum selesai dan selesai. **+** pada header bagian menambahkan tugas ke bagian tersebut (**n** melakukan hal yang sama di bagian saat ini). Papan juga menampilkan area Selesai dan **Tambah bagian**.
+Jendela dibuka dengan ukuran `1380 × 840`, sama dengan ukuran ARGVUS Control Center; di ARGVUS jendela ini melayang, terpusat di layar. Jendela memiliki bilah sisi dengan daftar **Proyek** yang menampilkan jumlah tugas yang belum selesai di setiap proyek, serta entri **Proyek baru** (p), **Cadangan dan ekspor** (b), dan **Pengaturan** (,). Papan di sebelah kanan dimulai dengan nama dan ringkasan (tugas belum selesai, selesai, dan total) dari proyek yang dipilih. Setiap bagian menampilkan namanya beserta jumlah tugas belum selesai dan selesai. **+** pada header bagian menambahkan tugas ke bagian tersebut (**n** melakukan hal yang sama di bagian saat ini). Ikon pensil di sebelah **+** mengganti nama bagian (sama seperti **e** atau **F2**). Papan juga menampilkan area Selesai dan **Tambah bagian**.
 
-Setiap header bagian memiliki panah di awalnya: klik untuk menciutkan atau memperluas bagian. Klik kanan di mana saja pada header melakukan hal yang sama, dan menu aksi bagian menawarkan **Ciutkan bagian** atau **Perluas bagian**. Bagian yang diciutkan hanya menampilkan header-nya; tugasnya, baris **Tambah tugas**, dan area Selesainya disembunyikan. Tombol **Ciutkan semua** atau **Perluas semua** di header proyek melakukan hal yang sama untuk semua bagian proyek (Shift+C): jika ada bagian yang diperluas, semuanya diciutkan; jika semuanya diciutkan, semuanya diperluas. Status ini disimpan di basis data, sehingga antarmuka terminal dan jendela menampilkan status yang sama.
+Klik di mana saja pada header bagian, atau tekan Enter pada header yang dipilih, untuk menciutkan atau memperluas bagian. Panah di awal header hanya menunjukkan status: menghadap ke bawah saat bagian diperluas dan ke samping saat diciutkan, dan berputar sebentar ketika status berubah. Menu aksi bagian tetap menawarkan **Ciutkan bagian** atau **Perluas bagian**. Bagian yang diciutkan hanya menampilkan header-nya; tugasnya, baris **Tambah tugas**, dan area Selesainya disembunyikan. Tombol **Ciutkan semua** atau **Perluas semua** di header proyek melakukan hal yang sama untuk semua bagian proyek (Shift+C): jika ada bagian yang diperluas, semuanya diciutkan; jika semuanya diciutkan, semuanya diperluas. Status ini disimpan di basis data, sehingga antarmuka terminal dan jendela menampilkan status yang sama.
 
 Pintasan keyboard di jendela, ketika tidak ada kolom teks yang memiliki fokus:
 
@@ -54,7 +54,7 @@ Pintasan keyboard di jendela, ketika tidak ada kolom teks yang memiliki fokus:
 | b | Cadangan dan ekspor |
 | Koma | Pengaturan |
 | c | Menciutkan atau memperluas bagian dari baris yang dipilih |
-| Shift + C | Menciutkan atau memperluas semua bagian proyek |
+| Shift + C | Menciutkan atau memperluas semua bagian proyek (tombol Shift yang menentukan, bukan Caps Lock) |
 | Esc | Kembali, atau menutup jendela dari bilah sisi |
 
 Di editor, Tab berpindah ke kolom berikutnya, **Ctrl+S** atau **Ctrl+Enter** menyimpan, dan Esc membatalkan. **Ctrl+P** berpindah antara tab **Tulis** dan **Pratinjau** pada deskripsi tugas. Di halaman cadangan, **c** membuat cadangan dan **x** mengekspor JSON.

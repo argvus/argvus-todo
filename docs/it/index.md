@@ -34,9 +34,9 @@ I nomi di progetti e sezioni sono lunghi fino a 120 caratteri. Titoli e nomi ven
 
 ## Finestra
 
-La finestra si apre a `1380 × 840`, la dimensione del Centro di Controllo di ARGVUS; in ARGVUS è flottante e centrata sullo schermo. La finestra ha una barra laterale con l'elenco **Progetti**, che mostra il numero di attività in sospeso di ciascun progetto, e le voci **Nuovo progetto** (p), **Backup ed esportazione** (b) e **Impostazioni** (,). La lavagna a destra si apre con il nome e il riepilogo (attività in sospeso, completate e totali) del progetto selezionato. Ogni sezione mostra il proprio nome con i conteggi di attività in sospeso e completate. Il **+** nell'intestazione di una sezione aggiunge un'attività a quella sezione (**n** fa lo stesso nella sezione corrente). La lavagna mostra anche le aree delle completate e **Aggiungi sezione**.
+La finestra si apre a `1380 × 840`, la dimensione del Centro di Controllo di ARGVUS; in ARGVUS è flottante e centrata sullo schermo. La finestra ha una barra laterale con l'elenco **Progetti**, che mostra il numero di attività in sospeso di ciascun progetto, e le voci **Nuovo progetto** (p), **Backup ed esportazione** (b) e **Impostazioni** (,). La lavagna a destra si apre con il nome e il riepilogo (attività in sospeso, completate e totali) del progetto selezionato. Ogni sezione mostra il proprio nome con i conteggi di attività in sospeso e completate. Il **+** nell'intestazione di una sezione aggiunge un'attività a quella sezione (**n** fa lo stesso nella sezione corrente). La matita accanto al **+** rinomina la sezione (come **e** o **F2**). La lavagna mostra anche le aree delle completate e **Aggiungi sezione**.
 
-Ogni intestazione di sezione ha una freccia all'inizio: fai clic su di essa per comprimere o espandere la sezione. Un clic destro in qualsiasi punto dell'intestazione fa lo stesso, e il menu azioni della sezione offre **Comprimi sezione** o **Espandi sezione**. Una sezione compressa mostra solo la sua intestazione; le sue attività, la riga **Aggiungi attività** e la sua area delle completate sono nascoste. Il pulsante **Comprimi tutto** o **Espandi tutto** nell'intestazione del progetto agisce su tutte le sezioni del progetto (Maiusc+C): se almeno una sezione è espansa, si comprimono tutte; se tutte sono compresse, si espandono tutte. Lo stato viene salvato nel database, quindi l'interfaccia da terminale e la finestra mostrano lo stesso stato.
+Fai clic in un punto qualsiasi dell'intestazione di una sezione, oppure premi Invio sull'intestazione selezionata, per comprimere o espandere la sezione. La freccia all'inizio mostra solo lo stato: punta in basso quando la sezione è espansa e di lato quando è compressa, e ruota brevemente quando lo stato cambia. Il menu azioni della sezione offre comunque **Comprimi sezione** o **Espandi sezione**. Una sezione compressa mostra solo la sua intestazione; le sue attività, la riga **Aggiungi attività** e la sua area delle completate sono nascoste. Il pulsante **Comprimi tutto** o **Espandi tutto** nell'intestazione del progetto agisce su tutte le sezioni del progetto (Maiusc+C): se almeno una sezione è espansa, si comprimono tutte; se tutte sono compresse, si espandono tutte. Lo stato viene salvato nel database, quindi l'interfaccia da terminale e la finestra mostrano lo stesso stato.
 
 Scorciatoie da tastiera nella finestra, quando nessun campo di testo ha il fuoco:
 
@@ -54,7 +54,7 @@ Scorciatoie da tastiera nella finestra, quando nessun campo di testo ha il fuoco
 | b | Backup ed esportazione |
 | Virgola | Impostazioni |
 | c | Comprimi o espandi la sezione della riga selezionata |
-| Maiusc + C | Comprimi o espandi tutte le sezioni del progetto |
+| Maiusc + C | Comprimi o espandi tutte le sezioni del progetto (decide il tasto Maiusc, non Bloc Maiusc) |
 | Esc | Torna indietro, oppure chiude la finestra dalla barra laterale |
 
 Nell'editor, Tab passa al campo successivo, **Ctrl+S** o **Ctrl+Invio** salva, ed Esc annulla. **Ctrl+P** passa dalla scheda **Scrivi** alla scheda **Anteprima** della descrizione di un'attività e viceversa. Nella pagina dei backup, **c** crea un backup e **x** esporta in JSON.

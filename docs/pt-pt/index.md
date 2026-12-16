@@ -34,9 +34,9 @@ Os nomes de projetos e secções têm até 120 caracteres. Títulos e nomes são
 
 ## Janela
 
-A janela abre em `1380 × 840`, o tamanho do Control Center do ARGVUS; no ARGVUS flutua, centrada no ecrã. A janela tem uma barra lateral com a lista **Projetos**, que mostra o número de tarefas pendentes de cada projeto, e as entradas **Novo projeto** (p), **Cópias de segurança e exportação** (b) e **Definições** (,). O quadro à direita começa com o nome e o resumo (tarefas pendentes, concluídas e total) do projeto selecionado. Cada secção mostra o seu nome com as contagens de pendentes e concluídas. O **+** no cabeçalho de uma secção adiciona-lhe uma tarefa (**n** faz o mesmo na secção atual). O quadro mostra também as áreas de concluídas e **Adicionar secção**.
+A janela abre em `1380 × 840`, o tamanho do Control Center do ARGVUS; no ARGVUS flutua, centrada no ecrã. A janela tem uma barra lateral com a lista **Projetos**, que mostra o número de tarefas pendentes de cada projeto, e as entradas **Novo projeto** (p), **Cópias de segurança e exportação** (b) e **Definições** (,). O quadro à direita começa com o nome e o resumo (tarefas pendentes, concluídas e total) do projeto selecionado. Cada secção mostra o seu nome com as contagens de pendentes e concluídas. O **+** no cabeçalho de uma secção adiciona-lhe uma tarefa (**n** faz o mesmo na secção atual). O lápis ao lado do **+** renomeia a secção (igual a **e** ou **F2**). O quadro mostra também as áreas de concluídas e **Adicionar secção**.
 
-Cada cabeçalho de secção tem uma seta no início: clique nela para recolher ou expandir a secção. Um clique com o botão direito em qualquer ponto do cabeçalho faz o mesmo, e o menu de ações da secção oferece **Recolher secção** ou **Expandir secção**. Uma secção recolhida mostra apenas o cabeçalho; as suas tarefas, a linha **Adicionar tarefa** e a área de concluídas ficam ocultas. O botão **Recolher tudo** ou **Expandir tudo** no cabeçalho do projeto faz o mesmo com todas as secções do projeto (Shift+C): se alguma secção estiver expandida, todas são recolhidas; se todas estiverem recolhidas, todas são expandidas. O estado é guardado na base de dados, pelo que a interface de terminal e a janela mostram o mesmo estado.
+Clique em qualquer ponto do cabeçalho de uma secção, ou prima Enter no cabeçalho selecionado, para recolher ou expandir a secção. A seta no início do cabeçalho apenas mostra o estado: aponta para baixo quando a secção está expandida e para o lado quando está recolhida, e roda por um instante quando o estado muda. O menu de ações da secção continua a oferecer **Recolher secção** ou **Expandir secção**. Uma secção recolhida mostra apenas o cabeçalho; as suas tarefas, a linha **Adicionar tarefa** e a área de concluídas ficam ocultas. O botão **Recolher tudo** ou **Expandir tudo** no cabeçalho do projeto faz o mesmo com todas as secções do projeto (Shift+C): se alguma secção estiver expandida, todas são recolhidas; se todas estiverem recolhidas, todas são expandidas. O estado é guardado na base de dados, pelo que a interface de terminal e a janela mostram o mesmo estado.
 
 Atalhos de teclado na janela, quando nenhum campo de texto tem o foco:
 
@@ -54,7 +54,7 @@ Atalhos de teclado na janela, quando nenhum campo de texto tem o foco:
 | b | Cópias de segurança e exportação |
 | vírgula | Definições |
 | c | Recolher ou expandir a secção da linha selecionada |
-| Shift + C | Recolher ou expandir todas as secções do projeto |
+| Shift + C | Recolher ou expandir todas as secções do projeto (a tecla Shift é que decide, não o Caps Lock) |
 | Esc | Voltar, ou fechar a janela a partir da barra lateral |
 
 No editor, Tab passa para o campo seguinte, **Ctrl+S** ou **Ctrl+Enter** guarda, e Esc cancela. **Ctrl+P** alterna entre os separadores **Escrever** e **Pré-visualização** da descrição de uma tarefa. Na página de cópias de segurança, **c** cria uma cópia e **x** exporta JSON.

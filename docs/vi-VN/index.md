@@ -34,9 +34,9 @@ Tên dự án và phần tối đa 120 ký tự. Tiêu đề và tên được c
 
 ## Cửa sổ
 
-Cửa sổ mở với kích thước `1380 × 840`, bằng kích thước của ARGVUS Control Center; trong ARGVUS, cửa sổ nổi và được căn giữa trên màn hình. Cửa sổ có một thanh bên với danh sách **Dự án**, hiển thị số công việc chưa xong của từng dự án, và các mục **Dự án mới** (p), **Sao lưu và xuất** (b) và **Cài đặt** (,). Bảng bên phải bắt đầu bằng tên và tóm tắt (công việc chưa xong, đã hoàn thành và tổng số) của dự án đang chọn. Mỗi phần hiển thị tên cùng số công việc chưa xong và đã hoàn thành. Nút **+** trên tiêu đề phần thêm công việc vào phần đó (**n** làm điều tương tự ở phần hiện tại). Bảng cũng hiển thị khu vực Đã hoàn thành và **Thêm phần**.
+Cửa sổ mở với kích thước `1380 × 840`, bằng kích thước của ARGVUS Control Center; trong ARGVUS, cửa sổ nổi và được căn giữa trên màn hình. Cửa sổ có một thanh bên với danh sách **Dự án**, hiển thị số công việc chưa xong của từng dự án, và các mục **Dự án mới** (p), **Sao lưu và xuất** (b) và **Cài đặt** (,). Bảng bên phải bắt đầu bằng tên và tóm tắt (công việc chưa xong, đã hoàn thành và tổng số) của dự án đang chọn. Mỗi phần hiển thị tên cùng số công việc chưa xong và đã hoàn thành. Nút **+** trên tiêu đề phần thêm công việc vào phần đó (**n** làm điều tương tự ở phần hiện tại). Biểu tượng bút chì bên cạnh **+** đổi tên phần (giống **e** hoặc **F2**). Bảng cũng hiển thị khu vực Đã hoàn thành và **Thêm phần**.
 
-Mỗi tiêu đề phần có một mũi tên ở đầu: nhấp vào đó để thu gọn hoặc mở rộng phần. Nhấp chuột phải vào bất kỳ đâu trên tiêu đề cũng làm điều tương tự, và menu hành động của phần có mục **Thu gọn phần** hoặc **Mở rộng phần**. Phần đã thu gọn chỉ hiển thị tiêu đề; các công việc, dòng **Thêm công việc** và khu vực Đã hoàn thành của phần bị ẩn. Nút **Thu gọn tất cả** hoặc **Mở rộng tất cả** trên tiêu đề dự án (Shift+C) thực hiện cùng thao tác cho mọi phần của dự án: nếu có phần đang mở thì tất cả sẽ thu gọn; nếu tất cả đã thu gọn thì tất cả sẽ mở rộng. Trạng thái được lưu trong cơ sở dữ liệu, nên giao diện terminal và cửa sổ hiển thị cùng một trạng thái.
+Nhấp vào bất kỳ đâu trên tiêu đề phần, hoặc nhấn Enter khi tiêu đề đang được chọn, để thu gọn hoặc mở rộng phần. Mũi tên ở đầu tiêu đề chỉ thể hiện trạng thái: chỉ xuống khi phần đang mở rộng, chỉ sang bên khi phần đã thu gọn, và xoay trong chốc lát khi trạng thái thay đổi. Menu hành động của phần vẫn có mục **Thu gọn phần** hoặc **Mở rộng phần**. Phần đã thu gọn chỉ hiển thị tiêu đề; các công việc, dòng **Thêm công việc** và khu vực Đã hoàn thành của phần bị ẩn. Nút **Thu gọn tất cả** hoặc **Mở rộng tất cả** trên tiêu đề dự án (Shift+C) thực hiện cùng thao tác cho mọi phần của dự án: nếu có phần đang mở thì tất cả sẽ thu gọn; nếu tất cả đã thu gọn thì tất cả sẽ mở rộng. Trạng thái được lưu trong cơ sở dữ liệu, nên giao diện terminal và cửa sổ hiển thị cùng một trạng thái.
 
 Phím tắt trong cửa sổ, khi không có ô văn bản nào đang có tiêu điểm:
 
@@ -54,7 +54,7 @@ Phím tắt trong cửa sổ, khi không có ô văn bản nào đang có tiêu 
 | b | Sao lưu và xuất |
 | Dấu phẩy | Cài đặt |
 | c | Thu gọn hoặc mở rộng phần của dòng đã chọn |
-| Shift + C | Thu gọn hoặc mở rộng tất cả các phần của dự án |
+| Shift + C | Thu gọn hoặc mở rộng tất cả các phần của dự án (phím Shift quyết định, không phải Caps Lock) |
 | Esc | Quay lại, hoặc đóng cửa sổ khi đang ở thanh bên |
 
 Trong trình soạn thảo, Tab chuyển sang ô tiếp theo, **Ctrl+S** hoặc **Ctrl+Enter** lưu, và Esc hủy. **Ctrl+P** chuyển giữa thẻ **Viết** và **Xem trước** của mô tả công việc. Trên trang sao lưu, **c** tạo bản sao lưu và **x** xuất JSON.

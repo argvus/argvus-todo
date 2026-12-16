@@ -34,9 +34,9 @@ Bir görevi **tamamlamak** geri alınabilir. Tamamlanan görev, bulunduğu böl�
 
 ## Pencere
 
-Pencere, ARGVUS Kontrol Merkezi'nin boyutu olan `1380 × 840` ile açılır; ARGVUS'ta yüzer ve ekranın ortasında durur. Pencerede **Projeler** listesinin bulunduğu bir kenar çubuğu vardır; bu liste her projede kaç bekleyen görev olduğunu gösterir. Ayrıca **Yeni proje** (p), **Yedeklemeler ve dışa aktarma** (b) ve **Ayarlar** (,) girişleri bulunur. Sağdaki pano, seçili projenin adı ve özetiyle (bekleyen, tamamlanan ve toplam görevler) başlar. Her bölüm, adının yanında bekleyen ve tamamlanan sayılarını gösterir. Bir bölümün başlığındaki **+** düğmesi o bölüme görev ekler (**n** geçerli bölümde aynısını yapar). Pano ayrıca tamamlananlar alanlarını ve **Bölüm ekle** düğmesini gösterir.
+Pencere, ARGVUS Kontrol Merkezi'nin boyutu olan `1380 × 840` ile açılır; ARGVUS'ta yüzer ve ekranın ortasında durur. Pencerede **Projeler** listesinin bulunduğu bir kenar çubuğu vardır; bu liste her projede kaç bekleyen görev olduğunu gösterir. Ayrıca **Yeni proje** (p), **Yedeklemeler ve dışa aktarma** (b) ve **Ayarlar** (,) girişleri bulunur. Sağdaki pano, seçili projenin adı ve özetiyle (bekleyen, tamamlanan ve toplam görevler) başlar. Her bölüm, adının yanında bekleyen ve tamamlanan sayılarını gösterir. Bir bölümün başlığındaki **+** düğmesi o bölüme görev ekler (**n** geçerli bölümde aynısını yapar). Yanındaki kalem düğmesi bölümü yeniden adlandırır (**e** veya **F2** ile aynı). Pano ayrıca tamamlananlar alanlarını ve **Bölüm ekle** düğmesini gösterir.
 
-Her bölüm başlığının başında bir ok vardır: bölümü daraltmak veya genişletmek için ona tıklayın. Başlığın herhangi bir yerine sağ tıklamak da aynısını yapar; bölümün işlem menüsünde **Bölümü daralt** veya **Bölümü genişlet** seçeneği bulunur. Daraltılmış bir bölüm yalnızca başlığını gösterir; görevleri, **Görev ekle** satırı ve tamamlananlar alanı gizlenir. Proje başlığındaki **Tümünü daralt** veya **Tümünü genişlet** düğmesi (Shift+C) projenin tüm bölümlerinde aynı işlemi yapar: açık bölüm varsa hepsi daralır; hepsi daralmışsa hepsi genişler. Durum veritabanında saklanır; bu yüzden terminal arayüzü ve pencere aynı durumu gösterir.
+Bir bölüm başlığının herhangi bir yerine tıklayarak veya seçili başlıkta Enter tuşuna basarak bölümü daraltabilir ya da genişletebilirsiniz. Başlığın başındaki ok yalnızca durumu gösterir: bölüm genişken aşağı, daralmışken yana bakar ve durum değiştiğinde kısa süre döner. Bölümün işlem menüsünde yine **Bölümü daralt** veya **Bölümü genişlet** seçeneği bulunur. Daraltılmış bir bölüm yalnızca başlığını gösterir; görevleri, **Görev ekle** satırı ve tamamlananlar alanı gizlenir. Proje başlığındaki **Tümünü daralt** veya **Tümünü genişlet** düğmesi (Shift+C) projenin tüm bölümlerinde aynı işlemi yapar: açık bölüm varsa hepsi daralır; hepsi daralmışsa hepsi genişler. Durum veritabanında saklanır; bu yüzden terminal arayüzü ve pencere aynı durumu gösterir.
 
 Hiçbir metin alanı odakta değilken pencerede kullanılan kısayollar:
 
@@ -54,7 +54,7 @@ Hiçbir metin alanı odakta değilken pencerede kullanılan kısayollar:
 | b | Yedeklemeler ve dışa aktarma |
 | Virgül | Ayarlar |
 | c | Seçili satırın bölümünü daralt veya genişlet |
-| Shift + C | Projenin tüm bölümlerini daralt veya genişlet |
+| Shift + C | Projenin tüm bölümlerini daralt veya genişlet (Shift tuşu belirler, Caps Lock değil) |
 | Esc | Geri dön; kenar çubuğundayken pencereyi kapat |
 
 Düzenleyicide Tab sonraki alana geçer, **Ctrl+S** veya **Ctrl+Enter** kaydeder, Esc iptal eder. **Ctrl+P**, bir görev açıklamasında **Yaz** ve **Önizleme** sekmeleri arasında geçiş yapar. Yedeklemeler sayfasında **c** yedek oluşturur, **x** ise JSON dışa aktarır.
