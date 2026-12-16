@@ -67,6 +67,18 @@ const EXTRA_CSS: &str = "
   .argvus-picker button.todo-collapse-all { padding: 2px 10px; }
   .argvus-picker .todo-markdown link, .argvus-picker .todo-preview-text link { color: inherit; }
   .argvus-picker row.todo-task check { margin-top: 2px; }
+
+  .argvus-picker .todo-chevron { margin: 0 5px; }
+  .argvus-picker .todo-chevron.collapsed { transform: rotate(-90deg); }
+  .argvus-picker .todo-chevron.collapsed:dir(rtl) { transform: rotate(90deg); }
+  .argvus-picker .todo-chevron.turning { animation: todo-chevron-open 160ms ease-out; }
+  .argvus-picker .todo-chevron.turning.collapsed { animation-name: todo-chevron-close; }
+  .argvus-picker .todo-chevron.turning:dir(rtl) { animation-name: todo-chevron-open-rtl; }
+  .argvus-picker .todo-chevron.turning.collapsed:dir(rtl) { animation-name: todo-chevron-close-rtl; }
+  @keyframes todo-chevron-close { from { transform: rotate(0deg); } to { transform: rotate(-90deg); } }
+  @keyframes todo-chevron-open { from { transform: rotate(-90deg); } to { transform: rotate(0deg); } }
+  @keyframes todo-chevron-close-rtl { from { transform: rotate(0deg); } to { transform: rotate(90deg); } }
+  @keyframes todo-chevron-open-rtl { from { transform: rotate(90deg); } to { transform: rotate(0deg); } }
 ";
 
 pub fn install_css(window: &gtk::Window) {

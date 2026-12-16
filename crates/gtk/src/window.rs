@@ -130,6 +130,10 @@ pub struct Ui {
   rendering: Cell<bool>,
   /// The page a confirmation or the editor returns to.
   return_page: Cell<&'static str>,
+  /// The sections whose chevron turns when the board is drawn again. The rows
+  /// are rebuilt on every change, so only the sections just collapsed or
+  /// expanded play the turn; a refresh for anything else leaves them still.
+  chevron_turn: RefCell<Vec<SectionId>>,
 }
 
 impl Ui {
@@ -242,6 +246,7 @@ impl Ui {
       state: RefCell::new(State::default()),
       rendering: Cell::new(false),
       return_page: Cell::new(MAIN),
+      chevron_turn: RefCell::new(Vec::new()),
     });
     ui.connect_signals();
     ui.reload(Focus::Sidebar);
@@ -305,9 +310,9 @@ impl Ui {
         Some(BoardRow::AddTask(section)) => ui.open_editor(EditTarget::NewTask(section)),
         Some(BoardRow::AddSection) => ui.new_section(),
         Some(BoardRow::Completed(section)) => ui.toggle_completed_area(section),
-        Some(row @ (BoardRow::Section(_) | BoardRow::Task(_) | BoardRow::CompletedTask(_))) => {
-          ui.edit_board_row(row);
-        }
+        // The header collapses or expands; its pencil renames it.
+        Some(BoardRow::Section(section)) => ui.toggle_section(section),
+        Some(row @ (BoardRow::Task(_) | BoardRow::CompletedTask(_))) => ui.edit_board_row(row),
         Some(BoardRow::NoPending(_)) | None => {}
       }
     });
@@ -411,7 +416,6 @@ impl Ui {
   ) -> glib::Propagation {
     let page = self.current_page();
     let control = modifiers.contains(gdk::ModifierType::CONTROL_MASK);
-    let alt = modifiers.contains(gdk::ModifierType::ALT_MASK);
     let typing = GtkWindowExt::focus(&self.window)
       .is_some_and(|widget| widget.is::<gtk::Text>() || widget.is::<gtk::TextView>());
     let handled = match page {
@@ -450,7 +454,7 @@ impl Ui {
         }
         _ => false,
       },
-      MAIN if !typing => self.main_key(key, alt),
+      MAIN if !typing => self.main_key(key, modifiers),
       _ => false,
     };
     if handled {
@@ -460,9 +464,13 @@ impl Ui {
     }
   }
 
-  fn main_key(self: &Rc<Self>, key: gdk::Key, alt: bool) -> bool {
+  fn main_key(self: &Rc<Self>, key: gdk::Key, modifiers: gdk::ModifierType) -> bool {
     let in_board = self.board.focus_child().is_some();
-    match key {
+    let alt = modifiers.contains(gdk::ModifierType::ALT_MASK);
+    // The Shift key, not the case of the letter, picks between "c" and
+    // "Shift+C": with Caps Lock on, "c" arrives as "C" without Shift.
+    let shift = modifiers.contains(gdk::ModifierType::SHIFT_MASK);
+    match key.to_lower() {
       gdk::Key::Escape if in_board => self.focus_list(&self.sidebar),
       gdk::Key::Escape => self.window.close(),
       gdk::Key::Left if in_board => self.focus_list(&self.sidebar),
@@ -475,11 +483,11 @@ impl Ui {
       gdk::Key::n if !in_board => self.open_editor(EditTarget::NewProject),
       gdk::Key::n => self.new_task(),
       gdk::Key::s => self.new_section(),
-      gdk::Key::e | gdk::Key::E | gdk::Key::F2 => self.edit_current(),
+      gdk::Key::e | gdk::Key::F2 => self.edit_current(),
       gdk::Key::d | gdk::Key::Delete => self.delete_current(),
       gdk::Key::space if in_board => self.toggle_current(),
+      gdk::Key::c if shift => self.toggle_all_sections(),
       gdk::Key::c if in_board => self.toggle_current_section(),
-      gdk::Key::C => self.toggle_all_sections(),
       gdk::Key::b => self.show_backups(),
       gdk::Key::comma => self.show_settings(),
       _ => return false,
@@ -704,17 +712,20 @@ impl Ui {
           ],
         );
         let collapsed = section.is_some_and(|section| section.section.collapsed);
-        let (chevron, tooltip) = if collapsed {
-          ("pan-end-symbolic", texts.tr("section.expand"))
-        } else {
-          ("pan-down-symbolic", texts.tr("section.collapse"))
-        };
-        let ui = Rc::downgrade(self);
-        let icon = widgets::action_button(chevron, &format!("{tooltip} (c)"), move || {
-          if let Some(ui) = ui.upgrade() {
-            ui.toggle_section(id);
-          }
-        });
+        // Only a sign of the state: a click anywhere on the header collapses
+        // or expands it. CSS turns the arrow to the side when collapsed.
+        let chevron = gtk::Image::builder()
+          .icon_name("pan-down-symbolic")
+          .can_target(false)
+          .valign(gtk::Align::Center)
+          .css_classes(["todo-chevron"])
+          .build();
+        if collapsed {
+          chevron.add_css_class("collapsed");
+        }
+        if self.chevron_turn.borrow().contains(&id) {
+          chevron.add_css_class("turning");
+        }
         let title = widgets::label(&name, "row-title");
         title.set_hexpand(false);
         let detail = widgets::label(&counts, "todo-section-counts");
@@ -725,15 +736,26 @@ impl Ui {
             ui.open_editor(EditTarget::NewTask(id));
           }
         });
+        let ui = Rc::downgrade(self);
+        let rename = widgets::action_button(
+          "document-edit-symbolic",
+          &format!("{} (e)", texts.tr("section.rename")),
+          move || {
+            if let Some(ui) = ui.upgrade() {
+              ui.edit_board_row(BoardRow::Section(id));
+            }
+          },
+        );
         let menu = widgets::actions_menu(
           &texts.tr("section.menu"),
           self.section_actions(id, collapsed),
         );
         let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        content.append(&icon);
+        content.append(&chevron);
         content.append(&title);
         content.append(&detail);
         content.append(&add);
+        content.append(&rename);
         content.append(&menu);
         let widget = gtk::ListBoxRow::builder().child(&content).build();
         widget.add_css_class("todo-section");
@@ -755,7 +777,7 @@ impl Ui {
           });
         });
         widget.add_controller(click);
-        widgets::contextual(&widget, vec![add.upcast(), menu.upcast()]);
+        widgets::contextual(&widget, vec![add.upcast(), rename.upcast(), menu.upcast()]);
         widget
       }
       BoardRow::Task(id) | BoardRow::CompletedTask(id) => {
@@ -1068,7 +1090,16 @@ impl Ui {
       .store
       .borrow_mut()
       .set_section_collapsed(id, !collapsed);
+    self.redraw_turning(vec![id], result);
+  }
+
+  /// Redraws the board after a collapse or expand, turning the chevrons of
+  /// `sections` on the way. The rows are rebuilt during `after`, so the list
+  /// is cleared once they exist.
+  fn redraw_turning(self: &Rc<Self>, sections: Vec<SectionId>, result: Result<(), Error>) {
+    *self.chevron_turn.borrow_mut() = sections;
     self.after(result, Focus::Keep);
+    self.chevron_turn.borrow_mut().clear();
   }
 
   /// Collapses every section of the project while any is open; expands them
@@ -1082,10 +1113,17 @@ impl Ui {
           .current_board_row()
           .and_then(|row| board::section_of(view, row).filter(|_| row != BoardRow::AddSection))
           .map(BoardRow::Section);
-        (view.project.id, collapse, cursor)
+        // Only the sections that change turn their chevron.
+        let changing = view
+          .sections
+          .iter()
+          .filter(|section| section.section.collapsed != collapse)
+          .map(|section| section.section.id)
+          .collect::<Vec<_>>();
+        (view.project.id, collapse, cursor, changing)
       })
     };
-    let Some((project, collapse, cursor)) = request else {
+    let Some((project, collapse, cursor, changing)) = request else {
       return;
     };
     if collapse && cursor.is_some() {
@@ -1095,7 +1133,7 @@ impl Ui {
       .store
       .borrow_mut()
       .set_sections_collapsed(project, collapse);
-    self.after(result, Focus::Keep);
+    self.redraw_turning(changing, result);
   }
 
   fn move_current(self: &Rc<Self>, direction: Direction) {
