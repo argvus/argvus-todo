@@ -57,11 +57,11 @@ Tastenkürzel im Fenster, wenn kein Textfeld den Fokus hat:
 | Shift + C | Alle Abschnitte des Projekts ein- oder ausklappen |
 | Esc | Zurück, oder das Fenster aus der Seitenleiste schließen |
 
-Im Editor wechselt Tab zum nächsten Feld, **Strg+S** oder **Strg+Enter** speichert, und Esc bricht ab. Auf der Sicherungsseite erstellt **c** eine Sicherung und **x** exportiert JSON.
+Im Editor wechselt Tab zum nächsten Feld, **Strg+S** oder **Strg+Enter** speichert, und Esc bricht ab. **Strg+P** wechselt bei der Aufgabenbeschreibung zwischen den Tabs **Schreiben** und **Vorschau**. Auf der Sicherungsseite erstellt **c** eine Sicherung und **x** exportiert JSON.
 
 ARGVUS TODO prüft die Datenbank jede Sekunde. Wenn sich eine Aufgabe in der Terminal-Oberfläche oder in der Befehlszeile ändert, aktualisiert sich das Fenster von selbst.
 
-Unter jedem Aufgabentitel zeigt die Ansicht die Beschreibung als Markdown formatiert, bis zu vier Zeilen; der vollständige Text steht im Tooltip. Der Editor zeigt das Beschreibungsfeld und daneben eine live aktualisierte **Vorschau**, mit einer Zeile, die die Markdown-Syntax auflistet. Unterstützt werden: Überschriften, **fett**, *kursiv*, ~~durchgestrichen~~, `Code`, Codeblöcke, Aufzählungs-, nummerierte und verschachtelte Listen, Aufgabenlisten `[x]`, Zitate, Trennlinien und Links. Nur `http`-, `https`- und `mailto`-Links sind anklickbar; rohes HTML wird als Text angezeigt. Die Beschreibung wird so gespeichert, wie du sie eingegeben hast.
+Unter jedem Aufgabentitel zeigt die Ansicht die Beschreibung als Markdown formatiert, bis zu vier Zeilen; der vollständige Text steht im Tooltip. Die Beschreibung hat zwei Tabs, **Schreiben** und **Vorschau**, neben der Beschriftung „Beschreibung“; sie werden jeweils einzeln in voller Breite angezeigt. Der Editor öffnet sich auf **Schreiben**, dem Tab mit dem Textfeld und darunter der Zeile mit der Markdown-Syntax. Der Tab **Vorschau** zeigt den formatierten Text. Unterstützt werden: Überschriften, **fett**, *kursiv*, ~~durchgestrichen~~, `Code`, Codeblöcke, Aufzählungs-, nummerierte und verschachtelte Listen, Aufgabenlisten `[x]`, Zitate, Trennlinien und Links. Nur `http`-, `https`- und `mailto`-Links sind anklickbar; rohes HTML wird als Text angezeigt. Die Beschreibung wird so gespeichert, wie du sie eingegeben hast.
 
 Tote Tasten und die Compose-Taste erzeugen akzentuierte Buchstaben in den Textfeldern des Fensters und im Schnellhinzufügen-Overlay (zum Beispiel ergibt ´ gefolgt von a ein á), auch ohne Eingabemethode.
 

@@ -57,11 +57,11 @@ Atalhos de teclado na janela, quando nenhum campo de texto tem o foco:
 | Shift + C | Recolher ou expandir todas as secções do projeto |
 | Esc | Voltar, ou fechar a janela a partir da barra lateral |
 
-No editor, Tab passa para o campo seguinte, **Ctrl+S** ou **Ctrl+Enter** guarda, e Esc cancela. Na página de cópias de segurança, **c** cria uma cópia e **x** exporta JSON.
+No editor, Tab passa para o campo seguinte, **Ctrl+S** ou **Ctrl+Enter** guarda, e Esc cancela. **Ctrl+P** alterna entre os separadores **Escrever** e **Pré-visualização** da descrição de uma tarefa. Na página de cópias de segurança, **c** cria uma cópia e **x** exporta JSON.
 
 O ARGVUS TODO verifica a base de dados a cada segundo. Quando uma tarefa é alterada na interface de terminal ou na linha de comandos, a janela atualiza-se sozinha.
 
-Por baixo do título de cada tarefa, o quadro mostra a descrição formatada em Markdown, até quatro linhas; o texto completo fica na dica. O editor mostra o campo da descrição e uma **Pré-visualização** em tempo real ao lado, com uma linha que lista a sintaxe do Markdown. Suportados: títulos, **negrito**, *itálico*, ~~rasurado~~, `código em linha`, blocos de código, listas com marcadores, numeradas e encadeadas, listas de tarefas `[x]`, citações, linhas horizontais e ligações. Só as ligações `http`, `https` e `mailto` são clicáveis; o HTML em bruto aparece como texto. A descrição é guardada tal como a escreveu.
+Por baixo do título de cada tarefa, o quadro mostra a descrição formatada em Markdown, até quatro linhas; o texto completo fica na dica. A descrição tem dois separadores, **Escrever** e **Pré-visualização**, ao lado do rótulo Descrição; aparecem um de cada vez, em largura total. O editor abre em **Escrever**, que tem o campo de texto e, logo abaixo, uma linha com a sintaxe do Markdown. O separador **Pré-visualização** mostra o texto formatado. Suportados: títulos, **negrito**, *itálico*, ~~rasurado~~, `código em linha`, blocos de código, listas com marcadores, numeradas e encadeadas, listas de tarefas `[x]`, citações, linhas horizontais e ligações. Só as ligações `http`, `https` e `mailto` são clicáveis; o HTML em bruto aparece como texto. A descrição é guardada tal como a escreveu.
 
 As teclas mortas e a tecla Compose criam letras acentuadas nos campos de texto da janela e na sobreposição de adição rápida (por exemplo, ´ seguido de a dá á), mesmo sem método de introdução.
 

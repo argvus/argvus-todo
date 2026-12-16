@@ -57,11 +57,11 @@ Phím tắt trong cửa sổ, khi không có ô văn bản nào đang có tiêu 
 | Shift + C | Thu gọn hoặc mở rộng tất cả các phần của dự án |
 | Esc | Quay lại, hoặc đóng cửa sổ khi đang ở thanh bên |
 
-Trong trình soạn thảo, Tab chuyển sang ô tiếp theo, **Ctrl+S** hoặc **Ctrl+Enter** lưu, và Esc hủy. Trên trang sao lưu, **c** tạo bản sao lưu và **x** xuất JSON.
+Trong trình soạn thảo, Tab chuyển sang ô tiếp theo, **Ctrl+S** hoặc **Ctrl+Enter** lưu, và Esc hủy. **Ctrl+P** chuyển giữa thẻ **Viết** và **Xem trước** của mô tả công việc. Trên trang sao lưu, **c** tạo bản sao lưu và **x** xuất JSON.
 
 ARGVUS TODO kiểm tra cơ sở dữ liệu mỗi giây. Khi một công việc thay đổi trong giao diện terminal hoặc qua dòng lệnh, cửa sổ tự cập nhật.
 
-Dưới tiêu đề của mỗi công việc, bảng hiển thị mô tả đã định dạng Markdown, tối đa bốn dòng; toàn bộ nội dung nằm trong chú thích. Trình soạn thảo hiển thị ô mô tả và **Xem trước** trực tiếp bên cạnh, cùng một dòng liệt kê cú pháp Markdown. Hỗ trợ: tiêu đề, **đậm**, *nghiêng*, ~~gạch ngang~~, `mã nội dòng`, khối mã, danh sách gạch đầu dòng, đánh số và lồng nhau, danh sách công việc `[x]`, trích dẫn, đường kẻ ngang và liên kết. Chỉ liên kết `http`, `https` và `mailto` là bấm được; HTML thô hiển thị dưới dạng văn bản. Mô tả được lưu đúng như bạn đã gõ.
+Dưới tiêu đề của mỗi công việc, bảng hiển thị mô tả đã định dạng Markdown, tối đa bốn dòng; toàn bộ nội dung nằm trong chú thích. Mô tả có hai thẻ, **Viết** và **Xem trước**, nằm cạnh nhãn Mô tả; mỗi lần chỉ hiện một thẻ, chiếm toàn bộ chiều rộng. Trình soạn thảo mở ở thẻ **Viết**, gồm ô nhập văn bản và bên dưới là một dòng liệt kê cú pháp Markdown. Thẻ **Xem trước** hiển thị văn bản đã định dạng. Hỗ trợ: tiêu đề, **đậm**, *nghiêng*, ~~gạch ngang~~, `mã nội dòng`, khối mã, danh sách gạch đầu dòng, đánh số và lồng nhau, danh sách công việc `[x]`, trích dẫn, đường kẻ ngang và liên kết. Chỉ liên kết `http`, `https` và `mailto` là bấm được; HTML thô hiển thị dưới dạng văn bản. Mô tả được lưu đúng như bạn đã gõ.
 
 Phím chết và phím Compose tạo chữ có dấu trong các ô văn bản của cửa sổ và lớp phủ thêm nhanh (ví dụ ´ rồi a cho á), ngay cả khi không có bộ gõ.
 

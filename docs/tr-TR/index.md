@@ -57,11 +57,11 @@ Hiçbir metin alanı odakta değilken pencerede kullanılan kısayollar:
 | Shift + C | Projenin tüm bölümlerini daralt veya genişlet |
 | Esc | Geri dön; kenar çubuğundayken pencereyi kapat |
 
-Düzenleyicide Tab sonraki alana geçer, **Ctrl+S** veya **Ctrl+Enter** kaydeder, Esc iptal eder. Yedeklemeler sayfasında **c** yedek oluşturur, **x** ise JSON dışa aktarır.
+Düzenleyicide Tab sonraki alana geçer, **Ctrl+S** veya **Ctrl+Enter** kaydeder, Esc iptal eder. **Ctrl+P**, bir görev açıklamasında **Yaz** ve **Önizleme** sekmeleri arasında geçiş yapar. Yedeklemeler sayfasında **c** yedek oluşturur, **x** ise JSON dışa aktarır.
 
 ARGVUS TODO veritabanını her saniye denetler. Terminal arayüzünde veya komut satırında bir görev değişirse pencere kendiliğinden güncellenir.
 
-Her görev başlığının altında pano, açıklamayı en fazla dört satıra kadar Markdown biçiminde gösterir; tam metin ipucunda görünür. Düzenleyicide açıklama alanı ve yanında canlı bir **Önizleme** gösterilir; Markdown sözdizimini listeleyen bir satır da vardır. Desteklenenler: başlıklar, **kalın**, *italik*, ~~üstü çizili~~, `satır içi kod`, kod blokları, madde, numaralı ve iç içe listeler, `[x]` görev listeleri, alıntılar, yatay çizgiler ve bağlantılar. Yalnızca `http`, `https` ve `mailto` bağlantıları tıklanabilir; ham HTML düz metin olarak gösterilir. Açıklama yazdığınız gibi kaydedilir.
+Her görev başlığının altında pano, açıklamayı en fazla dört satıra kadar Markdown biçiminde gösterir; tam metin ipucunda görünür. Açıklama için **Yaz** ve **Önizleme** adında iki sekme vardır; açıklama etiketinin yanında yer alırlar ve her seferinde yalnızca biri tam genişlikte gösterilir. Düzenleyici **Yaz** sekmesinde açılır; bu sekmede metin alanı ve altında Markdown sözdizimini listeleyen bir satır bulunur. **Önizleme** sekmesi biçimlendirilmiş metni gösterir. Desteklenenler: başlıklar, **kalın**, *italik*, ~~üstü çizili~~, `satır içi kod`, kod blokları, madde, numaralı ve iç içe listeler, `[x]` görev listeleri, alıntılar, yatay çizgiler ve bağlantılar. Yalnızca `http`, `https` ve `mailto` bağlantıları tıklanabilir; ham HTML düz metin olarak gösterilir. Açıklama yazdığınız gibi kaydedilir.
 
 Ölü tuşlar ve Compose tuşu, pencerenin metin alanlarında ve hızlı ekleme katmanında vurgulu harfler oluşturur (örneğin ´ ardından a, á yapar), bir giriş yöntemi olmadan da.
 

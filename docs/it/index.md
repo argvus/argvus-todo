@@ -57,11 +57,11 @@ Scorciatoie da tastiera nella finestra, quando nessun campo di testo ha il fuoco
 | Maiusc + C | Comprimi o espandi tutte le sezioni del progetto |
 | Esc | Torna indietro, oppure chiude la finestra dalla barra laterale |
 
-Nell'editor, Tab passa al campo successivo, **Ctrl+S** o **Ctrl+Invio** salva, ed Esc annulla. Nella pagina dei backup, **c** crea un backup e **x** esporta in JSON.
+Nell'editor, Tab passa al campo successivo, **Ctrl+S** o **Ctrl+Invio** salva, ed Esc annulla. **Ctrl+P** passa dalla scheda **Scrivi** alla scheda **Anteprima** della descrizione di un'attività e viceversa. Nella pagina dei backup, **c** crea un backup e **x** esporta in JSON.
 
 ARGVUS TODO controlla il database ogni secondo. Quando un'attività cambia nell'interfaccia da terminale o dalla riga di comando, la finestra si aggiorna da sola.
 
-Sotto il titolo di ogni attività, la lavagna mostra la descrizione formattata in Markdown, fino a quattro righe; il testo completo è nel suggerimento. L'editor mostra il campo della descrizione e un'**Anteprima** in tempo reale affiancata, con una riga che elenca la sintassi Markdown. Sono supportati: titoli, **grassetto**, *corsivo*, ~~barrato~~, `codice inline`, blocchi di codice, elenchi puntati, numerati e annidati, elenchi di attività `[x]`, citazioni, linee orizzontali e link. Solo i link `http`, `https` e `mailto` sono cliccabili; l'HTML grezzo viene mostrato come testo. La descrizione viene salvata come l'hai scritta.
+Sotto il titolo di ogni attività, la lavagna mostra la descrizione formattata in Markdown, fino a quattro righe; il testo completo è nel suggerimento. La descrizione ha due schede, **Scrivi** e **Anteprima**, accanto all'etichetta Descrizione; si mostrano una alla volta a tutta larghezza. L'editor si apre su **Scrivi**, che contiene il campo di testo con sotto una riga che elenca la sintassi Markdown. **Anteprima** mostra il testo formattato. Sono supportati: titoli, **grassetto**, *corsivo*, ~~barrato~~, `codice inline`, blocchi di codice, elenchi puntati, numerati e annidati, elenchi di attività `[x]`, citazioni, linee orizzontali e link. Solo i link `http`, `https` e `mailto` sono cliccabili; l'HTML grezzo viene mostrato come testo. La descrizione viene salvata come l'hai scritta.
 
 I tasti morti e il tasto Compose creano lettere accentate nei campi di testo della finestra e nella sovrapposizione di aggiunta rapida (per esempio ´ seguito da a dà á), anche senza un metodo di input.
 

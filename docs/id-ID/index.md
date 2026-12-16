@@ -57,11 +57,11 @@ Pintasan keyboard di jendela, ketika tidak ada kolom teks yang memiliki fokus:
 | Shift + C | Menciutkan atau memperluas semua bagian proyek |
 | Esc | Kembali, atau menutup jendela dari bilah sisi |
 
-Di editor, Tab berpindah ke kolom berikutnya, **Ctrl+S** atau **Ctrl+Enter** menyimpan, dan Esc membatalkan. Di halaman cadangan, **c** membuat cadangan dan **x** mengekspor JSON.
+Di editor, Tab berpindah ke kolom berikutnya, **Ctrl+S** atau **Ctrl+Enter** menyimpan, dan Esc membatalkan. **Ctrl+P** berpindah antara tab **Tulis** dan **Pratinjau** pada deskripsi tugas. Di halaman cadangan, **c** membuat cadangan dan **x** mengekspor JSON.
 
 ARGVUS TODO memeriksa basis data setiap detik. Ketika sebuah tugas berubah di antarmuka terminal atau di baris perintah, jendela diperbarui sendiri.
 
-Di bawah judul setiap tugas, papan menampilkan deskripsi yang diformat sebagai Markdown, hingga empat baris; teks lengkapnya ada di tooltip. Editor menampilkan kolom deskripsi dan **Pratinjau** langsung berdampingan, dengan satu baris yang mendaftar sintaks Markdown. Yang didukung: judul, **tebal**, *miring*, ~~coret~~, `kode sebaris`, blok kode, daftar berpoin, bernomor, dan bertingkat, daftar tugas `[x]`, kutipan, garis horizontal, dan tautan. Hanya tautan `http`, `https`, dan `mailto` yang bisa diklik; HTML mentah ditampilkan sebagai teks. Deskripsi disimpan persis seperti yang Anda ketik.
+Di bawah judul setiap tugas, papan menampilkan deskripsi yang diformat sebagai Markdown, hingga empat baris; teks lengkapnya ada di tooltip. Deskripsi memiliki dua tab, **Tulis** dan **Pratinjau**, di samping label Deskripsi; keduanya ditampilkan satu per satu dengan lebar penuh. Editor terbuka di **Tulis**, yang berisi kolom teks dengan satu baris yang mendaftar sintaks Markdown di bawahnya. **Pratinjau** menampilkan teks yang sudah diformat. Yang didukung: judul, **tebal**, *miring*, ~~coret~~, `kode sebaris`, blok kode, daftar berpoin, bernomor, dan bertingkat, daftar tugas `[x]`, kutipan, garis horizontal, dan tautan. Hanya tautan `http`, `https`, dan `mailto` yang bisa diklik; HTML mentah ditampilkan sebagai teks. Deskripsi disimpan persis seperti yang Anda ketik.
 
 Tombol mati dan tombol Compose membuat huruf beraksen di kolom teks jendela dan di overlay tambah cepat (misalnya ´ diikuti a menghasilkan á), tanpa perlu metode input.
 

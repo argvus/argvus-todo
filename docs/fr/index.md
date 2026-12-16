@@ -57,11 +57,11 @@ Raccourcis clavier dans la fenêtre, lorsqu'aucun champ de texte n'a le focus :
 | Maj + C | Réduire ou développer toutes les sections du projet |
 | Échap | Revenir en arrière, ou fermer la fenêtre depuis la barre latérale |
 
-Dans l'éditeur, Tab passe au champ suivant, **Ctrl+S** ou **Ctrl+Entrée** enregistre, et Échap annule. Sur la page des sauvegardes, **c** crée une sauvegarde et **x** exporte en JSON.
+Dans l'éditeur, Tab passe au champ suivant, **Ctrl+S** ou **Ctrl+Entrée** enregistre, et Échap annule. **Ctrl+P** bascule entre les onglets **Écrire** et **Aperçu** de la description d'une tâche. Sur la page des sauvegardes, **c** crée une sauvegarde et **x** exporte en JSON.
 
 ARGVUS TODO vérifie la base de données chaque seconde. Lorsqu'une tâche change dans l'interface en terminal ou en ligne de commande, la fenêtre se met à jour toute seule.
 
-Sous le titre de chaque tâche, le tableau affiche la description mise en forme en Markdown, jusqu'à quatre lignes ; le texte complet figure dans l'info-bulle. L'éditeur affiche le champ de description et un **Aperçu** en direct à côté, avec une ligne qui liste la syntaxe Markdown. Sont pris en charge : titres, **gras**, *italique*, ~~barré~~, `code en ligne`, blocs de code, listes à puces, numérotées et imbriquées, listes de tâches `[x]`, citations, lignes horizontales et liens. Seuls les liens `http`, `https` et `mailto` sont cliquables ; le HTML brut s'affiche comme texte. La description est enregistrée telle que vous l'avez saisie.
+Sous le titre de chaque tâche, le tableau affiche la description mise en forme en Markdown, jusqu'à quatre lignes ; le texte complet figure dans l'info-bulle. La description comporte deux onglets, **Écrire** et **Aperçu**, placés à côté de l'intitulé Description ; ils s'affichent un à la fois, sur toute la largeur. L'éditeur s'ouvre sur **Écrire**, qui contient le champ de texte, suivi d'une ligne qui liste la syntaxe Markdown. **Aperçu** affiche le texte mis en forme. Sont pris en charge : titres, **gras**, *italique*, ~~barré~~, `code en ligne`, blocs de code, listes à puces, numérotées et imbriquées, listes de tâches `[x]`, citations, lignes horizontales et liens. Seuls les liens `http`, `https` et `mailto` sont cliquables ; le HTML brut s'affiche comme texte. La description est enregistrée telle que vous l'avez saisie.
 
 Les touches mortes et la touche Compose créent des lettres accentuées dans les champs de texte de la fenêtre et dans la superposition d'ajout rapide (par exemple ´ suivi de a donne á), même sans méthode de saisie.
 
