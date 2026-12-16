@@ -73,23 +73,26 @@ Las teclas muertas y la tecla Compose crean letras acentuadas en los campos de t
 
 Ábrela con `argvus-todo --tui`. El tamaño mínimo es de 60 columnas por 18 filas.
 
-Las secciones muestran ▾ cuando están expandidas y ▸ cuando están contraídas. `c` contrae o expande la sección de la fila seleccionada, y `C` lo hace con todas las secciones del proyecto; una sección contraída muestra solo su cabecera. `v` abre la descripción con formato de la tarea seleccionada en una ventana emergente de solo lectura; si la tarea no tiene descripción, aparece un aviso. La interfaz de terminal no admite ratón.
+Las secciones muestran ▾ cuando están expandidas y ▸ cuando están contraídas. `c` contrae o expande la sección de la fila seleccionada, `Shift+C` hace lo mismo con todas las secciones del proyecto, y Intro sobre la cabecera de una sección también la contrae o expande; una sección contraída muestra solo su cabecera. `e` o F2 sobre la cabecera de una sección le cambia el nombre. El tablero muestra en cada sección los recuentos de tareas pendientes y completadas, y bajo el título de cada tarea la primera línea de su descripción, sin marcas de Markdown. La interfaz de terminal no admite ratón.
+
+`v` sobre una tarea abre su descripción con formato en una ventana emergente de solo lectura; si la tarea no tiene descripción, aparece el aviso «Esta tarea no tiene descripción.». En la ventana, ↑↓ / j k, RePág / AvPág e Inicio / Fin desplazan el contenido, Intro abre el editor de la tarea, y Esc, q o v la cierran.
+
+Intro sobre una tarea abre el editor de tareas, una página con el campo Título y el campo Descripción. La descripción tiene dos pestañas, **Escribir** (el texto) y **Vista previa** (el Markdown con formato), y debajo se muestra la línea con la sintaxis de Markdown. `n` en el tablero y la fila de añadir tarea abren la misma página vacía. Tab pasa del título a la descripción, Ctrl+P alterna entre Escribir y Vista previa, y en la vista previa ↑↓ / j k, RePág / AvPág e Inicio / Fin desplazan. Ctrl+S guarda, Intro en el título también guarda, y Esc cancela. El título es obligatorio: guardar sin él muestra un error y la página sigue abierta.
 
 | Tecla | Acción |
 |---|---|
 | Arriba / Abajo, j / k | Mover la selección |
 | Inicio / Fin | Ir a la primera o a la última fila |
 | Tab, Izquierda / Derecha | Cambiar entre la lista de proyectos y el tablero |
-| Intro | Abrir o expandir la fila seleccionada |
+| Intro | Abrir un proyecto; sobre la cabecera de una sección, contraerla o expandirla; sobre una tarea, abrir el editor de tareas |
 | Espacio | Completar o restaurar la tarea seleccionada |
 | n | Nueva tarea (en el tablero) o nuevo proyecto (en la lista de proyectos) |
 | s | Nueva sección |
 | p | Nuevo proyecto |
-| e o F2 | Editar el título o el nombre |
-| E | Editar la descripción de una tarea (Markdown) |
-| v | Ver la descripción con formato (emergente: ↑↓ / j k desplazar, RePág / AvPág, Inicio / Fin; `e` o `E` edita, Esc, q o v cierra) |
+| e o F2 | Renombrar el proyecto o la sección |
+| v | Ver la descripción con formato (ventana: ↑↓ / j k desplazan, RePág / AvPág, Inicio / Fin; Intro edita, Esc, q o v cierra) |
 | c | Contraer o expandir la sección de la fila seleccionada |
-| C | Contraer o expandir todas las secciones del proyecto |
+| Shift+C | Contraer o expandir todas las secciones del proyecto |
 | d o Supr | Eliminar el elemento seleccionado (tras confirmar) |
 | K / J o Alt + Arriba / Abajo | Mover el elemento seleccionado hacia arriba o hacia abajo |
 | b | Copias de seguridad (c crea una copia, x exporta JSON) |
@@ -97,6 +100,8 @@ Las secciones muestran ▾ cuando están expandidas y ▸ cuando están contraí
 | ? | Ayuda |
 | Esc | Volver, o salir desde la lista de proyectos |
 | q | Salir (Ctrl+C también sale) |
+
+Caps Lock no cambia estas teclas en terminales que admiten el protocolo de teclado de kitty (kitty lo admite); la interfaz lo activa mientras ningún campo de texto tiene el teclado. En otros terminales, Caps Lock envía letras mayúsculas que actúan como Shift: con Caps Lock activado, `c` actúa como `Shift+C`.
 
 ## Elegir la interfaz
 

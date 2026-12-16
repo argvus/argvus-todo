@@ -73,23 +73,26 @@ I tasti morti e il tasto Compose creano lettere accentate nei campi di testo del
 
 Avviala con `argvus-todo --tui`. La dimensione minima è di 60 colonne per 18 righe.
 
-Le sezioni mostrano ▾ quando sono espanse e ▸ quando sono compresse. `c` comprime o espande la sezione della riga selezionata, `C` tutte le sezioni del progetto; una sezione compressa mostra solo la sua intestazione. `v` apre la descrizione formattata dell'attività selezionata in una finestra a sola lettura; se l'attività non ha descrizione, compare un avviso. L'interfaccia da terminale non supporta il mouse.
+Le sezioni mostrano ▾ quando sono espanse e ▸ quando sono compresse. `c` comprime o espande la sezione della riga selezionata, `Shift+C` tutte le sezioni del progetto; anche Invio sull'intestazione di una sezione la comprime o espande. Una sezione compressa mostra solo la sua intestazione. `e` o F2 sull'intestazione di una sezione la rinomina. La lavagna mostra per ogni sezione il numero di attività da completare e quelle completate, e sotto il titolo di ogni attività la prima riga della sua descrizione, senza segni Markdown. L'interfaccia da terminale non supporta il mouse.
+
+`v` su un'attività apre la sua descrizione formattata in una finestra a sola lettura; se l'attività non ha descrizione, compare il messaggio "Questa attività non ha una descrizione.". Nella finestra, ↑↓ / j k, PgSu / PgGiù e Home / Fine scorrono il testo, Invio apre l'editor dell'attività, e Esc, q o v la chiudono.
+
+Invio su un'attività apre l'editor delle attività, una pagina con il campo Titolo e il campo Descrizione. La descrizione ha due schede, **Scrivi** (il testo) e **Anteprima** (il Markdown formattato), e sotto compare la riga con la sintassi Markdown. `n` sulla lavagna e la riga di aggiunta attività aprono la stessa pagina vuota. Tab passa tra titolo e descrizione, Ctrl+P alterna tra Scrivi e Anteprima, e in Anteprima ↑↓ / j k, PgSu / PgGiù e Home / Fine scorrono. Ctrl+S salva, Invio nel titolo salva anch'esso, ed Esc annulla. Il titolo è obbligatorio: salvare senza titolo mostra un errore e la pagina resta aperta.
 
 | Tasto | Azione |
 |---|---|
 | Su / Giù, j / k | Sposta la selezione |
 | Home / Fine | Vai alla prima o all'ultima riga |
 | Tab, Sinistra / Destra | Passa tra elenco dei progetti e lavagna |
-| Invio | Apri o espandi la riga selezionata |
+| Invio | Apri un progetto; sull'intestazione di una sezione, comprimila o espandila; su un'attività, apri l'editor dell'attività |
 | Spazio | Completa o ripristina l'attività selezionata |
 | n | Nuova attività (sulla lavagna) o nuovo progetto (nell'elenco dei progetti) |
 | s | Nuova sezione |
 | p | Nuovo progetto |
-| e o F2 | Modifica titolo o nome |
-| E | Modifica la descrizione di un'attività (Markdown) |
-| v | Mostra la descrizione formattata (finestra: ↑↓ / j k scorrono, PgSu / PgGiù, Home / Fine; `e` o `E` modifica, Esc, q o v chiude) |
+| e o F2 | Rinomina il progetto o la sezione |
+| v | Mostra la descrizione formattata (finestra: ↑↓ / j k scorrono, PgSu / PgGiù, Home / Fine; Invio modifica, Esc, q o v chiude) |
 | c | Comprimi o espandi la sezione della riga selezionata |
-| C | Comprimi o espandi tutte le sezioni del progetto |
+| Shift+C | Comprimi o espandi tutte le sezioni del progetto |
 | d o Canc | Elimina l'elemento selezionato (dopo conferma) |
 | K / J o Alt + Su / Giù | Sposta l'elemento selezionato in su o in giù |
 | b | Backup (c crea un backup, x esporta in JSON) |
@@ -97,6 +100,8 @@ Le sezioni mostrano ▾ quando sono espanse e ▸ quando sono compresse. `c` com
 | ? | Aiuto |
 | Esc | Torna indietro, oppure esci dall'elenco dei progetti |
 | q | Esci (anche Ctrl+C esce) |
+
+Caps Lock non cambia questi tasti nei terminali che supportano il protocollo di tastiera kitty (kitty lo supporta); l'interfaccia lo attiva finché nessun campo di testo ha la tastiera. In altri terminali, Caps Lock invia lettere maiuscole che agiscono come Shift: con Caps Lock attivo, `c` agisce come `Shift+C`.
 
 ## Scegliere l'interfaccia
 

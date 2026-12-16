@@ -73,23 +73,26 @@ Tombol mati dan tombol Compose membuat huruf beraksen di kolom teks jendela dan 
 
 Jalankan dengan `argvus-todo --tui`. Ukuran minimum adalah 60 kolom × 18 baris.
 
-Bagian menampilkan ▾ saat diperluas dan ▸ saat diciutkan. `c` menciutkan atau memperluas bagian dari baris yang dipilih, `C` untuk semua bagian proyek; bagian yang diciutkan hanya menampilkan header-nya. `v` membuka deskripsi terformat dari tugas yang dipilih dalam popup hanya-baca; tugas tanpa deskripsi menampilkan pesan. Antarmuka terminal tidak mendukung mouse.
+Bagian menampilkan ▾ saat diperluas dan ▸ saat diciutkan. `c` menciutkan atau memperluas bagian dari baris yang dipilih, `Shift+C` untuk semua bagian proyek; Enter pada header bagian juga menciutkan atau memperluas bagian tersebut. Bagian yang diciutkan hanya menampilkan header-nya. `e` atau F2 pada header bagian mengganti namanya. Papan menampilkan jumlah tugas yang belum selesai dan yang sudah selesai di setiap bagian, dan di bawah judul setiap tugas baris pertama deskripsinya, tanpa tanda Markdown. Antarmuka terminal tidak mendukung mouse.
+
+`v` pada tugas membuka deskripsi terformat-nya dalam popup hanya-baca; tugas tanpa deskripsi menampilkan pesan "Tugas ini tidak memiliki deskripsi.". Di dalam popup, ↑↓ / j k, PgUp / PgDn, dan Home / End menggulir isinya, Enter membuka editor tugas, dan Esc, q, atau v menutupnya.
+
+Enter pada tugas membuka editor tugas, halaman dengan kolom Judul dan kolom Deskripsi. Deskripsi memiliki dua tab, **Tulis** (teks) dan **Pratinjau** (Markdown terformat), dan baris sintaks Markdown ditampilkan di bawahnya. `n` di papan dan baris tambah tugas membuka halaman yang sama dalam keadaan kosong. Tab berpindah antara judul dan deskripsi, Ctrl+P beralih antara Tulis dan Pratinjau, dan di Pratinjau ↑↓ / j k, PgUp / PgDn, serta Home / End menggulir. Ctrl+S menyimpan, Enter di kolom judul juga menyimpan, dan Esc membatalkan. Judul wajib diisi: menyimpan tanpa judul menampilkan kesalahan dan halaman tetap terbuka.
 
 | Tombol | Aksi |
 |---|---|
 | Atas / Bawah, j / k | Memindahkan pilihan |
 | Home / End | Pergi ke baris pertama atau terakhir |
 | Tab, Kiri / Kanan | Berpindah antara daftar proyek dan papan |
-| Enter | Membuka atau memperluas baris yang dipilih |
+| Enter | Membuka proyek; pada header bagian, menciutkan atau memperluas; pada tugas, membuka editor tugas |
 | Spasi | Menyelesaikan atau memulihkan tugas yang dipilih |
 | n | Tugas baru (di papan) atau proyek baru (di daftar proyek) |
 | s | Bagian baru |
 | p | Proyek baru |
-| e atau F2 | Mengedit judul atau nama |
-| E | Mengedit deskripsi tugas (Markdown) |
-| v | Melihat deskripsi terformat (popup: ↑↓ / j k gulir, PgUp / PgDn, Home / End; `e` atau `E` mengedit, Esc, q, atau v menutup) |
+| e atau F2 | Mengganti nama proyek atau bagian |
+| v | Melihat deskripsi terformat (popup: ↑↓ / j k gulir, PgUp / PgDn, Home / End; Enter mengedit, Esc, q, atau v menutup) |
 | c | Menciutkan atau memperluas bagian dari baris yang dipilih |
-| C | Menciutkan atau memperluas semua bagian proyek |
+| Shift+C | Menciutkan atau memperluas semua bagian proyek |
 | d atau Delete | Menghapus item yang dipilih (setelah konfirmasi) |
 | K / J atau Alt + Atas / Bawah | Memindahkan item yang dipilih ke atas atau ke bawah |
 | b | Cadangan (c membuat cadangan, x mengekspor JSON) |
@@ -97,6 +100,8 @@ Bagian menampilkan ▾ saat diperluas dan ▸ saat diciutkan. `c` menciutkan ata
 | ? | Bantuan |
 | Esc | Kembali, atau keluar dari daftar proyek |
 | q | Keluar (Ctrl+C juga keluar) |
+
+Caps Lock tidak mengubah tombol-tombol ini di terminal yang mendukung protokol keyboard kitty (kitty mendukungnya); antarmuka mengaktifkan protokol ini selama tidak ada kolom teks yang memegang keyboard. Di terminal lain, Caps Lock mengirim huruf kapital yang berfungsi seperti Shift: dengan Caps Lock aktif, `c` berfungsi sebagai `Shift+C`.
 
 ## Memilih antarmuka
 

@@ -73,23 +73,26 @@ Dead keys and the compose key build accented letters in the window's text fields
 
 Start it with `argvus-todo --tui`. The minimum size is 60 columns by 18 rows.
 
-Sections show ▾ when expanded and ▸ when collapsed. `c` collapses or expands the section of the selected row, and `C` does the same for all sections of the project; a collapsed section shows only its header. `v` opens the formatted description of the selected task in a read-only popup; a task without a description shows "This task has no description." The terminal interface has no mouse support.
+Sections show ▾ when expanded and ▸ when collapsed. `c` collapses or expands the section of the selected row, `Shift+C` does the same for all sections of the project, and Enter on a section header does the same for that section; a collapsed section shows only its header. `e` or F2 on a section header renames it. The board shows the pending and completed counts of each section, and under each task title the first line of its description, without Markdown marks. The terminal interface has no mouse support.
+
+`v` on a task opens its formatted description in a read-only popup; a task without a description shows "This task has no description." In the popup, ↑↓ / j k, PgUp / PgDn and Home / End scroll, Enter opens the task editor, and Esc, q or v closes it.
+
+Enter on a task opens the task editor, a page with a Title field and a Description field. The description has two tabs, **Write** (the text) and **Preview** (the formatted Markdown), and the Markdown syntax line is shown under it. `n` on the board and the "Add task" row open the same page, empty. Tab moves between the title and the description, **Ctrl+P** switches between Write and Preview, and in Preview ↑↓ / j k, PgUp / PgDn and Home / End scroll. **Ctrl+S** saves, and Enter in the title saves too. Esc cancels. A title is required: saving without one shows an error and keeps the page open.
 
 | Key | Action |
 |---|---|
 | Up / Down, j / k | Move the selection |
 | Home / End | Go to the first or last row |
 | Tab, Left / Right | Switch between the project list and the board |
-| Enter | Open or expand the selected row |
+| Enter | Open a project; on a section header, collapse or expand it; on a task, open the task editor |
 | Space | Complete or restore the selected task |
 | n | New task (on the board) or new project (in the project list) |
 | s | New section |
 | p | New project |
-| e or F2 | Edit the title or name |
-| E | Edit the description of a task (Markdown) |
-| v | View the formatted description (popup: ↑↓ / j k scroll, PgUp / PgDn, Home / End; `e` or `E` edits, Esc, q or v closes) |
+| e or F2 | Rename a project or section |
+| v | View the formatted description (popup: ↑↓ / j k scroll, PgUp / PgDn, Home / End; Enter edits, Esc, q or v closes) |
 | c | Collapse or expand the section of the selected row |
-| C | Collapse or expand all sections of the project |
+| Shift+C | Collapse or expand all sections of the project |
 | d or Delete | Delete the selected item (after confirmation) |
 | K / J or Alt + Up / Down | Move the selected item up or down |
 | b | Backups (c creates a backup, x exports JSON) |
@@ -97,6 +100,8 @@ Sections show ▾ when expanded and ▸ when collapsed. `c` collapses or expands
 | ? | Help |
 | Esc | Go back, or quit from the project list |
 | q | Quit (Ctrl+C also quits) |
+
+Caps Lock does not change these keys in terminals that support the kitty keyboard protocol (kitty does), which the interface turns on while no text field has the keyboard. In other terminals Caps Lock sends upper-case letters, which act as Shift: with Caps Lock on, `c` acts as `Shift+C`.
 
 ## Choosing the interface
 

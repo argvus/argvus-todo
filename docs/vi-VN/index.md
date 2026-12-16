@@ -73,30 +73,35 @@ Phím chết và phím Compose tạo chữ có dấu trong các ô văn bản c�
 
 Khởi chạy bằng `argvus-todo --tui`. Kích thước tối thiểu là 60 cột × 18 dòng.
 
-Các phần hiển thị ▾ khi mở rộng và ▸ khi thu gọn. `c` thu gọn hoặc mở rộng phần của dòng đã chọn, `C` làm điều này với tất cả các phần của dự án; phần đã thu gọn chỉ hiển thị tiêu đề. `v` mở mô tả đã định dạng của công việc đang chọn trong một cửa sổ bật lên chỉ đọc; công việc không có mô tả sẽ hiện thông báo. Giao diện terminal không hỗ trợ chuột.
+Các phần hiển thị ▾ khi mở rộng và ▸ khi thu gọn. `c` thu gọn hoặc mở rộng phần của dòng đã chọn, `Shift+C` làm điều này với tất cả các phần của dự án; Enter trên tiêu đề của một phần cũng thu gọn hoặc mở rộng phần đó. Phần đã thu gọn chỉ hiển thị tiêu đề. `e` hoặc F2 trên tiêu đề phần sẽ đổi tên phần. Bảng hiển thị số công việc đang chờ và đã hoàn thành của từng phần, và dưới tiêu đề mỗi công việc là dòng đầu tiên của mô tả, không có ký hiệu Markdown. Giao diện terminal không hỗ trợ chuột.
+
+`v` trên một công việc mở mô tả đã định dạng trong cửa sổ bật lên chỉ đọc; công việc không có mô tả sẽ hiện thông báo "Công việc này không có mô tả.". Trong cửa sổ, ↑↓ / j k, PgUp / PgDn và Home / End cuộn nội dung, Enter mở trình soạn công việc, còn Esc, q hoặc v đóng cửa sổ.
+
+Enter trên một công việc mở trình soạn công việc, một trang có trường Tiêu đề và trường Mô tả. Mô tả có hai thẻ, **Viết** (nội dung) và **Xem trước** (Markdown đã định dạng), và dòng cú pháp Markdown hiển thị bên dưới. `n` trên bảng và dòng thêm công việc mở cùng trang đó ở trạng thái trống. Tab chuyển giữa tiêu đề và mô tả, Ctrl+P chuyển giữa Viết và Xem trước, và trong Xem trước ↑↓ / j k, PgUp / PgDn và Home / End cuộn nội dung. Ctrl+S lưu, Enter trong trường tiêu đề cũng lưu, còn Esc hủy. Tiêu đề là bắt buộc: lưu khi thiếu tiêu đề sẽ hiện lỗi và trang vẫn mở.
 
 | Phím | Hành động |
 |---|---|
-| Lên / Xuống, j / k | Di chuyển vùng chọn |
-| Home / End | Chuyển đến dòng đầu hoặc dòng cuối |
+| Lên / Xuống, j / k | Di chuyển lựa chọn |
+| Home / End | Đến dòng đầu hoặc dòng cuối |
 | Tab, Trái / Phải | Chuyển giữa danh sách dự án và bảng |
-| Enter | Mở hoặc mở rộng dòng đã chọn |
-| Dấu cách | Hoàn thành hoặc khôi phục công việc đã chọn |
+| Enter | Mở dự án; trên tiêu đề phần thì thu gọn hoặc mở rộng; trên công việc thì mở trình soạn công việc |
+| Space | Hoàn thành hoặc khôi phục công việc đã chọn |
 | n | Công việc mới (trên bảng) hoặc dự án mới (trong danh sách dự án) |
 | s | Phần mới |
 | p | Dự án mới |
-| e hoặc F2 | Sửa tiêu đề hoặc tên |
-| E | Sửa mô tả công việc (Markdown) |
-| v | Xem mô tả đã định dạng (cửa sổ: ↑↓ / j k cuộn, PgUp / PgDn, Home / End; `e` hoặc `E` sửa, Esc, q hoặc v đóng) |
+| e hoặc F2 | Đổi tên dự án hoặc phần |
+| v | Xem mô tả đã định dạng (cửa sổ: ↑↓ / j k cuộn, PgUp / PgDn, Home / End; Enter sửa, Esc, q hoặc v đóng) |
 | c | Thu gọn hoặc mở rộng phần của dòng đã chọn |
-| C | Thu gọn hoặc mở rộng tất cả các phần của dự án |
+| Shift+C | Thu gọn hoặc mở rộng tất cả các phần của dự án |
 | d hoặc Delete | Xóa mục đã chọn (sau khi xác nhận) |
 | K / J hoặc Alt + Lên / Xuống | Di chuyển mục đã chọn lên hoặc xuống |
 | b | Sao lưu (c tạo bản sao lưu, x xuất JSON) |
 | Dấu phẩy | Cài đặt |
 | ? | Trợ giúp |
-| Esc | Quay lại, hoặc thoát khi đang ở danh sách dự án |
+| Esc | Quay lại, hoặc thoát từ danh sách dự án |
 | q | Thoát (Ctrl+C cũng thoát) |
+
+Caps Lock không thay đổi các phím này trong terminal hỗ trợ giao thức bàn phím kitty (kitty có hỗ trợ); giao diện bật giao thức này khi không có trường nhập văn bản nào đang nhận bàn phím. Ở terminal khác, Caps Lock gửi chữ hoa và hoạt động như Shift: khi Caps Lock bật, `c` hoạt động như `Shift+C`.
 
 ## Chọn giao diện
 

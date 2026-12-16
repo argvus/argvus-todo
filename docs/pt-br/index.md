@@ -73,30 +73,35 @@ Teclas mortas e a tecla Compose criam letras acentuadas nos campos de texto da j
 
 Inicie com `argvus-todo --tui`. O tamanho mínimo é 60 colunas por 18 linhas.
 
-As seções mostram ▾ quando expandidas e ▸ quando recolhidas. `c` recolhe ou expande a seção da linha selecionada, e `C` faz o mesmo com todas as seções do projeto; uma seção recolhida mostra apenas o cabeçalho. `v` abre a descrição formatada da tarefa selecionada em um pop-up somente leitura; uma tarefa sem descrição mostra um aviso. A interface de terminal não tem suporte a mouse.
+As seções mostram ▾ quando expandidas e ▸ quando recolhidas. `c` recolhe ou expande a seção da linha selecionada, `Shift+C` faz o mesmo com todas as seções do projeto, e Enter sobre o cabeçalho de uma seção também a recolhe ou expande; uma seção recolhida mostra apenas o cabeçalho. `e` ou F2 sobre o cabeçalho de uma seção a renomeia. O quadro mostra, em cada seção, a contagem de tarefas pendentes e concluídas, e, abaixo do título de cada tarefa, a primeira linha da descrição, sem as marcações do Markdown. A interface de terminal não tem suporte a mouse.
+
+`v` sobre uma tarefa abre a descrição formatada dela em um pop-up somente leitura; uma tarefa sem descrição mostra o aviso "Esta tarefa não tem descrição.". No pop-up, ↑↓ / j k, PgUp / PgDn e Home / End rolam o texto, Enter abre o editor da tarefa, e Esc, q ou v fecham o pop-up.
+
+Enter sobre uma tarefa abre o editor de tarefas, uma página com o campo Título e o campo Descrição. A descrição tem duas abas, **Escrever** (o texto) e **Prévia** (o Markdown formatado), e a linha com a sintaxe do Markdown aparece abaixo delas. `n` no quadro e a linha de adicionar tarefa abrem a mesma página vazia. Tab alterna entre título e descrição, Ctrl+P alterna entre Escrever e Prévia, e na Prévia ↑↓ / j k, PgUp / PgDn e Home / End rolam. Ctrl+S salva, Enter no título também salva, e Esc cancela. O título é obrigatório: salvar sem título mostra um erro e a página continua aberta.
 
 | Tecla | Ação |
 |---|---|
 | Cima / Baixo, j / k | Mover a seleção |
 | Home / End | Ir para a primeira ou a última linha |
 | Tab, Esquerda / Direita | Alternar entre a lista de projetos e o quadro |
-| Enter | Abrir ou expandir a linha selecionada |
+| Enter | Abrir um projeto; no cabeçalho de uma seção, recolhê-la ou expandi-la; em uma tarefa, abrir o editor de tarefas |
 | Espaço | Concluir ou restaurar a tarefa selecionada |
 | n | Nova tarefa (no quadro) ou novo projeto (na lista de projetos) |
 | s | Nova seção |
 | p | Novo projeto |
-| e ou F2 | Editar o título ou o nome |
-| E | Editar a descrição de uma tarefa (Markdown) |
-| v | Ver a descrição formatada (pop-up: ↑↓ / j k rolam, PgUp / PgDn, Home / End; `e` ou `E` edita, Esc, q ou v fecha) |
+| e ou F2 | Renomear o projeto ou a seção |
+| v | Ver a descrição formatada (pop-up: ↑↓ / j k rolam, PgUp / PgDn, Home / End; Enter edita, Esc, q ou v fecham) |
 | c | Recolher ou expandir a seção da linha selecionada |
-| C | Recolher ou expandir todas as seções do projeto |
+| Shift+C | Recolher ou expandir todas as seções do projeto |
 | d ou Delete | Excluir o item selecionado (após confirmação) |
 | K / J ou Alt + Cima / Baixo | Mover o item selecionado para cima ou para baixo |
 | b | Backups (c cria um backup, x exporta JSON) |
-| vírgula | Configurações |
+| Vírgula | Configurações |
 | ? | Ajuda |
-| Esc | Voltar, ou sair a partir da lista de projetos |
+| Esc | Voltar, ou sair pela lista de projetos |
 | q | Sair (Ctrl+C também sai) |
+
+O Caps Lock não altera essas teclas em terminais que suportam o protocolo de teclado do kitty (o kitty suporta); a interface ativa esse protocolo enquanto nenhum campo de texto tiver o teclado. Em outros terminais, o Caps Lock envia letras maiúsculas, que agem como Shift: com o Caps Lock ligado, `c` age como `Shift+C`.
 
 ## Escolher a interface
 

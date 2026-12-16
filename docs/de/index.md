@@ -73,23 +73,26 @@ Tote Tasten und die Compose-Taste erzeugen akzentuierte Buchstaben in den Textfe
 
 Starte sie mit `argvus-todo --tui`. Die Mindestgröße beträgt 60 Spalten mal 18 Zeilen.
 
-Abschnitte zeigen ▾, wenn sie ausgeklappt sind, und ▸, wenn sie eingeklappt sind. `c` klappt den Abschnitt der ausgewählten Zeile ein oder aus, `C` alle Abschnitte des Projekts; ein eingeklappter Abschnitt zeigt nur seine Zeile. `v` öffnet die formatierte Beschreibung der ausgewählten Aufgabe in einem schreibgeschützten Popup; hat die Aufgabe keine Beschreibung, erscheint ein Hinweis. Die Terminal-Oberfläche unterstützt keine Maus.
+Abschnitte zeigen ▾, wenn sie ausgeklappt sind, und ▸, wenn sie eingeklappt sind. `c` klappt den Abschnitt der ausgewählten Zeile ein oder aus, `Shift+C` alle Abschnitte des Projekts; Enter auf einer Abschnittsüberschrift klappt diesen Abschnitt ein oder aus. Ein eingeklappter Abschnitt zeigt nur seine Überschrift. `e` oder F2 auf einer Abschnittsüberschrift benennt den Abschnitt um. Die Ansicht zeigt bei jedem Abschnitt die Zahl der offenen und erledigten Aufgaben und unter jedem Aufgabentitel die erste Zeile der Beschreibung ohne Markdown-Zeichen. Die Terminal-Oberfläche unterstützt keine Maus.
+
+`v` auf einer Aufgabe öffnet ihre formatierte Beschreibung in einem schreibgeschützten Popup; hat die Aufgabe keine Beschreibung, erscheint der Hinweis „Diese Aufgabe hat keine Beschreibung.“. Im Popup scrollen ↑↓ / j k, Bild auf / Bild ab und Pos1 / Ende; Enter öffnet den Aufgaben-Editor, Esc, q oder v schließt das Popup.
+
+Enter auf einer Aufgabe öffnet den Aufgaben-Editor, eine Seite mit dem Feld Titel und dem Feld Beschreibung. Die Beschreibung hat zwei Reiter, **Schreiben** (der Text) und **Vorschau** (das formatierte Markdown); darunter steht die Zeile mit der Markdown-Syntax. `n` in der Ansicht und die Zeile zum Hinzufügen öffnen dieselbe Seite leer. Tab wechselt zwischen Titel und Beschreibung, Strg+P zwischen Schreiben und Vorschau; in der Vorschau scrollen ↑↓ / j k, Bild auf / Bild ab und Pos1 / Ende. Strg+S speichert, Enter im Titel speichert ebenfalls, Esc bricht ab. Der Titel ist Pflicht: Ohne Titel zeigt das Speichern eine Fehlermeldung, und die Seite bleibt offen.
 
 | Taste | Aktion |
 |---|---|
 | Hoch / Runter, j / k | Auswahl bewegen |
 | Pos1 / Ende | Zur ersten oder letzten Zeile springen |
 | Tab, Links / Rechts | Zwischen Projektliste und Ansicht wechseln |
-| Enter | Ausgewählte Zeile öffnen oder aufklappen |
+| Enter | Projekt öffnen; auf einer Abschnittsüberschrift ein- oder ausklappen; auf einer Aufgabe den Aufgaben-Editor öffnen |
 | Leertaste | Ausgewählte Aufgabe erledigen oder wiederherstellen |
 | n | Neue Aufgabe (in der Ansicht) oder neues Projekt (in der Projektliste) |
 | s | Neuer Abschnitt |
 | p | Neues Projekt |
-| e oder F2 | Titel oder Namen bearbeiten |
-| E | Beschreibung einer Aufgabe bearbeiten (Markdown) |
-| v | Formatierte Beschreibung anzeigen (Popup: ↑↓ / j k scrollen, Bild auf / Bild ab, Pos1 / Ende; `e` oder `E` bearbeitet, Esc, q oder v schließt) |
+| e oder F2 | Projekt oder Abschnitt umbenennen |
+| v | Formatierte Beschreibung anzeigen (Popup: ↑↓ / j k scrollen, Bild auf / Bild ab, Pos1 / Ende; Enter bearbeitet, Esc, q oder v schließt) |
 | c | Den Abschnitt der ausgewählten Zeile ein- oder ausklappen |
-| C | Alle Abschnitte des Projekts ein- oder ausklappen |
+| Shift+C | Alle Abschnitte des Projekts ein- oder ausklappen |
 | d oder Entf | Ausgewähltes Element löschen (nach Bestätigung) |
 | K / J oder Alt + Hoch / Runter | Ausgewähltes Element nach oben oder unten verschieben |
 | b | Sicherungen (c erstellt eine Sicherung, x exportiert JSON) |
@@ -97,6 +100,8 @@ Abschnitte zeigen ▾, wenn sie ausgeklappt sind, und ▸, wenn sie eingeklappt 
 | ? | Hilfe |
 | Esc | Zurück, oder aus der Projektliste beenden |
 | q | Beenden (Strg+C beendet ebenfalls) |
+
+Caps Lock ändert diese Tasten nicht in Terminals, die das kitty-Tastaturprotokoll unterstützen (kitty tut das); die Oberfläche schaltet es ein, solange kein Textfeld die Tastatur hat. In anderen Terminals sendet Caps Lock Großbuchstaben, die wie Shift wirken: Bei aktiviertem Caps Lock wirkt `c` wie `Shift+C`.
 
 ## Oberfläche wählen
 

@@ -73,30 +73,35 @@ Her görev başlığının altında pano, açıklamayı en fazla dört satıra k
 
 `argvus-todo --tui` ile başlatın. En küçük boyut 60 sütun × 18 satırdır.
 
-Bölümler genişletildiğinde ▾, daraltıldığında ▸ gösterir. `c` seçili satırın bölümünü daraltır veya genişletir, `C` projenin tüm bölümleri için aynısını yapar; daraltılmış bölüm yalnızca başlığını gösterir. `v`, seçili görevin biçimlendirilmiş açıklamasını salt okunur bir açılır pencerede açar; açıklaması olmayan görev için bir uyarı gösterilir. Terminal arayüzü fareyi desteklemez.
+Bölümler genişletildiğinde ▾, daraltıldığında ▸ gösterir. `c` seçili satırın bölümünü daraltır veya genişletir, `Shift+C` projenin tüm bölümleri için aynısını yapar; bölüm başlığında Enter da bölümü daraltır veya genişletir. Daraltılmış bölüm yalnızca başlığını gösterir. Bölüm başlığındaki `e` veya F2 bölümü yeniden adlandırır. Pano, her bölümde bekleyen ve tamamlanan görev sayısını, her görev başlığının altında ise açıklamasının ilk satırını Markdown işaretleri olmadan gösterir. Terminal arayüzü fareyi desteklemez.
+
+Bir görevde `v`, biçimlendirilmiş açıklamasını salt okunur bir açılır pencerede açar; açıklaması olmayan görevde "Bu görevin açıklaması yok." uyarısı gösterilir. Pencerede ↑↓ / j k, PgUp / PgDn ve Home / End ile kaydırılır, Enter görev düzenleyicisini açar, Esc, q veya v pencereyi kapatır.
+
+Bir görevde Enter görev düzenleyicisini açar: Başlık alanı ve Açıklama alanı olan bir sayfa. Açıklamanın iki sekmesi vardır, **Yaz** (metin) ve **Önizleme** (biçimlendirilmiş Markdown); altında Markdown sözdizimi satırı gösterilir. Pano üzerindeki `n` ve görev ekleme satırı aynı sayfayı boş olarak açar. Tab başlık ile açıklama arasında geçer, Ctrl+P Yaz ile Önizleme arasında geçiş yapar, Önizlemede ↑↓ / j k, PgUp / PgDn ve Home / End kaydırır. Ctrl+S kaydeder, başlık alanında Enter de kaydeder, Esc iptal eder. Başlık zorunludur: başlıksız kaydetme bir hata gösterir ve sayfa açık kalır.
 
 | Tuş | İşlem |
 |---|---|
 | Yukarı / Aşağı, j / k | Seçimi taşı |
 | Home / End | İlk veya son satıra git |
-| Tab, Sol / Sağ | Proje listesi ile pano arasında geçiş |
-| Enter | Seçili satırı aç veya genişlet |
-| Boşluk | Seçili görevi tamamla veya geri yükle |
+| Tab, Sol / Sağ | Proje listesi ile pano arasında geç |
+| Enter | Projeyi aç; bölüm başlığında daralt veya genişlet; görevde görev düzenleyicisini aç |
+| Boşluk | Seçili görevi tamamla veya geri getir |
 | n | Yeni görev (panoda) veya yeni proje (proje listesinde) |
 | s | Yeni bölüm |
 | p | Yeni proje |
-| e veya F2 | Başlığı veya adı düzenle |
-| E | Görevin açıklamasını düzenle (Markdown) |
-| v | Biçimlendirilmiş açıklamayı göster (pencere: ↑↓ / j k kaydırır, PgUp / PgDn, Home / End; `e` veya `E` düzenler, Esc, q veya v kapatır) |
+| e veya F2 | Proje veya bölümü yeniden adlandır |
+| v | Biçimlendirilmiş açıklamayı göster (pencere: ↑↓ / j k kaydırır, PgUp / PgDn, Home / End; Enter düzenler, Esc, q veya v kapatır) |
 | c | Seçili satırın bölümünü daralt veya genişlet |
-| C | Projenin tüm bölümlerini daralt veya genişlet |
+| Shift+C | Projenin tüm bölümlerini daralt veya genişlet |
 | d veya Delete | Seçili öğeyi sil (onaydan sonra) |
 | K / J veya Alt + Yukarı / Aşağı | Seçili öğeyi yukarı veya aşağı taşı |
 | b | Yedeklemeler (c yedek oluşturur, x JSON dışa aktarır) |
 | Virgül | Ayarlar |
 | ? | Yardım |
-| Esc | Geri dön; proje listesindeyken çık |
+| Esc | Geri dön veya proje listesinden çık |
 | q | Çık (Ctrl+C de çıkar) |
+
+Caps Lock, kitty klavye protokolünü destekleyen terminallerde (kitty destekler) bu tuşları değiştirmez; arayüz, hiçbir metin alanı klavyeye sahip değilken bu protokolü açık tutar. Diğer terminallerde Caps Lock, Shift gibi davranan büyük harf gönderir: Caps Lock açıkken `c`, `Shift+C` gibi davranır.
 
 ## Arayüzü seçme
 

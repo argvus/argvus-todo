@@ -73,23 +73,26 @@ Les touches mortes et la touche Compose créent des lettres accentuées dans les
 
 Lancez-la avec `argvus-todo --tui`. La taille minimale est de 60 colonnes sur 18 lignes.
 
-Les sections affichent ▾ lorsqu'elles sont développées et ▸ lorsqu'elles sont réduites. `c` réduit ou développe la section de la ligne sélectionnée, `C` agit sur toutes les sections du projet ; une section réduite n'affiche que son en-tête. `v` ouvre la description mise en forme de la tâche sélectionnée dans une fenêtre en lecture seule ; si la tâche n'a pas de description, un avertissement l'indique. L'interface en terminal ne gère pas la souris.
+Les sections affichent ▾ lorsqu'elles sont développées et ▸ lorsqu'elles sont réduites. `c` réduit ou développe la section de la ligne sélectionnée, `Shift+C` agit sur toutes les sections du projet, et Entrée sur l'en-tête d'une section fait de même pour cette section ; une section réduite n'affiche que son en-tête. `e` ou F2 sur l'en-tête d'une section la renomme. Le tableau affiche, pour chaque section, le nombre de tâches en cours et terminées, et sous le titre de chaque tâche la première ligne de sa description, sans balises Markdown. L'interface en terminal ne gère pas la souris.
+
+`v` sur une tâche affiche sa description mise en forme dans une fenêtre en lecture seule ; si la tâche n'a pas de description, le message « Cette tâche n’a pas de description. » apparaît. Dans la fenêtre, ↑↓ / j k, PgPréc / PgSuiv et Début / Fin défilent, Entrée ouvre l'éditeur de la tâche, et Échap, q ou v la ferme.
+
+Entrée sur une tâche ouvre l'éditeur de tâche, une page avec le champ Titre et le champ Description. La description a deux onglets, **Écrire** (le texte) et **Aperçu** (le Markdown mis en forme), et la ligne de syntaxe Markdown s'affiche dessous. `n` dans le tableau et la ligne d'ajout ouvrent la même page, vide. Tab passe du titre à la description, Ctrl+P bascule entre Écrire et Aperçu, et dans l'aperçu ↑↓ / j k, PgPréc / PgSuiv et Début / Fin défilent. Ctrl+S enregistre, Entrée dans le titre enregistre aussi, et Échap annule. Le titre est obligatoire : l'enregistrer sans titre affiche une erreur et la page reste ouverte.
 
 | Touche | Action |
 |---|---|
 | Haut / Bas, j / k | Déplacer la sélection |
 | Début / Fin | Aller à la première ou à la dernière ligne |
 | Tab, Gauche / Droite | Passer de la liste des projets au tableau |
-| Entrée | Ouvrir ou déplier la ligne sélectionnée |
+| Entrée | Ouvrir un projet ; sur l'en-tête d'une section, la réduire ou la développer ; sur une tâche, ouvrir l'éditeur de tâche |
 | Espace | Terminer ou restaurer la tâche sélectionnée |
 | n | Nouvelle tâche (dans le tableau) ou nouveau projet (dans la liste des projets) |
 | s | Nouvelle section |
 | p | Nouveau projet |
-| e ou F2 | Modifier le titre ou le nom |
-| E | Modifier la description d'une tâche (Markdown) |
-| v | Afficher la description mise en forme (fenêtre : ↑↓ / j k défilent, PgPréc / PgSuiv, Début / Fin ; `e` ou `E` modifie, Échap, q ou v ferme) |
+| e ou F2 | Renommer le projet ou la section |
+| v | Afficher la description mise en forme (fenêtre : ↑↓ / j k défilent, PgPréc / PgSuiv, Début / Fin ; Entrée modifie, Échap, q ou v ferme) |
 | c | Réduire ou développer la section de la ligne sélectionnée |
-| C | Réduire ou développer toutes les sections du projet |
+| Shift+C | Réduire ou développer toutes les sections du projet |
 | d ou Suppr | Supprimer l'élément sélectionné (après confirmation) |
 | K / J ou Alt + Haut / Bas | Déplacer l'élément sélectionné vers le haut ou le bas |
 | b | Sauvegardes (c crée une sauvegarde, x exporte en JSON) |
@@ -97,6 +100,8 @@ Les sections affichent ▾ lorsqu'elles sont développées et ▸ lorsqu'elles s
 | ? | Aide |
 | Échap | Revenir en arrière, ou quitter depuis la liste des projets |
 | q | Quitter (Ctrl+C quitte aussi) |
+
+Caps Lock ne modifie pas ces touches dans les terminaux qui prennent en charge le protocole clavier de kitty (kitty le fait) ; l'interface l'active tant qu'aucun champ de texte n'a le clavier. Dans les autres terminaux, Verr Maj envoie des majuscules qui agissent comme Maj : avec Verr Maj activé, `c` agit comme `Shift+C`.
 
 ## Choisir l'interface
 
