@@ -1,7 +1,7 @@
 //! The keys shown in the footer, for the row under the cursor, and the full
 //! list shown by `?`. They match the keys `app.rs` handles.
 
-use crate::app::{App, BoardRow, Overlay, Page, Pane};
+use crate::app::{App, BoardRow, DescriptionTab, Overlay, Page, Pane, TaskField};
 use argvus_todo_core::texts::Texts;
 
 /// `(key, translated label)` pairs for the footer.
@@ -13,7 +13,7 @@ pub fn footer(app: &App) -> Vec<(&'static str, String)> {
     Some(Overlay::Description { .. }) => {
       return vec![
         hint("↑↓", "hint.scroll"),
-        hint("E", "hint.description"),
+        hint("Enter", "hint.edit"),
         hint("Esc", "hint.close"),
       ];
     }
@@ -41,6 +41,21 @@ pub fn footer(app: &App) -> Vec<(&'static str, String)> {
       hint("Enter", "hint.change"),
       hint("Esc", "hint.back"),
     ],
+    Page::Task => {
+      let mut hints = vec![hint("Tab", "hint.next_field")];
+      let previewing = app.task_form.as_ref().is_some_and(|form| {
+        form.field == TaskField::Description && form.tab == DescriptionTab::Preview
+      });
+      if previewing {
+        hints.push(hint("↑↓", "hint.scroll"));
+      }
+      hints.extend([
+        hint("Ctrl+P", "hint.write_or_preview"),
+        hint("Ctrl+S", "hint.save"),
+        hint("Esc", "hint.cancel"),
+      ]);
+      hints
+    }
     Page::Main => main_footer(app, texts),
   }
 }
@@ -66,23 +81,22 @@ fn main_footer(app: &App, texts: &Texts) -> Vec<(&'static str, String)> {
     Pane::Board => match app.board_selection() {
       Some(BoardRow::Task(_)) => hints.extend([
         hint("Space", "hint.complete"),
-        hint("n", "hint.new_task"),
-        hint("e", "hint.edit"),
-        hint("E", "hint.description"),
+        hint("Enter", "hint.edit"),
         hint("v", "hint.view_description"),
+        hint("n", "hint.new_task"),
         hint("c", "hint.collapse_section"),
         hint("d", "hint.delete"),
         hint("J/K", "hint.move"),
       ]),
       Some(BoardRow::CompletedTask(_)) => hints.extend([
         hint("Space", "hint.restore"),
-        hint("e", "hint.edit"),
+        hint("Enter", "hint.edit"),
         hint("v", "hint.view_description"),
         hint("d", "hint.delete"),
       ]),
       Some(BoardRow::Section(_)) => hints.extend([
-        hint("c", "hint.collapse_section"),
-        hint("C", "hint.collapse_all"),
+        hint("Enter", "hint.collapse_section"),
+        hint("Shift+C", "hint.collapse_all"),
         hint("n", "hint.new_task"),
         hint("s", "hint.new_section"),
         hint("e", "hint.rename"),
@@ -115,11 +129,10 @@ pub fn help_lines(texts: &Texts) -> Vec<String> {
     ("n", "hint.new_task"),
     ("s", "hint.new_section"),
     ("p", "hint.new_project"),
-    ("e  F2", "hint.edit"),
-    ("E", "hint.description"),
+    ("e  F2", "hint.rename"),
     ("v", "hint.view_description"),
     ("c", "hint.collapse_section"),
-    ("C", "hint.collapse_all"),
+    ("Shift+C", "hint.collapse_all"),
     ("d  Delete", "hint.delete"),
     ("J K  Alt+↑ ↓", "hint.move"),
     ("b", "hint.backups"),

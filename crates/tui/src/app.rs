@@ -44,21 +44,120 @@ pub enum Page {
   Main,
   Backups,
   Settings,
+  /// The task editor: title and description, like the window's editor.
+  Task,
 }
 
-/// What a text editor saves into.
+/// What a one-line editor popup saves into.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EditTarget {
   NewProject,
   RenameProject(ProjectId),
   NewSection(ProjectId),
   RenameSection(SectionId),
-  NewTask(SectionId),
-  TaskTitle(TaskId),
-  TaskDescription(TaskId),
   ExportPath,
   ImportPath,
   RestorePath,
+}
+
+/// The task the task editor saves into.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TaskTarget {
+  New(SectionId),
+  Edit(TaskId),
+}
+
+/// The field of the task editor that has the keyboard.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TaskField {
+  Title,
+  Description,
+}
+
+/// The tabs of the description: its text, or its formatted preview.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DescriptionTab {
+  Write,
+  Preview,
+}
+
+/// The task editor page: a title, a Markdown description shown as text or
+/// formatted, and the field and tab in use.
+#[derive(Debug)]
+pub struct TaskForm {
+  pub target: TaskTarget,
+  pub title: TextEditor,
+  pub description: TextEditor,
+  pub field: TaskField,
+  pub tab: DescriptionTab,
+  /// First line of the preview shown.
+  pub preview_scroll: u16,
+}
+
+impl TaskForm {
+  fn new(target: TaskTarget, title: &str, description: &str) -> Self {
+    Self {
+      target,
+      title: TextEditor::single_line("", title),
+      description: TextEditor::multi_line("", description),
+      field: TaskField::Title,
+      tab: DescriptionTab::Write,
+      preview_scroll: 0,
+    }
+  }
+
+  /// Whether a key typed now goes into a text field.
+  pub fn is_typing(&self) -> bool {
+    self.field == TaskField::Title || self.tab == DescriptionTab::Write
+  }
+
+  fn toggle_tab(&mut self) {
+    self.tab = match self.tab {
+      DescriptionTab::Write => DescriptionTab::Preview,
+      DescriptionTab::Preview => DescriptionTab::Write,
+    };
+    self.field = TaskField::Description;
+    self.preview_scroll = 0;
+  }
+
+  fn next_field(&mut self) {
+    self.field = match self.field {
+      TaskField::Title => TaskField::Description,
+      TaskField::Description => TaskField::Title,
+    };
+  }
+
+  /// Scrolls the preview by a key; other keys do nothing there.
+  fn scroll_preview(&mut self, code: KeyCode) {
+    let lines = markdown::lines(&self.description.text(), Palette::PLAIN).len();
+    let last = u16::try_from(lines.saturating_sub(1)).unwrap_or(u16::MAX);
+    let scroll = self.preview_scroll;
+    self.preview_scroll = match code {
+      KeyCode::Up | KeyCode::Char('k') => scroll.saturating_sub(1),
+      KeyCode::Down | KeyCode::Char('j') => scroll.saturating_add(1),
+      KeyCode::PageUp => scroll.saturating_sub(10),
+      KeyCode::PageDown => scroll.saturating_add(10),
+      KeyCode::Home => 0,
+      KeyCode::End => last,
+      _ => scroll,
+    }
+    .min(last);
+  }
+}
+
+/// The letter of a key, in lower case, and whether Shift was held. A letter
+/// that arrives in upper case counts as Shift: in the legacy terminal
+/// encoding Caps Lock also sends upper case, which no program can tell
+/// apart; with the kitty keyboard protocol (see `lib.rs`) Caps Lock alone
+/// sends lower case, so only Shift picks the upper-case keys.
+fn letter(key: KeyEvent) -> Option<(char, bool)> {
+  match key.code {
+    KeyCode::Char(character) if character.is_alphabetic() => Some((
+      character.to_lowercase().next().unwrap_or(character),
+      character.is_uppercase() || key.modifiers.contains(KeyModifiers::SHIFT),
+    )),
+    _ => None,
+  }
 }
 
 /// An operation waiting for confirmation.
@@ -130,6 +229,8 @@ pub struct App {
   pub paths: Paths,
   pub config: Config,
   pub page: Page,
+  /// The task being edited while the page is [`Page::Task`].
+  pub task_form: Option<TaskForm>,
   pub overlay: Option<Overlay>,
   pub focus: Pane,
   pub projects: Vec<ProjectSummary>,
@@ -158,6 +259,7 @@ impl App {
       paths,
       config,
       page: Page::Main,
+      task_form: None,
       overlay: None,
       focus: Pane::Projects,
       projects: Vec::new(),
@@ -336,9 +438,24 @@ impl App {
 
   // Keys
 
+  /// Whether keys go into a text field now: an editor popup, or a field of
+  /// the task editor. Caps Lock must then work as usual.
+  pub fn is_typing(&self) -> bool {
+    matches!(self.overlay, Some(Overlay::Edit { .. }))
+      || (self.page == Page::Task
+        && self.overlay.is_none()
+        && self.task_form.as_ref().is_some_and(TaskForm::is_typing))
+  }
+
   pub fn paste(&mut self, text: &str) {
     if let Some(Overlay::Edit { editor, .. }) = &mut self.overlay {
       editor.paste(text);
+    } else if let (Page::Task, Some(form)) = (self.page, &mut self.task_form) {
+      match (form.field, form.tab) {
+        (TaskField::Title, _) => form.title.paste(text),
+        (TaskField::Description, DescriptionTab::Write) => form.description.paste(text),
+        (TaskField::Description, DescriptionTab::Preview) => {}
+      }
     }
   }
 
@@ -347,11 +464,17 @@ impl App {
       self.overlay_key(overlay, key);
       return Flow::Continue;
     }
+    if self.page == Page::Task {
+      // The fields take every key, Ctrl+C included, so typed text is not
+      // lost by a stray chord; Esc leaves the page.
+      self.task_key(key);
+      return Flow::Continue;
+    }
     if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
       return Flow::Quit;
     }
     match self.page {
-      Page::Main => self.main_key(key),
+      Page::Main | Page::Task => self.main_key(key),
       Page::Backups => {
         self.backups_key(key);
         Flow::Continue
@@ -386,37 +509,57 @@ impl App {
   }
 
   fn main_key(&mut self, key: KeyEvent) -> Flow {
-    let alt = key.modifiers.contains(KeyModifiers::ALT);
+    let modifiers = key.modifiers;
+    // Chords with Super and the like belong to the desktop, not to the app.
+    if modifiers.intersects(KeyModifiers::SUPER | KeyModifiers::HYPER | KeyModifiers::META) {
+      return Flow::Continue;
+    }
+    let alt = modifiers.contains(KeyModifiers::ALT);
+    if let Some((letter, shift)) = letter(key) {
+      return self.letter_key(letter, shift);
+    }
     match key.code {
-      KeyCode::Char('q') => return Flow::Quit,
       KeyCode::Esc if self.focus == Pane::Board => self.focus = Pane::Projects,
       KeyCode::Esc => return Flow::Quit,
       KeyCode::Char('?') => self.overlay = Some(Overlay::Help),
-      KeyCode::Char('b') => self.open_backups(),
       KeyCode::Char(',') => self.page = Page::Settings,
+      KeyCode::Char(' ') => self.toggle_selected(),
       KeyCode::Tab | KeyCode::BackTab => self.switch_pane(),
       KeyCode::Left => self.focus = Pane::Projects,
       KeyCode::Right if self.view.is_some() => self.focus = Pane::Board,
       KeyCode::Up if alt => self.move_selected(Direction::Up),
       KeyCode::Down if alt => self.move_selected(Direction::Down),
-      KeyCode::Char('K') => self.move_selected(Direction::Up),
-      KeyCode::Char('J') => self.move_selected(Direction::Down),
-      KeyCode::Up | KeyCode::Char('k') => self.step(-1),
-      KeyCode::Down | KeyCode::Char('j') => self.step(1),
+      KeyCode::Up => self.step(-1),
+      KeyCode::Down => self.step(1),
       KeyCode::Home => self.step(isize::MIN / 2),
       KeyCode::End => self.step(isize::MAX / 2),
-      KeyCode::Char('p') => self.edit(EditTarget::NewProject, ""),
-      KeyCode::Char('n') if self.focus == Pane::Projects => self.edit(EditTarget::NewProject, ""),
-      KeyCode::Char('n') => self.new_task(),
-      KeyCode::Char('s') => self.new_section(),
-      KeyCode::Char('e') | KeyCode::F(2) => self.edit_selected(),
-      KeyCode::Char('E') => self.edit_description(),
-      KeyCode::Char('d') | KeyCode::Delete => self.ask_delete(),
-      KeyCode::Char(' ') => self.toggle_selected(),
-      KeyCode::Char('c') => self.toggle_selected_section(),
-      KeyCode::Char('C') => self.toggle_all_sections(),
-      KeyCode::Char('v') => self.view_description(),
+      KeyCode::F(2) => self.edit_selected(),
+      KeyCode::Delete => self.ask_delete(),
       KeyCode::Enter => self.activate(),
+      _ => {}
+    }
+    Flow::Continue
+  }
+
+  /// The letter keys. Shift picks `J`, `K` (move) and `C` (every section);
+  /// the other letters do the same with or without it.
+  fn letter_key(&mut self, letter: char, shift: bool) -> Flow {
+    match letter {
+      'q' => return Flow::Quit,
+      'k' if shift => self.move_selected(Direction::Up),
+      'j' if shift => self.move_selected(Direction::Down),
+      'k' => self.step(-1),
+      'j' => self.step(1),
+      'c' if shift => self.toggle_all_sections(),
+      'c' => self.toggle_selected_section(),
+      'b' => self.open_backups(),
+      'p' => self.edit(EditTarget::NewProject, ""),
+      'n' if self.focus == Pane::Projects => self.edit(EditTarget::NewProject, ""),
+      'n' => self.new_task(),
+      's' => self.new_section(),
+      'e' => self.edit_selected(),
+      'd' => self.ask_delete(),
+      'v' => self.view_description(),
       _ => {}
     }
     Flow::Continue
@@ -466,12 +609,15 @@ impl App {
         ProjectRow::Project(_) => self.focus = Pane::Board,
         ProjectRow::New => self.edit(EditTarget::NewProject, ""),
       },
+      // Enter folds a section and opens a task in the task editor; `e`
+      // renames a section.
       Pane::Board => match self.board_selection {
-        Some(BoardRow::AddTask(section)) => self.edit(EditTarget::NewTask(section), ""),
+        Some(BoardRow::AddTask(section)) => self.open_task_form(TaskTarget::New(section)),
         Some(BoardRow::AddSection) => self.new_section(),
         Some(BoardRow::Completed(section)) => self.toggle_completed_area(section),
-        Some(BoardRow::Section(_) | BoardRow::Task(_) | BoardRow::CompletedTask(_)) => {
-          self.edit_selected()
+        Some(BoardRow::Section(_)) => self.toggle_selected_section(),
+        Some(BoardRow::Task(id) | BoardRow::CompletedTask(id)) => {
+          self.open_task_form(TaskTarget::Edit(id));
         }
         Some(BoardRow::NoPending(_)) | None => {}
       },
@@ -546,7 +692,8 @@ impl App {
     let last = u16::try_from(lines.saturating_sub(1)).unwrap_or(u16::MAX);
     let scroll = match key.code {
       KeyCode::Esc | KeyCode::Char('q' | 'v') => return,
-      KeyCode::Char('e' | 'E') => return self.edit_description(),
+      // As on the board, Enter opens the task in the task editor.
+      KeyCode::Enter => return self.open_task_form(TaskTarget::Edit(task)),
       KeyCode::Up | KeyCode::Char('k') => scroll.saturating_sub(1),
       KeyCode::Down | KeyCode::Char('j') => scroll.saturating_add(1),
       KeyCode::PageUp => scroll.saturating_sub(10),
@@ -574,7 +721,7 @@ impl App {
         .and_then(|view| view.sections.first())
         .map(|section| section.section.id)
     }) {
-      Some(section) => self.edit(EditTarget::NewTask(section), ""),
+      Some(section) => self.open_task_form(TaskTarget::New(section)),
       None if self.view.is_some() => {
         // A task needs a section: create one first.
         self.inform(self.texts.tr("section.empty"));
@@ -591,6 +738,8 @@ impl App {
     }
   }
 
+  /// Renames the selected project or section. A task opens with Enter, so
+  /// `e` does nothing on it.
   fn edit_selected(&mut self) {
     match self.focus {
       Pane::Projects => {
@@ -600,36 +749,14 @@ impl App {
         }
       }
       Pane::Board => {
-        let Some(view) = &self.view else { return };
-        match self.board_selection {
-          Some(BoardRow::Section(id)) => {
-            if let Some(section) = view.section(id) {
-              let name = section.section.name.clone();
-              self.edit(EditTarget::RenameSection(id), &name);
-            }
-          }
-          Some(BoardRow::Task(id) | BoardRow::CompletedTask(id)) => {
-            if let Some(task) = view.task(id) {
-              let title = task.title.clone();
-              self.edit(EditTarget::TaskTitle(id), &title);
-            }
-          }
-          _ => {}
+        let Some(BoardRow::Section(id)) = self.board_selection else {
+          return;
+        };
+        if let Some(section) = self.view.as_ref().and_then(|view| view.section(id)) {
+          let name = section.section.name.clone();
+          self.edit(EditTarget::RenameSection(id), &name);
         }
       }
-    }
-  }
-
-  fn edit_description(&mut self) {
-    if self.focus != Pane::Board {
-      return;
-    }
-    let Some(BoardRow::Task(id) | BoardRow::CompletedTask(id)) = self.board_selection else {
-      return;
-    };
-    if let Some(task) = self.view.as_ref().and_then(|view| view.task(id)) {
-      let description = task.description.clone().unwrap_or_default();
-      self.edit(EditTarget::TaskDescription(id), &description);
     }
   }
 
@@ -639,20 +766,97 @@ impl App {
       EditTarget::RenameProject(_) => "project.rename_title",
       EditTarget::NewSection(_) => "section.new_title",
       EditTarget::RenameSection(_) => "section.rename_title",
-      EditTarget::NewTask(_) => "task.new_title",
-      EditTarget::TaskTitle(_) => "task.edit_title",
-      EditTarget::TaskDescription(_) => "task.description_title",
       EditTarget::ExportPath => "export.path_prompt",
       EditTarget::ImportPath => "import.path_prompt",
       EditTarget::RestorePath => "restore.path_prompt",
     });
-    let editor = if matches!(target, EditTarget::TaskDescription(_)) {
-      // The description is Markdown; "Markdown" is the name of the format.
-      TextEditor::multi_line(format!("{title} · Markdown"), value)
-    } else {
-      TextEditor::single_line(title, value)
-    };
+    let editor = TextEditor::single_line(title, value);
     self.overlay = Some(Overlay::Edit { target, editor });
+  }
+
+  // Task editor page
+
+  /// Opens the task editor on a new task of a section, or on a task with its
+  /// title and description.
+  fn open_task_form(&mut self, target: TaskTarget) {
+    let form = match target {
+      TaskTarget::New(_) => TaskForm::new(target, "", ""),
+      TaskTarget::Edit(id) => {
+        let Some(task) = self.view.as_ref().and_then(|view| view.task(id)) else {
+          return;
+        };
+        TaskForm::new(
+          target,
+          &task.title,
+          task.description.as_deref().unwrap_or_default(),
+        )
+      }
+    };
+    self.task_form = Some(form);
+    self.page = Page::Task;
+    self.status = None;
+  }
+
+  fn close_task_form(&mut self) {
+    self.task_form = None;
+    self.page = Page::Main;
+  }
+
+  /// Keys of the task editor: Tab moves between the fields, Ctrl+P switches
+  /// the description between Write and Preview, Ctrl+S (or Enter in the
+  /// title) saves and Esc cancels. Other keys edit the field, or scroll the
+  /// preview.
+  fn task_key(&mut self, key: KeyEvent) {
+    let Some(form) = self.task_form.as_mut() else {
+      self.page = Page::Main;
+      return;
+    };
+    let control = key.modifiers.difference(KeyModifiers::SHIFT) == KeyModifiers::CONTROL;
+    match key.code {
+      KeyCode::Esc => self.close_task_form(),
+      KeyCode::Char('s' | 'S') if control => self.save_task_form(),
+      KeyCode::Char('p' | 'P') if control => form.toggle_tab(),
+      KeyCode::Tab | KeyCode::BackTab => form.next_field(),
+      _ => match (form.field, form.tab) {
+        (TaskField::Title, _) => {
+          if let EditorOutcome::Saved(_) = form.title.handle(key) {
+            self.save_task_form();
+          }
+        }
+        (TaskField::Description, DescriptionTab::Write) => {
+          form.description.handle(key);
+        }
+        (TaskField::Description, DescriptionTab::Preview) => form.scroll_preview(key.code),
+      },
+    }
+  }
+
+  /// Saves the task editor; after an error the page stays open with the text.
+  fn save_task_form(&mut self) {
+    let Some(form) = &self.task_form else { return };
+    let (title, description) = (form.title.text(), form.description.text());
+    let result = match form.target {
+      TaskTarget::New(section) => self
+        .store
+        .create_task(section, &title, Some(&description))
+        .map(|task| task.id),
+      TaskTarget::Edit(id) => self
+        .store
+        .edit_task(id, &title, Some(&description))
+        .map(|()| id),
+    };
+    match result {
+      Ok(id) => {
+        self.close_task_form();
+        self.focus = Pane::Board;
+        if self.board_selection != Some(BoardRow::CompletedTask(id)) {
+          self.board_selection = Some(BoardRow::Task(id));
+        }
+        self.status = None;
+        self.reload();
+      }
+      Err(error) => self.fail(&error),
+    }
   }
 
   /// Saves an editor's text; `false` keeps the editor open after an error.
@@ -668,17 +872,6 @@ impl App {
         self.focus = Pane::Board;
       }),
       EditTarget::RenameSection(id) => self.store.rename_section(id, text),
-      EditTarget::NewTask(section) => self.store.create_task(section, text, None).map(|task| {
-        self.board_selection = Some(BoardRow::Task(task.id));
-      }),
-      EditTarget::TaskTitle(id) => self
-        .store
-        .task(id)
-        .and_then(|task| self.store.edit_task(id, text, task.description.as_deref())),
-      EditTarget::TaskDescription(id) => self
-        .store
-        .task(id)
-        .and_then(|task| self.store.edit_task(id, &task.title, Some(text))),
       EditTarget::ExportPath => return self.export_to(text),
       EditTarget::ImportPath => return self.ask_import(text),
       EditTarget::RestorePath => return self.ask_restore_file(text),

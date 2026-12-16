@@ -57,10 +57,11 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) {
     &app.texts.tr("app.title"),
     Some(&totals),
   );
-  match app.page {
-    Page::Main => draw_main(frame, body, app, theme),
-    Page::Backups => draw_backups(frame, body, app, theme),
-    Page::Settings => draw_settings(frame, body, app, theme),
+  match (app.page, &app.task_form) {
+    (Page::Task, Some(form)) => crate::task_page::draw(frame, body, app, form, theme),
+    (Page::Main | Page::Task, _) => draw_main(frame, body, app, theme),
+    (Page::Backups, _) => draw_backups(frame, body, app, theme),
+    (Page::Settings, _) => draw_settings(frame, body, app, theme),
   }
   if let Some(status) = &app.status {
     let color = if status.is_error {
@@ -139,9 +140,9 @@ fn draw_description(
   let popup = centered(area, width, height);
   let texts = &app.texts;
   let keys = format!(
-    " ↑↓ {} · E {} · Esc {} ",
+    " ↑↓ {} · Enter {} · Esc {} ",
     texts.tr("hint.scroll"),
-    texts.tr("hint.description"),
+    texts.tr("hint.edit"),
     texts.tr("hint.close")
   );
   frame.render_widget(Clear, popup);
@@ -176,7 +177,7 @@ fn footer_height(hints: &[(&str, &str)], width: u16) -> u16 {
   u16::try_from(lines).unwrap_or(1) + 1
 }
 
-fn panel<'a>(theme: &Theme, title: String, focused: bool) -> Block<'a> {
+pub(crate) fn panel<'a>(theme: &Theme, title: String, focused: bool) -> Block<'a> {
   let corners = if theme.rounded_corners {
     BorderType::Rounded
   } else {
@@ -310,29 +311,45 @@ fn board_item<'a>(app: &App, row: BoardRow, theme: &Theme, width: usize) -> List
     BoardRow::Section(id) => {
       let section = view.section(id);
       let name = section.map_or(String::new(), |section| section.section.name.clone());
-      let pending = section.map_or(0, |section| section.active.len());
+      let (pending, completed) = section.map_or((0, 0), |section| {
+        (section.active.len(), section.completed.len())
+      });
+      let counts = app.texts.tr_args(
+        "counts.section",
+        [
+          ("pending", pending.to_string()),
+          ("completed", completed.to_string()),
+        ],
+      );
       let arrow = if section.is_some_and(|section| section.section.collapsed) {
         "▸ "
       } else {
         "▾ "
       };
+      let name = fit(&name, 4);
+      let used = argvus_tui::text::display_width(&name) + 6;
       ListItem::new(Line::from(vec![
         Span::styled(arrow, Style::new().fg(theme.accent)),
         Span::styled(
-          fit(&name, 8),
+          name,
           Style::new().fg(theme.accent).add_modifier(Modifier::BOLD),
         ),
-        Span::styled(format!("  {pending}"), muted),
+        Span::styled(format!("  {}", fit(&counts, used)), muted),
       ]))
     }
     BoardRow::Task(id) => {
       let task = view.task(id);
       let title = task.map_or(String::new(), |task| task.title.clone());
-      let mut spans = vec![Span::raw(format!("  [ ] {}", fit(&title, 8)))];
-      if task.is_some_and(|task| task.description.is_some()) {
-        spans.push(Span::styled(" ≡", muted));
+      let mut lines = vec![Line::raw(format!("  [ ] {}", fit(&title, 8)))];
+      // The first line of the description, plain, as the window shows it
+      // under the title.
+      if let Some(excerpt) = task
+        .and_then(|task| task.description.as_deref())
+        .and_then(description_excerpt)
+      {
+        lines.push(Line::styled(format!("      {}", fit(&excerpt, 10)), muted));
       }
-      ListItem::new(Line::from(spans))
+      ListItem::new(lines)
     }
     BoardRow::NoPending(_) => ListItem::new(Line::styled(
       format!("  {}", app.texts.tr("section.no_tasks")),
@@ -375,6 +392,21 @@ fn board_item<'a>(app: &App, row: BoardRow, theme: &Theme, width: usize) -> List
       muted,
     )),
   }
+}
+
+/// The first line of a description with text, without its Markdown marks.
+fn description_excerpt(description: &str) -> Option<String> {
+  markdown::lines(description, Palette::PLAIN)
+    .into_iter()
+    .map(|line| {
+      line
+        .spans
+        .iter()
+        .map(|span| span.content.as_ref())
+        .collect::<String>()
+    })
+    .map(|text| text.trim().to_owned())
+    .find(|text| !text.is_empty())
 }
 
 fn draw_backups(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {

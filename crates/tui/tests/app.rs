@@ -6,7 +6,7 @@ use argvus_todo_core::backup;
 use argvus_todo_core::config::Config;
 use argvus_todo_core::paths::Paths;
 use argvus_todo_core::texts::Texts;
-use argvus_todo_tui::{App, BoardRow, Flow, Overlay, Page, Pane};
+use argvus_todo_tui::{App, BoardRow, DescriptionTab, Flow, Overlay, Page, Pane, TaskField};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
@@ -124,6 +124,10 @@ fn space_completes_and_restores_tasks() {
   );
   press(&mut app, KeyCode::Enter);
   select(&mut app, |row| matches!(row, BoardRow::CompletedTask(_)));
+  // A completed task opens in the task editor too.
+  press(&mut app, KeyCode::Enter);
+  assert_eq!(app.page, Page::Task);
+  press(&mut app, KeyCode::Esc);
   press(&mut app, KeyCode::Char(' '));
   assert_eq!(
     active_titles(&app),
@@ -139,19 +143,30 @@ fn edits_moves_and_deletes_with_confirmation() {
   let mut app = app(&fixture.paths);
   sample(&mut app);
   select(&mut app, |row| matches!(row, BoardRow::Task(_)));
+  // `e` does nothing on a task: no popup to rename it.
   press(&mut app, KeyCode::Char('e'));
+  assert!(app.overlay.is_none());
+  assert_eq!(app.page, Page::Main);
+
+  // Enter opens the task editor on the title; Enter there saves.
+  press(&mut app, KeyCode::Enter);
+  assert_eq!(app.page, Page::Task);
   for _ in 0.."first".len() {
     press(&mut app, KeyCode::Backspace);
   }
   type_text(&mut app, "renamed");
   press(&mut app, KeyCode::Enter);
+  assert_eq!(app.page, Page::Main);
   assert_eq!(active_titles(&app), ["renamed", "second"]);
 
-  press(&mut app, KeyCode::Char('E'));
+  // Tab goes to the description.
+  press(&mut app, KeyCode::Enter);
+  press(&mut app, KeyCode::Tab);
   type_text(&mut app, "line one");
   press(&mut app, KeyCode::Enter);
   type_text(&mut app, "line two");
   app.key(KeyEvent::new(KeyCode::Char('s'), KeyModifiers::CONTROL));
+  assert_eq!(app.page, Page::Main, "saved");
   let view = app.view.as_ref().expect("view");
   let renamed = &view.sections[0].active[0];
   assert_eq!(renamed.description.as_deref(), Some("line one\nline two"));
@@ -441,10 +456,15 @@ fn v_shows_the_formatted_description() {
   assert!(app.overlay.is_none(), "no description: nothing to show");
   assert!(app.status.is_some());
 
-  press(&mut app, KeyCode::Char('E'));
+  press(&mut app, KeyCode::Enter);
+  press(&mut app, KeyCode::Tab);
   app.paste("# Plan\n\n- **bold** item\n- [x] done");
   app.key(KeyEvent::new(KeyCode::Char('s'), KeyModifiers::CONTROL));
-  assert!(app.overlay.is_none(), "saved");
+  assert_eq!(app.page, Page::Main, "saved");
+  assert!(
+    screen(&app, 100, 30).contains("Plan"),
+    "the board shows the first line of the description"
+  );
   press(&mut app, KeyCode::Char('v'));
   assert!(matches!(app.overlay, Some(Overlay::Description { .. })));
   let shown = screen(&app, 100, 30);
@@ -455,4 +475,147 @@ fn v_shows_the_formatted_description() {
   press(&mut app, KeyCode::Down);
   press(&mut app, KeyCode::Esc);
   assert!(app.overlay.is_none());
+
+  // Enter in the popup opens the task editor, as on the board.
+  press(&mut app, KeyCode::Char('v'));
+  press(&mut app, KeyCode::Enter);
+  assert!(app.overlay.is_none());
+  assert_eq!(app.page, Page::Task);
+}
+
+fn collapsed(app: &App) -> Vec<bool> {
+  app
+    .view
+    .as_ref()
+    .expect("project")
+    .sections
+    .iter()
+    .map(|section| section.section.collapsed)
+    .collect()
+}
+
+#[test]
+fn enter_folds_a_section_and_e_renames_it() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  select(&mut app, |row| matches!(row, BoardRow::Section(_)));
+  press(&mut app, KeyCode::Enter);
+  assert_eq!(collapsed(&app), [true], "Enter collapses");
+  assert!(app.overlay.is_none(), "and opens no editor");
+  press(&mut app, KeyCode::Enter);
+  assert_eq!(collapsed(&app), [false], "and expands");
+
+  press(&mut app, KeyCode::Char('e'));
+  let Some(Overlay::Edit { editor, .. }) = &app.overlay else {
+    panic!("rename editor expected");
+  };
+  assert_eq!(editor.text(), "Development");
+  type_text(&mut app, " notes");
+  press(&mut app, KeyCode::Enter);
+  assert_eq!(
+    app.view.as_ref().expect("project").sections[0].section.name,
+    "Development notes"
+  );
+}
+
+#[test]
+fn shift_picks_every_section_and_super_chords_are_ignored() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  press(&mut app, KeyCode::Char('s'));
+  type_text(&mut app, "Documentation");
+  press(&mut app, KeyCode::Enter);
+  select(&mut app, |row| matches!(row, BoardRow::Section(_)));
+
+  // With the kitty protocol, Caps Lock alone sends the lower-case letter.
+  let mut caps = KeyEvent::new(KeyCode::Char('c'), KeyModifiers::NONE);
+  caps.state = crossterm::event::KeyEventState::CAPS_LOCK;
+  app.key(caps);
+  assert_eq!(collapsed(&app), [true, false], "only the selected section");
+
+  app.key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::SUPER));
+  assert_eq!(
+    collapsed(&app),
+    [true, false],
+    "Super+C belongs to the desktop"
+  );
+
+  // Shift+C as the shifted letter, or as `c` with the Shift modifier.
+  app.key(KeyEvent::new(KeyCode::Char('C'), KeyModifiers::NONE));
+  assert_eq!(collapsed(&app), [true, true], "one was open: all collapse");
+  app.key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::SHIFT));
+  assert_eq!(collapsed(&app), [false, false], "all expand");
+}
+
+#[test]
+fn the_task_editor_has_a_title_and_a_description_with_a_preview_tab() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  select(&mut app, |row| matches!(row, BoardRow::Task(_)));
+  press(&mut app, KeyCode::Enter);
+  assert_eq!(app.page, Page::Task);
+  assert!(app.is_typing(), "the title field has the keyboard");
+  let shown = screen(&app, 100, 30);
+  for expected in ["Edit task", "Title", "first", "Write", "Preview", "Ctrl+P"] {
+    assert!(shown.contains(expected), "{expected} missing");
+  }
+
+  press(&mut app, KeyCode::Tab);
+  type_text(&mut app, "**bold** text");
+  app.key(KeyEvent::new(KeyCode::Char('p'), KeyModifiers::CONTROL));
+  let form = app.task_form.as_ref().expect("form");
+  assert_eq!(form.tab, DescriptionTab::Preview);
+  assert_eq!(form.field, TaskField::Description);
+  assert!(!app.is_typing(), "the preview is read-only");
+  let shown = screen(&app, 100, 30);
+  assert!(shown.contains("bold text"), "formatted");
+  assert!(!shown.contains("**bold** text"), "without the marks");
+  type_text(&mut app, "x");
+  assert_eq!(
+    app.task_form.as_ref().expect("form").description.text(),
+    "**bold** text",
+    "typing does not change the text in the preview"
+  );
+
+  // Back to Write, then Esc cancels: nothing is saved.
+  app.key(KeyEvent::new(KeyCode::Char('p'), KeyModifiers::CONTROL));
+  assert_eq!(
+    app.task_form.as_ref().expect("form").tab,
+    DescriptionTab::Write
+  );
+  press(&mut app, KeyCode::Esc);
+  assert_eq!(app.page, Page::Main);
+  let task = &app.view.as_ref().expect("view").sections[0].active[0];
+  assert_eq!(task.description, None);
+}
+
+#[test]
+fn a_new_task_needs_a_title_and_keeps_the_editor_open() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  press(&mut app, KeyCode::Char('n'));
+  assert_eq!(app.page, Page::Task);
+  press(&mut app, KeyCode::Tab);
+  type_text(&mut app, "only a description");
+  app.key(KeyEvent::new(KeyCode::Char('s'), KeyModifiers::CONTROL));
+  assert_eq!(app.page, Page::Task, "an empty title is refused");
+  assert!(app.status.as_ref().is_some_and(|status| status.is_error));
+  press(&mut app, KeyCode::Tab);
+  type_text(&mut app, "third");
+  press(&mut app, KeyCode::Enter);
+  assert_eq!(app.page, Page::Main);
+  assert_eq!(active_titles(&app), ["first", "second", "third"]);
+  let view = app.view.as_ref().expect("view");
+  assert_eq!(
+    view.sections[0].active[2].description.as_deref(),
+    Some("only a description")
+  );
+  assert!(
+    matches!(app.board_selection(), Some(BoardRow::Task(id)) if id == view.sections[0].active[2].id),
+    "the new task is selected"
+  );
 }
