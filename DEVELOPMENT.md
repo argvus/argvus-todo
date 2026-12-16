@@ -72,8 +72,8 @@ Individual Makefile targets:
 | `make clippy`, `make test` | Clippy with all targets, or the workspace tests |
 | `make audit`, `make deny`, `make machete` | Security advisories, licenses and sources, unused dependencies |
 | `make validate` | Skeleton sync check, shellcheck, `cargo metadata --locked`, `makepkg --printsrcinfo` for both PKGBUILDs |
-| `make package` | `make check`, then the local package in `build/dist/` |
-| `make build` | Same as `make package` |
+| `make package` | The local package in `build/dist/`. `make check` runs first unless the package is up to date (nothing changed since the last build) |
+| `make build` | Same as `make package`; `make build FORCE=1` runs the checks and builds again |
 | `make install` | Install the local package with `pacman -U` |
 | `make changelog` | Regenerate `CHANGELOG.md` with git-cliff |
 | `make clean` | Remove `build/` and the Cargo outputs |
