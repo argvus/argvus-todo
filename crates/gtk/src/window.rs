@@ -424,6 +424,10 @@ impl Ui {
           self.save_edit();
           true
         }
+        gdk::Key::p if control && self.edit.description_area.is_visible() => {
+          self.edit.toggle_description_tab();
+          true
+        }
         _ => false,
       },
       CONFIRM if key == gdk::Key::Escape => {
@@ -1324,8 +1328,8 @@ impl Ui {
       .description
       .buffer()
       .set_text(&description.unwrap_or_default());
-    self.edit.description_caption.set_visible(is_task);
     self.edit.description_area.set_visible(is_task);
+    self.edit.show_write_tab();
     widgets::show_notice(&self.edit.error, None);
     self.state.borrow_mut().editing = Some(target);
     self.return_page.set(MAIN);
@@ -1470,11 +1474,15 @@ impl Ui {
     let texts = &self.texts;
     let hint = |key: &'static str, label: &str| (key, texts.tr(label));
     let hints = match self.current_page() {
-      EDIT => vec![
-        hint("Tab", "hint.next_field"),
-        hint("Ctrl+S", "hint.save"),
-        hint("Esc", "hint.cancel"),
-      ],
+      EDIT => {
+        let mut hints = vec![hint("Tab", "hint.next_field")];
+        if self.edit.description_area.is_visible() {
+          hints.push(hint("Ctrl+P", "hint.write_or_preview"));
+        }
+        hints.push(hint("Ctrl+S", "hint.save"));
+        hints.push(hint("Esc", "hint.cancel"));
+        hints
+      }
       CONFIRM => vec![
         hint("↑ ↓", "hint.navigate"),
         hint("Enter", "hint.select"),

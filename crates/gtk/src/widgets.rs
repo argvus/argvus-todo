@@ -61,7 +61,9 @@ const EXTRA_CSS: &str = "
   .argvus-picker row.todo-task .todo-markdown { opacity: .7; font-size: 13px; }
   .argvus-picker row.todo-done .todo-markdown { opacity: .45; }
   .argvus-picker .todo-preview { border: 1px solid alpha(currentColor, .2); border-radius: 6px; padding: 8px 10px; }
-  .argvus-picker .todo-preview-caption, .argvus-picker .todo-markdown-hint { opacity: .55; font-size: 12px; }
+  .argvus-picker .todo-markdown-hint { opacity: .55; font-size: 12px; }
+  .argvus-picker .accent-editor stackswitcher button { padding: 2px 12px; min-height: 24px; opacity: .7; }
+  .argvus-picker .accent-editor stackswitcher button:checked { opacity: 1; background: alpha(currentColor, .16); border-color: alpha(currentColor, .6); font-weight: bold; }
   .argvus-picker button.todo-collapse-all { padding: 2px 10px; }
   .argvus-picker .todo-markdown link, .argvus-picker .todo-preview-text link { color: inherit; }
   .argvus-picker row.todo-task check { margin-top: 2px; }

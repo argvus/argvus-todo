@@ -13,15 +13,20 @@ pub const CONFIRM: &str = "confirm";
 pub const BACKUPS: &str = "backups";
 pub const SETTINGS: &str = "settings";
 
+/// The tabs of the description: its text field and its formatted preview.
+const WRITE_TAB: &str = "write";
+const PREVIEW_TAB: &str = "preview";
+
 pub struct EditPage {
   pub root: gtk::Box,
   pub heading: gtk::Label,
   pub caption: gtk::Label,
   pub entry: gtk::Entry,
-  pub description_caption: gtk::Label,
-  /// The description field and its formatted preview, side by side.
+  /// The description caption, its tabs and their content.
   pub description_area: gtk::Box,
   pub description: gtk::TextView,
+  description_tabs: gtk::Stack,
+  description_switcher: gtk::StackSwitcher,
   pub error: gtk::Label,
   pub choices: gtk::ListBox,
   pub save: gtk::ListBoxRow,
@@ -33,6 +38,40 @@ impl EditPage {
     buffer
       .text(&buffer.start_iter(), &buffer.end_iter(), false)
       .to_string()
+  }
+
+  /// Shows the text field of the description, as the editor opens.
+  pub fn show_write_tab(&self) {
+    self.description_tabs.set_visible_child_name(WRITE_TAB);
+  }
+
+  /// Switches between the text field and the preview. Focus follows: the
+  /// text field gets it back, or the preview tab, so it is not lost on a
+  /// hidden widget.
+  pub fn toggle_description_tab(&self) {
+    if self.description_tabs.visible_child_name().as_deref() == Some(WRITE_TAB) {
+      self.description_tabs.set_visible_child_name(PREVIEW_TAB);
+      if let Some(tab) = self.active_tab_button() {
+        tab.grab_focus();
+      }
+    } else {
+      self.show_write_tab();
+      self.description.grab_focus();
+    }
+  }
+
+  /// The button of the visible tab in the switcher.
+  fn active_tab_button(&self) -> Option<gtk::ToggleButton> {
+    let mut child = self.description_switcher.first_child();
+    while let Some(widget) = child {
+      if let Some(button) = widget.downcast_ref::<gtk::ToggleButton>()
+        && button.is_active()
+      {
+        return Some(button.clone());
+      }
+      child = widget.next_sibling();
+    }
+    None
   }
 }
 
@@ -72,7 +111,6 @@ pub fn edit_page(texts: &Texts) -> EditPage {
     .child(&description)
     .build();
   let field = gtk::Box::new(gtk::Orientation::Vertical, 6);
-  field.set_margin_end(8);
   field.append(&description_box);
   field.append(&widgets::label(
     &texts.tr("editor.markdown_hint"),
@@ -88,32 +126,37 @@ pub fn edit_page(texts: &Texts) -> EditPage {
     .child(&preview)
     .css_classes(["todo-preview"])
     .build();
-  let preview_column = gtk::Box::new(gtk::Orientation::Vertical, 6);
-  preview_column.set_margin_start(8);
-  preview_column.append(&widgets::label(
-    &texts.tr("editor.preview"),
-    "todo-preview-caption",
-  ));
-  preview_column.append(&preview_box);
   let buffer = description.buffer();
   buffer.connect_changed(move |buffer| {
     let text = buffer.text(&buffer.start_iter(), &buffer.end_iter(), false);
     markdown::show(&preview, &text, None);
   });
 
-  // Half for the text, half for the preview. A homogeneous box keeps the
-  // halves at any width; a `gtk::Paned` positioned when it is realized got a
-  // zero width, because the page is hidden in the stack at that time, and
-  // squeezed the text field to its minimum.
-  let description_area = gtk::Box::builder()
-    .orientation(gtk::Orientation::Horizontal)
-    .homogeneous(true)
+  // The text field and the preview take turns in the full width, as tabs.
+  let description_tabs = gtk::Stack::builder()
+    .transition_type(gtk::StackTransitionType::Crossfade)
     .hexpand(true)
     .vexpand(true)
     .build();
-  description_area.append(&field);
-  description_area.append(&preview_column);
-  root.append(&description_caption);
+  description_tabs.add_titled(&field, Some(WRITE_TAB), &texts.tr("editor.write"));
+  description_tabs.add_titled(&preview_box, Some(PREVIEW_TAB), &texts.tr("editor.preview"));
+  let description_switcher = gtk::StackSwitcher::builder()
+    .stack(&description_tabs)
+    .halign(gtk::Align::End)
+    .hexpand(true)
+    .build();
+  description_caption.set_hexpand(true);
+  let description_header = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+  description_header.append(&description_caption);
+  description_header.append(&description_switcher);
+  let description_area = gtk::Box::builder()
+    .orientation(gtk::Orientation::Vertical)
+    .spacing(6)
+    .hexpand(true)
+    .vexpand(true)
+    .build();
+  description_area.append(&description_header);
+  description_area.append(&description_tabs);
   root.append(&description_area);
 
   let error = widgets::notice();
@@ -143,9 +186,10 @@ pub fn edit_page(texts: &Texts) -> EditPage {
     heading,
     caption,
     entry,
-    description_caption,
     description_area,
     description,
+    description_tabs,
+    description_switcher,
     error,
     choices,
     save,
