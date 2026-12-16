@@ -20,7 +20,7 @@ pub struct EditPage {
   pub entry: gtk::Entry,
   pub description_caption: gtk::Label,
   /// The description field and its formatted preview, side by side.
-  pub description_area: gtk::Paned,
+  pub description_area: gtk::Box,
   pub description: gtk::TextView,
   pub error: gtk::Label,
   pub choices: gtk::ListBox,
@@ -101,21 +101,18 @@ pub fn edit_page(texts: &Texts) -> EditPage {
     markdown::show(&preview, &text, None);
   });
 
-  let description_area = gtk::Paned::builder()
+  // Half for the text, half for the preview. A homogeneous box keeps the
+  // halves at any width; a `gtk::Paned` positioned when it is realized got a
+  // zero width, because the page is hidden in the stack at that time, and
+  // squeezed the text field to its minimum.
+  let description_area = gtk::Box::builder()
     .orientation(gtk::Orientation::Horizontal)
-    .start_child(&field)
-    .end_child(&preview_column)
-    .shrink_start_child(false)
-    .shrink_end_child(false)
-    .wide_handle(false)
+    .homogeneous(true)
+    .hexpand(true)
     .vexpand(true)
-    .css_classes(["todo-main"])
     .build();
-  // Half for the text, half for the preview, once the page has its width.
-  description_area.connect_realize(|paned| {
-    let paned = paned.clone();
-    gtk::glib::idle_add_local_once(move || paned.set_position(paned.width() / 2));
-  });
+  description_area.append(&field);
+  description_area.append(&preview_column);
   root.append(&description_caption);
   root.append(&description_area);
 
