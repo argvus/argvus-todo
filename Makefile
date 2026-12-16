@@ -5,7 +5,8 @@
 
 help:
 	@echo "Available targets:"
-	@echo "  make build           - validate and create the local Arch package"
+	@echo "  make build           - validate and create the local Arch package (skipped when nothing changed)"
+	@echo "  make build FORCE=1   - validate and build the package again even when nothing changed"
 	@echo "  make rust-build      - build the Rust workspace in debug mode"
 	@echo "  make release         - build the Rust workspace in release mode"
 	@echo "  make package         - create the package in build/dist/"
@@ -60,8 +61,12 @@ rust-build:
 release: check
 	@cargo build --workspace --release --locked
 
-package: check
-	@tools/sh/pkgbuild_local.sh
+# The package and its checks run only when the sources, the shared argvus
+# crates, the build flags or the Rust toolchain changed since the last build;
+# FORCE=1 always runs them.
+package:
+	@ARGVUS_FORCE_BUILD='$(FORCE)' tools/sh/pkgbuild_local.sh --up-to-date \
+		|| { $(MAKE) --no-print-directory check && ARGVUS_FORCE_BUILD='$(FORCE)' tools/sh/pkgbuild_local.sh; }
 
 pkg: package
 
