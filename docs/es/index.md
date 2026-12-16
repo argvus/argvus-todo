@@ -34,7 +34,7 @@ Los nombres de proyectos y secciones tienen hasta 120 caracteres. Los títulos y
 
 ## Ventana
 
-La ventana tiene una barra lateral con la lista **Proyectos**, que muestra el número de tareas pendientes de cada proyecto, y las entradas **Nuevo proyecto** (p), **Copias de seguridad y exportación** (b) y **Ajustes** (,). El tablero de la derecha empieza con el nombre y el resumen (tareas pendientes, completadas y totales) del proyecto seleccionado. Cada sección muestra su nombre con sus contadores de pendientes y completadas. El **+** de la cabecera de una sección añade una tarea a esa sección (**n** hace lo mismo en la sección actual). El tablero también muestra las áreas de completadas y **Añadir sección**.
+La ventana se abre a `1380 × 840`, el tamaño del Centro de Control de ARGVUS; en ARGVUS flota, centrada en la pantalla. La ventana tiene una barra lateral con la lista **Proyectos**, que muestra el número de tareas pendientes de cada proyecto, y las entradas **Nuevo proyecto** (p), **Copias de seguridad y exportación** (b) y **Ajustes** (,). El tablero de la derecha empieza con el nombre y el resumen (tareas pendientes, completadas y totales) del proyecto seleccionado. Cada sección muestra su nombre con sus contadores de pendientes y completadas. El **+** de la cabecera de una sección añade una tarea a esa sección (**n** hace lo mismo en la sección actual). El tablero también muestra las áreas de completadas y **Añadir sección**.
 
 Atajos de teclado en la ventana, cuando ningún campo de texto tiene el foco:
 

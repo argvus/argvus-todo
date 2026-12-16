@@ -34,7 +34,7 @@ Tên dự án và phần tối đa 120 ký tự. Tiêu đề và tên được c
 
 ## Cửa sổ
 
-Cửa sổ có một thanh bên với danh sách **Dự án**, hiển thị số công việc chưa xong của từng dự án, và các mục **Dự án mới** (p), **Sao lưu và xuất** (b) và **Cài đặt** (,). Bảng bên phải bắt đầu bằng tên và tóm tắt (công việc chưa xong, đã hoàn thành và tổng số) của dự án đang chọn. Mỗi phần hiển thị tên cùng số công việc chưa xong và đã hoàn thành. Nút **+** trên tiêu đề phần thêm công việc vào phần đó (**n** làm điều tương tự ở phần hiện tại). Bảng cũng hiển thị khu vực Đã hoàn thành và **Thêm phần**.
+Cửa sổ mở với kích thước `1380 × 840`, bằng kích thước của ARGVUS Control Center; trong ARGVUS, cửa sổ nổi và được căn giữa trên màn hình. Cửa sổ có một thanh bên với danh sách **Dự án**, hiển thị số công việc chưa xong của từng dự án, và các mục **Dự án mới** (p), **Sao lưu và xuất** (b) và **Cài đặt** (,). Bảng bên phải bắt đầu bằng tên và tóm tắt (công việc chưa xong, đã hoàn thành và tổng số) của dự án đang chọn. Mỗi phần hiển thị tên cùng số công việc chưa xong và đã hoàn thành. Nút **+** trên tiêu đề phần thêm công việc vào phần đó (**n** làm điều tương tự ở phần hiện tại). Bảng cũng hiển thị khu vực Đã hoàn thành và **Thêm phần**.
 
 Phím tắt trong cửa sổ, khi không có ô văn bản nào đang có tiêu điểm:
 

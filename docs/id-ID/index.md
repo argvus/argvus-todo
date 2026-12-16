@@ -34,7 +34,7 @@ Nama proyek dan bagian dapat berisi hingga 120 karakter. Judul dan nama dipangka
 
 ## Jendela
 
-Jendela memiliki bilah sisi dengan daftar **Proyek** yang menampilkan jumlah tugas yang belum selesai di setiap proyek, serta entri **Proyek baru** (p), **Cadangan dan ekspor** (b), dan **Pengaturan** (,). Papan di sebelah kanan dimulai dengan nama dan ringkasan (tugas belum selesai, selesai, dan total) dari proyek yang dipilih. Setiap bagian menampilkan namanya beserta jumlah tugas belum selesai dan selesai. **+** pada header bagian menambahkan tugas ke bagian tersebut (**n** melakukan hal yang sama di bagian saat ini). Papan juga menampilkan area Selesai dan **Tambah bagian**.
+Jendela dibuka dengan ukuran `1380 × 840`, sama dengan ukuran ARGVUS Control Center; di ARGVUS jendela ini melayang, terpusat di layar. Jendela memiliki bilah sisi dengan daftar **Proyek** yang menampilkan jumlah tugas yang belum selesai di setiap proyek, serta entri **Proyek baru** (p), **Cadangan dan ekspor** (b), dan **Pengaturan** (,). Papan di sebelah kanan dimulai dengan nama dan ringkasan (tugas belum selesai, selesai, dan total) dari proyek yang dipilih. Setiap bagian menampilkan namanya beserta jumlah tugas belum selesai dan selesai. **+** pada header bagian menambahkan tugas ke bagian tersebut (**n** melakukan hal yang sama di bagian saat ini). Papan juga menampilkan area Selesai dan **Tambah bagian**.
 
 Pintasan keyboard di jendela, ketika tidak ada kolom teks yang memiliki fokus:
 

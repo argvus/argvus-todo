@@ -34,7 +34,7 @@ Projekt- und Abschnittsnamen sind bis zu 120 Zeichen lang. Titel und Namen werde
 
 ## Fenster
 
-Das Fenster hat eine Seitenleiste mit der Liste **Projekte**, in der die Anzahl offener Aufgaben je Projekt steht, sowie den Einträgen **Neues Projekt** (p), **Sicherungen und Export** (b) und **Einstellungen** (,). Die Ansicht rechts beginnt mit Name und Zusammenfassung (offene, erledigte und alle Aufgaben) des gewählten Projekts. Jeder Abschnitt zeigt seinen Namen mit der Anzahl offener und erledigter Aufgaben. Das **+** in der Abschnittszeile fügt dem Abschnitt eine Aufgabe hinzu (**n** tut dasselbe im aktuellen Abschnitt). Außerdem zeigt die Ansicht die Bereiche „Erledigt“ und **Abschnitt hinzufügen**.
+Das Fenster öffnet sich mit `1380 × 840`, der Größe des ARGVUS Control Centers; in ARGVUS schwebt es zentriert auf dem Bildschirm. Das Fenster hat eine Seitenleiste mit der Liste **Projekte**, in der die Anzahl offener Aufgaben je Projekt steht, sowie den Einträgen **Neues Projekt** (p), **Sicherungen und Export** (b) und **Einstellungen** (,). Die Ansicht rechts beginnt mit Name und Zusammenfassung (offene, erledigte und alle Aufgaben) des gewählten Projekts. Jeder Abschnitt zeigt seinen Namen mit der Anzahl offener und erledigter Aufgaben. Das **+** in der Abschnittszeile fügt dem Abschnitt eine Aufgabe hinzu (**n** tut dasselbe im aktuellen Abschnitt). Außerdem zeigt die Ansicht die Bereiche „Erledigt“ und **Abschnitt hinzufügen**.
 
 Tastenkürzel im Fenster, wenn kein Textfeld den Fokus hat:
 

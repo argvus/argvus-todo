@@ -34,7 +34,7 @@ Nomes de projetos e seções têm até 120 caracteres. Títulos e nomes são apa
 
 ## Janela
 
-A janela tem uma barra lateral com a lista **Projetos**, que mostra o número de tarefas pendentes de cada projeto, e as entradas **Novo projeto** (p), **Backups e exportação** (b) e **Configurações** (,). O quadro à direita começa com o nome e o resumo (tarefas pendentes, concluídas e total) do projeto selecionado. Cada seção mostra o seu nome com as contagens de pendentes e concluídas. O **+** no cabeçalho de uma seção adiciona uma tarefa a ela (**n** faz o mesmo na seção atual). O quadro também mostra as áreas de concluídas e **Adicionar seção**.
+A janela abre em `1380 × 840`, o tamanho da Central de Controle do ARGVUS; no ARGVUS ela flutua, centralizada na tela. A janela tem uma barra lateral com a lista **Projetos**, que mostra o número de tarefas pendentes de cada projeto, e as entradas **Novo projeto** (p), **Backups e exportação** (b) e **Configurações** (,). O quadro à direita começa com o nome e o resumo (tarefas pendentes, concluídas e total) do projeto selecionado. Cada seção mostra o seu nome com as contagens de pendentes e concluídas. O **+** no cabeçalho de uma seção adiciona uma tarefa a ela (**n** faz o mesmo na seção atual). O quadro também mostra as áreas de concluídas e **Adicionar seção**.
 
 Atalhos de teclado na janela, quando nenhum campo de texto tem o foco:
 

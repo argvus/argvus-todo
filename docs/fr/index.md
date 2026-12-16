@@ -34,7 +34,7 @@ Les noms de projets et de sections comptent jusqu'à 120 caractères. Les titres
 
 ## Fenêtre
 
-La fenêtre comporte une barre latérale avec la liste **Projets**, qui indique le nombre de tâches en attente de chaque projet, et les entrées **Nouveau projet** (p), **Sauvegardes et export** (b) et **Réglages** (,). Le tableau à droite commence par le nom et le résumé (tâches en attente, terminées et total) du projet sélectionné. Chaque section affiche son nom avec ses nombres de tâches en attente et terminées. Le **+** de l'en-tête d'une section ajoute une tâche à cette section (**n** fait de même dans la section courante). Le tableau affiche aussi les zones des tâches terminées et **Ajouter une section**.
+La fenêtre s'ouvre à `1380 × 840`, la taille du Centre de Contrôle d'ARGVUS ; dans ARGVUS, elle flotte, centrée à l'écran. La fenêtre comporte une barre latérale avec la liste **Projets**, qui indique le nombre de tâches en attente de chaque projet, et les entrées **Nouveau projet** (p), **Sauvegardes et export** (b) et **Réglages** (,). Le tableau à droite commence par le nom et le résumé (tâches en attente, terminées et total) du projet sélectionné. Chaque section affiche son nom avec ses nombres de tâches en attente et terminées. Le **+** de l'en-tête d'une section ajoute une tâche à cette section (**n** fait de même dans la section courante). Le tableau affiche aussi les zones des tâches terminées et **Ajouter une section**.
 
 Raccourcis clavier dans la fenêtre, lorsqu'aucun champ de texte n'a le focus :
 

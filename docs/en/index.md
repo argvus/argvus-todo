@@ -34,7 +34,7 @@ Project and section names are up to 120 characters. Titles and names are trimmed
 
 ## Window
 
-The window has a sidebar with a **Projects** list that shows the number of pending tasks in each project, and the entries **New project** (p), **Backups and export** (b) and **Settings** (,). The board on the right starts with the name and summary (pending, completed and total tasks) of the selected project. Each section shows its name with its pending and completed counts. The **+** on a section header adds a task to that section (**n** does the same in the current section). The board also shows the Completed areas and **Add section**.
+The window opens at `1380 × 840`, the size of the ARGVUS Control Center; in ARGVUS it floats, centered on the screen. The window has a sidebar with a **Projects** list that shows the number of pending tasks in each project, and the entries **New project** (p), **Backups and export** (b) and **Settings** (,). The board on the right starts with the name and summary (pending, completed and total tasks) of the selected project. Each section shows its name with its pending and completed counts. The **+** on a section header adds a task to that section (**n** does the same in the current section). The board also shows the Completed areas and **Add section**.
 
 Keyboard shortcuts in the window, when no text field has focus:
 
