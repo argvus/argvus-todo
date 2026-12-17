@@ -63,7 +63,7 @@ O ARGVUS TODO verifica a base de dados a cada segundo. Quando uma tarefa é alte
 
 Por baixo do título de cada tarefa, o quadro mostra a descrição formatada em Markdown, até quatro linhas; o texto completo fica na dica. A descrição tem dois separadores, **Escrever** e **Pré-visualização**, ao lado do rótulo Descrição; aparecem um de cada vez, em largura total. O editor abre em **Escrever**, que tem o campo de texto e, logo abaixo, uma linha com a sintaxe do Markdown. O separador **Pré-visualização** mostra o texto formatado. Suportados: títulos, **negrito**, *itálico*, ~~rasurado~~, `código em linha`, blocos de código, listas com marcadores, numeradas e encadeadas, listas de tarefas `[x]`, citações, linhas horizontais e ligações. Só as ligações `http`, `https` e `mailto` são clicáveis; o HTML em bruto aparece como texto. A descrição é guardada tal como a escreveu.
 
-As teclas mortas e a tecla Compose criam letras acentuadas nos campos de texto da janela e na sobreposição de adição rápida (por exemplo, ´ seguido de a dá á), mesmo sem método de introdução.
+As teclas mortas e a tecla Compose criam letras acentuadas nos campos de texto da janela e na sobreposição de adição rápida (por exemplo, ´ seguido de a dá á), mesmo sem método de introdução. A interface de terminal também as aceita, mesmo quando aberta a partir do lançador (requer o pacote `argvus` atualizado).
 
 ## Adição rápida
 

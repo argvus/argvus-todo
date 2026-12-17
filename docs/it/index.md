@@ -63,7 +63,7 @@ ARGVUS TODO controlla il database ogni secondo. Quando un'attività cambia nell'
 
 Sotto il titolo di ogni attività, la lavagna mostra la descrizione formattata in Markdown, fino a quattro righe; il testo completo è nel suggerimento. La descrizione ha due schede, **Scrivi** e **Anteprima**, accanto all'etichetta Descrizione; si mostrano una alla volta a tutta larghezza. L'editor si apre su **Scrivi**, che contiene il campo di testo con sotto una riga che elenca la sintassi Markdown. **Anteprima** mostra il testo formattato. Sono supportati: titoli, **grassetto**, *corsivo*, ~~barrato~~, `codice inline`, blocchi di codice, elenchi puntati, numerati e annidati, elenchi di attività `[x]`, citazioni, linee orizzontali e link. Solo i link `http`, `https` e `mailto` sono cliccabili; l'HTML grezzo viene mostrato come testo. La descrizione viene salvata come l'hai scritta.
 
-I tasti morti e il tasto Compose creano lettere accentate nei campi di testo della finestra e nella sovrapposizione di aggiunta rapida (per esempio ´ seguito da a dà á), anche senza un metodo di input.
+I tasti morti e il tasto Compose creano lettere accentate nei campi di testo della finestra e nella sovrapposizione di aggiunta rapida (per esempio ´ seguito da a dà á), anche senza un metodo di input. Anche l'interfaccia terminale le accetta, anche quando viene aperta dal lanciatore (richiede il pacchetto `argvus` aggiornato).
 
 ## Aggiunta rapida
 

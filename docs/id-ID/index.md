@@ -63,7 +63,7 @@ ARGVUS TODO memeriksa basis data setiap detik. Ketika sebuah tugas berubah di an
 
 Di bawah judul setiap tugas, papan menampilkan deskripsi yang diformat sebagai Markdown, hingga empat baris; teks lengkapnya ada di tooltip. Deskripsi memiliki dua tab, **Tulis** dan **Pratinjau**, di samping label Deskripsi; keduanya ditampilkan satu per satu dengan lebar penuh. Editor terbuka di **Tulis**, yang berisi kolom teks dengan satu baris yang mendaftar sintaks Markdown di bawahnya. **Pratinjau** menampilkan teks yang sudah diformat. Yang didukung: judul, **tebal**, *miring*, ~~coret~~, `kode sebaris`, blok kode, daftar berpoin, bernomor, dan bertingkat, daftar tugas `[x]`, kutipan, garis horizontal, dan tautan. Hanya tautan `http`, `https`, dan `mailto` yang bisa diklik; HTML mentah ditampilkan sebagai teks. Deskripsi disimpan persis seperti yang Anda ketik.
 
-Tombol mati dan tombol Compose membuat huruf beraksen di kolom teks jendela dan di overlay tambah cepat (misalnya ´ diikuti a menghasilkan á), tanpa perlu metode input.
+Tombol mati dan tombol Compose membuat huruf beraksen di kolom teks jendela dan di overlay tambah cepat (misalnya ´ diikuti a menghasilkan á), tanpa perlu metode input. Antarmuka terminal juga menerimanya, termasuk saat dibuka dari peluncur (memerlukan paket `argvus` yang diperbarui).
 
 ## Tambah cepat
 

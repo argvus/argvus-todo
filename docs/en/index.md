@@ -63,7 +63,7 @@ ARGVUS TODO checks the database every second. When a task changes in the termina
 
 Under each task title the board shows the description formatted as Markdown, up to four lines; the full text is in the tooltip. The description has two tabs, **Write** and **Preview**, beside the Description caption; they are shown one at a time in the full width. The editor opens on Write, which holds the text field with a line that lists the Markdown syntax under it. Preview shows the formatted text. Supported: headings, **bold**, *italic*, ~~strikethrough~~, `inline code`, code blocks, bullet, numbered and nested lists, task lists `[x]`, quotes, horizontal rules and links. Only `http`, `https` and `mailto` links are clickable; raw HTML is shown as text. The description is stored as you typed it.
 
-Dead keys and the compose key build accented letters in the window's text fields and in the quick-add overlay (for example ´ then a gives á), even without an input method.
+Dead keys and the compose key build accented letters in the window's text fields and in the quick-add overlay (for example ´ then a gives á), even without an input method. The terminal interface also accepts them, including when it is opened from the launcher (requires the updated `argvus` package).
 
 ## Quick add
 

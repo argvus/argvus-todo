@@ -63,7 +63,7 @@ ARGVUS TODO prüft die Datenbank jede Sekunde. Wenn sich eine Aufgabe in der Ter
 
 Unter jedem Aufgabentitel zeigt die Ansicht die Beschreibung als Markdown formatiert, bis zu vier Zeilen; der vollständige Text steht im Tooltip. Die Beschreibung hat zwei Tabs, **Schreiben** und **Vorschau**, neben der Beschriftung „Beschreibung“; sie werden jeweils einzeln in voller Breite angezeigt. Der Editor öffnet sich auf **Schreiben**, dem Tab mit dem Textfeld und darunter der Zeile mit der Markdown-Syntax. Der Tab **Vorschau** zeigt den formatierten Text. Unterstützt werden: Überschriften, **fett**, *kursiv*, ~~durchgestrichen~~, `Code`, Codeblöcke, Aufzählungs-, nummerierte und verschachtelte Listen, Aufgabenlisten `[x]`, Zitate, Trennlinien und Links. Nur `http`-, `https`- und `mailto`-Links sind anklickbar; rohes HTML wird als Text angezeigt. Die Beschreibung wird so gespeichert, wie du sie eingegeben hast.
 
-Tote Tasten und die Compose-Taste erzeugen akzentuierte Buchstaben in den Textfeldern des Fensters und im Schnellhinzufügen-Overlay (zum Beispiel ergibt ´ gefolgt von a ein á), auch ohne Eingabemethode.
+Tote Tasten und die Compose-Taste erzeugen akzentuierte Buchstaben in den Textfeldern des Fensters und im Schnellhinzufügen-Overlay (zum Beispiel ergibt ´ gefolgt von a ein á), auch ohne Eingabemethode. Die Terminal-Oberfläche akzeptiert sie ebenfalls, auch wenn sie über den Launcher geöffnet wird (erfordert das aktualisierte Paket `argvus`).
 
 ## Schnelles Hinzufügen
 
