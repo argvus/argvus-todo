@@ -8,7 +8,6 @@ use argvus_todo_core::prompts;
 use argvus_todo_core::texts::Texts;
 use argvus_todo_core::{Error, Store, desktop, export};
 use std::io::{BufRead, IsTerminal, Write};
-use std::os::unix::process::CommandExt;
 use std::process::ExitCode;
 
 /// Window class of the terminal that hosts the TUI when it starts outside one.
@@ -43,12 +42,26 @@ pub fn default_interface() -> ExitCode {
     interface => interface,
   };
   match interface {
-    Interface::Gui if has_display() => argvus_todo_gtk::run(paths),
+    Interface::Gui if has_display() => {
+      // Same single window as `--gui`: focus an open one instead of opening another.
+      if argvus_single_instance::focus_existing(argvus_single_instance::Target::Class(
+        argvus_todo_core::APPLICATION_ID,
+      )) {
+        return ExitCode::SUCCESS;
+      }
+      argvus_todo_gtk::run(paths)
+    }
     Interface::Gui | Interface::Tui => tui(),
   }
 }
 
 pub fn gui() -> ExitCode {
+  // One window: an open one is focused, and Hyprland switches to its workspace.
+  if argvus_single_instance::focus_existing(argvus_single_instance::Target::Class(
+    argvus_todo_core::APPLICATION_ID,
+  )) {
+    return ExitCode::SUCCESS;
+  }
   let texts = Texts::load();
   match paths(&texts) {
     Ok(paths) => argvus_todo_gtk::run(paths),
@@ -77,7 +90,9 @@ pub fn tui() -> ExitCode {
   let Ok(executable) = std::env::current_exe() else {
     return fail_text(&texts.tr("error.tui_needs_terminal"), "");
   };
-  let error = std::process::Command::new("argvus")
+  // One terminal window: an open one is focused instead of starting another.
+  let mut command = std::process::Command::new("argvus");
+  command
     .args([
       "tui-terminal",
       "--class",
@@ -89,9 +104,18 @@ pub fn tui() -> ExitCode {
       "--",
     ])
     .arg(executable)
-    .arg("--tui")
-    .exec();
-  fail_text(&texts.tr("error.tui_needs_terminal"), &error.to_string())
+    .arg("--tui");
+  match argvus_single_instance::spawn_once(
+    "todo-tui",
+    argvus_single_instance::Target::Class(TUI_WINDOW_CLASS),
+    &mut command,
+  ) {
+    Ok(argvus_single_instance::Spawned::Started(Some(status))) if !status.success() => {
+      ExitCode::FAILURE
+    }
+    Ok(_) => ExitCode::SUCCESS,
+    Err(error) => fail_text(&texts.tr("error.tui_needs_terminal"), &error.to_string()),
+  }
 }
 
 pub fn run(command: Command) -> ExitCode {

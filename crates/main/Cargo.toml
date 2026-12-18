@@ -14,6 +14,7 @@ name = "argvus-todo"
 path = "src/main.rs"
 
 [dependencies]
+argvus-single-instance.workspace = true
 argvus-todo-core.workspace = true
 argvus-todo-gtk.workspace = true
 argvus-todo-tui.workspace = true

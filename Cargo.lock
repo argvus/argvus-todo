@@ -159,6 +159,14 @@ name = "argvus-loading-theme-core"
 version = "0.1.0"
 
 [[package]]
+name = "argvus-single-instance"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "serde_json",
+]
+
+[[package]]
 name = "argvus-theme"
 version = "0.1.0"
 dependencies = [
@@ -199,6 +207,7 @@ dependencies = [
 name = "argvus-todo"
 version = "0.1.0"
 dependencies = [
+ "argvus-single-instance",
  "argvus-todo-core",
  "argvus-todo-gtk",
  "argvus-todo-tui",
