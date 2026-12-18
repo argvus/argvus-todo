@@ -118,6 +118,16 @@ ARGVUS kuruluysa ARGVUS Kontrol Merkezi'ndeki seçim geçerlidir: Görünüm →
 
 Terminal arayüzü bir terminalin dışından (örneğin uygulama menüsünden) başlatılırsa, ARGVUS TODO bunun için `argvus tui-terminal` aracılığıyla bir terminal penceresi açar. Bu, `argvus` paketini gerektirir.
 
+## Tek örnek
+
+Pencere ve terminal arayüzü her biri yalnızca tek bir kopya olarak açılır. Yeniden başlatıldığında ikinci bir kopya açmak yerine açık olan öne getirilir.
+
+- `argvus-todo --gui` açık pencereyi öne getirir; Hyprland altında ayrıca o pencerenin çalışma alanına geçer.
+- Bir terminal içinde çalıştırılan `argvus-todo --tui` o terminalde çalışır ve denetlenmez. Bir terminalin dışından (örneğin uygulama menüsünden) başlatılırsa, açık bir terminal penceresi varsa onu öne getirir; bu yalnızca Hyprland altında yapılır.
+- Hyprland dışında terminal arayüzünün başlatılması açık bir pencereyle karşılaştırılmaz. `$XDG_RUNTIME_DIR` içindeki `argvus-todo-tui.lock` kilit dosyası yalnızca aynı anda yapılan iki başlatmayı engeller.
+- Bayrak olmadan, pencere seçildiğinde `argvus-todo` `--gui` gibi davranır: açık pencereyi öne getirir ve Hyprland altında o pencerenin çalışma alanına geçer.
+- Hızlı ekleme (`argvus-todo quick-add`) ayrıdır ve etkilenmez.
+
 ## Ayarlar
 
 Ayarları virgül tuşuyla veya kenar çubuğundan açın. Ayarlar yalnızca kaydettiğinizde `config.toml` dosyasına yazılır:

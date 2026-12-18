@@ -118,6 +118,16 @@ With ARGVUS installed, the choice is the one in the ARGVUS Control Center: Appea
 
 When the terminal interface is started outside a terminal, for example from the application menu, ARGVUS TODO opens a terminal window for it through `argvus tui-terminal`. That needs the `argvus` package.
 
+## Only one instance
+
+Each window and terminal interface is kept to one copy. Starting it again brings the open one to the front instead of opening another.
+
+- `argvus-todo --gui` brings the open window to the front. Under Hyprland it also switches to that window's workspace.
+- `argvus-todo --tui` run inside a terminal runs in that terminal and is not checked. Started outside a terminal (for example from the application menu), it brings an already open terminal window to the front if there is one. This works only under Hyprland.
+- Outside Hyprland, starting the terminal interface is not checked against an open window. The lock file `argvus-todo-tui.lock` in `$XDG_RUNTIME_DIR` only prevents two starts at the same moment.
+- Without a flag, when the window is chosen, `argvus-todo` behaves like `--gui`: it brings the open window to the front and, under Hyprland, switches to its workspace.
+- The quick-add overlay (`argvus-todo quick-add`) is separate and is not affected.
+
 ## Settings
 
 Open Settings with comma, or from the sidebar. The settings are saved to `config.toml` only when you save them:

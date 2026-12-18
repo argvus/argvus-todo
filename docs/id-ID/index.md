@@ -118,6 +118,16 @@ Jika ARGVUS terpasang, yang berlaku adalah pilihan di Pusat Kendali ARGVUS: Pena
 
 Ketika antarmuka terminal dimulai di luar terminal, misalnya dari menu aplikasi, ARGVUS TODO membuka jendela terminal untuknya melalui `argvus tui-terminal`. Ini memerlukan paket `argvus`.
 
+## Hanya satu instans
+
+Setiap jendela dan antarmuka terminal hanya dibuka dalam satu salinan. Membukanya lagi akan memunculkan yang sudah terbuka, bukan membuka salinan kedua.
+
+- `argvus-todo --gui` memunculkan jendela yang terbuka; di bawah Hyprland, aplikasi juga berpindah ke ruang kerja jendela itu.
+- `argvus-todo --tui` di dalam terminal berjalan di terminal itu dan tidak diperiksa. Jika dimulai di luar terminal (misalnya dari menu aplikasi), jendela terminal yang sudah terbuka akan dimunculkan jika ada; ini hanya berfungsi di bawah Hyprland.
+- Di luar Hyprland, saat antarmuka terminal dimulai, tidak ada pemeriksaan terhadap jendela yang terbuka. Berkas kunci `argvus-todo-tui.lock` di `$XDG_RUNTIME_DIR` hanya mencegah dua kali mulai pada saat yang sama.
+- Tanpa flag, saat jendela dipilih, `argvus-todo` berperilaku seperti `--gui`: membawa jendela yang terbuka ke depan dan, di bawah Hyprland, berpindah ke workspace-nya.
+- Tambah cepat (`argvus-todo quick-add`) terpisah dan tidak terpengaruh.
+
 ## Pengaturan
 
 Buka Pengaturan dengan tombol koma atau dari bilah sisi. Pengaturan disimpan ke `config.toml` hanya ketika Anda menyimpannya:

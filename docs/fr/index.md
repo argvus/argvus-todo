@@ -118,6 +118,16 @@ Avec ARGVUS installé, le choix est celui du Centre de contrôle ARGVUS : Appare
 
 Lorsque l'interface en terminal est lancée hors d'un terminal, par exemple depuis le menu des applications, ARGVUS TODO ouvre une fenêtre de terminal pour elle via `argvus tui-terminal`. Cela nécessite le paquet `argvus`.
 
+## Une seule instance
+
+Chaque fenêtre et chaque interface en terminal ne tourne qu'en une seule copie. La relancer met au premier plan celle qui est déjà ouverte au lieu d'en ouvrir une autre.
+
+- `argvus-todo --gui` met au premier plan la fenêtre ouverte ; sous Hyprland, il passe aussi à l'espace de travail de cette fenêtre.
+- `argvus-todo --tui` lancé dans un terminal s'exécute dans ce terminal et n'est pas vérifié. Lancé hors d'un terminal (par exemple depuis le menu des applications), il met au premier plan la fenêtre de terminal déjà ouverte, s'il en existe une ; cela ne fonctionne que sous Hyprland.
+- Hors de Hyprland, le lancement de l'interface en terminal n'est pas comparé à une fenêtre ouverte. Le fichier de verrou `argvus-todo-tui.lock` dans `$XDG_RUNTIME_DIR` empêche seulement deux lancements au même moment.
+- Sans option, lorsque la fenêtre est choisie, `argvus-todo` se comporte comme `--gui` : il met la fenêtre ouverte au premier plan et, sous Hyprland, bascule sur son espace de travail.
+- L'ajout rapide (`argvus-todo quick-add`) est séparé et n'est pas concerné.
+
 ## Réglages
 
 Ouvrez les réglages avec la virgule ou depuis la barre latérale. Les réglages ne sont enregistrés dans `config.toml` que lorsque vous les validez :

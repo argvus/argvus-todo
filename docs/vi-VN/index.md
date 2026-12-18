@@ -118,6 +118,16 @@ Khi đã cài ARGVUS, lựa chọn là của Trung tâm điều khiển ARGVUS: 
 
 Khi giao diện terminal được khởi chạy bên ngoài một terminal, ví dụ từ menu ứng dụng, ARGVUS TODO mở một cửa sổ terminal cho nó thông qua `argvus tui-terminal`. Điều này cần gói `argvus`.
 
+## Chỉ một phiên bản
+
+Mỗi cửa sổ và giao diện terminal chỉ mở một bản. Khi khởi chạy lại, bản đang mở sẽ được đưa lên trước thay vì mở thêm bản thứ hai.
+
+- `argvus-todo --gui` đưa cửa sổ đang mở lên trước; dưới Hyprland, còn chuyển tới không gian làm việc của cửa sổ đó.
+- `argvus-todo --tui` chạy bên trong terminal thì chạy trong terminal đó và không được kiểm tra. Khi khởi chạy từ bên ngoài terminal (ví dụ từ menu ứng dụng), nếu đã có cửa sổ terminal đang mở thì nó được đưa lên trước; điều này chỉ áp dụng dưới Hyprland.
+- Ngoài Hyprland, việc khởi chạy giao diện terminal không được đối chiếu với cửa sổ đang mở. Tệp khóa `argvus-todo-tui.lock` trong `$XDG_RUNTIME_DIR` chỉ ngăn hai lần khởi chạy cùng lúc.
+- Không có tùy chọn, khi cửa sổ được chọn, `argvus-todo` hoạt động giống `--gui`: đưa cửa sổ đang mở lên trước và, trên Hyprland, chuyển sang workspace của cửa sổ đó.
+- Thêm nhanh (`argvus-todo quick-add`) là riêng biệt và không bị ảnh hưởng.
+
 ## Cài đặt
 
 Mở Cài đặt bằng phím dấu phẩy hoặc từ thanh bên. Cài đặt chỉ được lưu vào `config.toml` khi bạn lưu chúng:

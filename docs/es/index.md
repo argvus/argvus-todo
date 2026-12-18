@@ -118,6 +118,16 @@ Con ARGVUS instalado vale la elección del Centro de control de ARGVUS: Aparienc
 
 Cuando la interfaz de terminal se inicia fuera de una terminal, por ejemplo desde el menú de aplicaciones, ARGVUS TODO abre para ella una ventana de terminal mediante `argvus tui-terminal`. Eso requiere el paquete `argvus`.
 
+## Una sola instancia
+
+Cada ventana e interfaz de terminal se mantiene en una sola copia. Al iniciarla de nuevo se enfoca la que ya está abierta, en lugar de abrir otra.
+
+- `argvus-todo --gui` enfoca la ventana abierta y, con Hyprland, cambia también al espacio de trabajo de esa ventana.
+- `argvus-todo --tui` ejecutado dentro de una terminal se ejecuta en esa terminal y no se comprueba. Iniciado fuera de una terminal (por ejemplo, desde el menú de aplicaciones), enfoca la ventana de terminal ya abierta si existe; esto solo funciona con Hyprland.
+- Fuera de Hyprland, el inicio de la interfaz de terminal no se compara con una ventana abierta. El archivo de bloqueo `argvus-todo-tui.lock` en `$XDG_RUNTIME_DIR` solo evita dos inicios en el mismo instante.
+- Sin opciones, cuando se elige la ventana, `argvus-todo` se comporta como `--gui`: trae la ventana abierta al frente y, en Hyprland, cambia al workspace de esa ventana.
+- La adición rápida (`argvus-todo quick-add`) es independiente y no se ve afectada.
+
 ## Ajustes
 
 Abre los Ajustes con la coma o desde la barra lateral. Los ajustes se guardan en `config.toml` solo cuando los guardas:
