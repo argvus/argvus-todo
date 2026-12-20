@@ -219,8 +219,18 @@ fn highlight(theme: &Theme, focused: bool) -> Style {
 
 fn draw_main(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
   let sidebar = (area.width / 3).clamp(22, 36);
-  let [projects_area, board_area] =
-    Layout::horizontal([Constraint::Length(sidebar), Constraint::Fill(1)]).areas(area);
+  let [projects_area, divider, board_area] = Layout::horizontal([
+    Constraint::Length(sidebar),
+    Constraint::Length(1),
+    Constraint::Fill(1),
+  ])
+  .areas(area);
+  frame.render_widget(
+    Block::new()
+      .borders(Borders::LEFT)
+      .border_style(Style::new().fg(theme.border)),
+    divider,
+  );
   draw_projects(frame, projects_area, app, theme);
   draw_board(frame, board_area, app, theme);
 }
