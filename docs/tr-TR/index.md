@@ -114,7 +114,7 @@ Bayrak verilmeden `argvus-todo` çalıştırıldığında arayüz şu sırayla s
 3. ARGVUS yoksa `config.toml` içindeki `interface` ayarı.
 4. Bir ekran kullanılabiliyorsa (`WAYLAND_DISPLAY` veya `DISPLAY`) pencere; yoksa terminal arayüzü.
 
-ARGVUS kuruluysa ARGVUS Kontrol Merkezi'ndeki seçim geçerlidir: Görünüm → Uygulama Style → Uygulama arayüzleri → ARGVUS TODO (veya `argvus control-center appearance todo`). Ayarlardaki **Varsayılan arayüz** aynı değeri değiştirir ve «ARGVUS Kontrol Merkezi ile paylaşılır» olarak gösterilir. ARGVUS değeri reddederse uygulama bir hata gösterir ve önceki seçimi korur. ARGVUS'un Floating Windows modunda terminal arayüzü yerine pencere açılır.
+ARGVUS kuruluysa ARGVUS Kontrol Merkezi'ndeki seçim geçerlidir: Görünüm → Uygulama Style → Uygulama arayüzleri → ARGVUS TODO (veya `argvus control-center appearance todo`). Ayarlardaki **Varsayılan arayüz** aynı değeri değiştirir ve «ARGVUS Kontrol Merkezi ile paylaşılır» olarak gösterilir. ARGVUS değeri reddederse uygulama bir hata gösterir ve önceki seçimi korur.
 
 Terminal arayüzü bir terminalin dışından (örneğin uygulama menüsünden) başlatılırsa, ARGVUS TODO bunun için `argvus tui-terminal` aracılığıyla bir terminal penceresi açar. Bu, `argvus` paketini gerektirir.
 

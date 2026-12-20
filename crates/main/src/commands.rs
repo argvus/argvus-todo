@@ -6,7 +6,7 @@ use argvus_todo_core::config::{Config, Interface};
 use argvus_todo_core::paths::Paths;
 use argvus_todo_core::prompts;
 use argvus_todo_core::texts::Texts;
-use argvus_todo_core::{Error, Store, desktop, export};
+use argvus_todo_core::{Error, Store, export};
 use std::io::{BufRead, IsTerminal, Write};
 use std::process::ExitCode;
 
@@ -26,8 +26,7 @@ fn paths(texts: &Texts) -> Result<Paths, ExitCode> {
 
 /// No flag given: the interface chosen in the ARGVUS Control Center, or in
 /// `config.toml` without ARGVUS; the window when there is a display, the TUI
-/// otherwise (SSH, text console). Like the other ARGVUS applications, the
-/// floating window mode of ARGVUS opens the window instead of the TUI.
+/// otherwise (SSH, text console).
 pub fn default_interface() -> ExitCode {
   let texts = Texts::load();
   let paths = match paths(&texts) {
@@ -35,13 +34,7 @@ pub fn default_interface() -> ExitCode {
     Err(code) => return code,
   };
   let config = Config::load_with_desktop(&paths.config_file());
-  let interface = match config.interface {
-    Interface::Tui if config.shares_interface() && !desktop::allows_terminal_applications() => {
-      Interface::Gui
-    }
-    interface => interface,
-  };
-  match interface {
+  match config.interface {
     Interface::Gui if has_display() => {
       // Same single window as `--gui`: focus an open one instead of opening another.
       if argvus_single_instance::focus_existing(argvus_single_instance::Target::Class(

@@ -170,7 +170,7 @@ The interface strings are in `packaging/archlinux/src/usr/share/argvus/i18n/<loc
 - Use `argvus-todo export-json` and `argvus-todo import-json FILE --yes` to move a fixture into a scratch configuration root.
 - `argvus-todo --tui` needs a real terminal (or it opens one through `argvus tui-terminal`). Keep the terminal at least 60 × 18; smaller sizes show a size notice.
 - The window needs a display (`WAYLAND_DISPLAY` or `DISPLAY`). `argvus-todo --gui` opens the window directly, whatever the `interface` setting says.
-- The preference shared with ARGVUS is read and written in `crates/core/src/desktop.rs` through `argvus config get/set`, at the pointer `/appearance/application_interfaces/todo`. The ARGVUS window mode is read at `/hyprland/window_mode`. `Config::load_with_desktop` and `Config::toggle_interface` in `crates/core/src/config.rs` use it. Tests use `Config::default()`, which never calls `argvus`.
+- The preference shared with ARGVUS is read and written in `crates/core/src/desktop.rs` through `argvus config get/set`, at the pointer `/appearance/application_interfaces/todo`. The selected `gui` or `tui` interface applies in either ARGVUS window mode; the window mode does not override it. `Config::load_with_desktop` and `Config::toggle_interface` in `crates/core/src/config.rs` use it. Tests use `Config::default()`, which never calls `argvus`.
 - The quick-add overlay needs layer-shell to appear as an overlay; without it, the window is a normal small window.
 - To test the external change detection, change the database from the command line while the window or the terminal interface is open. The interfaces poll the database: the window every second, the terminal interface every 250 ms.
 

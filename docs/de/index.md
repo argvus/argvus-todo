@@ -114,7 +114,7 @@ Caps Lock ändert diese Tasten nicht in Terminals, die das kitty-Tastaturprotoko
 3. Ohne ARGVUS die Einstellung `interface` in `config.toml`.
 4. Das Fenster, wenn ein Bildschirm verfügbar ist (`WAYLAND_DISPLAY` oder `DISPLAY`); andernfalls die Terminal-Oberfläche.
 
-Mit installiertem ARGVUS gilt die Wahl in der ARGVUS-Systemsteuerung: Erscheinungsbild → Anwendungsstil → Anwendungsoberflächen → ARGVUS TODO (oder `argvus control-center appearance todo`). Die Einstellung **Standardmäßig geöffnete Oberfläche** ändert denselben Wert und zeigt „Mit dem ARGVUS-Kontrollzentrum geteilt“. Lehnt ARGVUS den Wert ab, zeigt die App einen Fehler und behält die bisherige Wahl. Im ARGVUS-Modus „Floating Windows“ öffnet sich das Fenster statt der Terminal-Oberfläche.
+Mit installiertem ARGVUS gilt die Wahl in der ARGVUS-Systemsteuerung: Erscheinungsbild → Anwendungsstil → Anwendungsoberflächen → ARGVUS TODO (oder `argvus control-center appearance todo`). Die Einstellung **Standardmäßig geöffnete Oberfläche** ändert denselben Wert und zeigt „Mit dem ARGVUS-Kontrollzentrum geteilt“. Lehnt ARGVUS den Wert ab, zeigt die App einen Fehler und behält die bisherige Wahl.
 
 Wird die Terminal-Oberfläche außerhalb eines Terminals gestartet, etwa aus dem Anwendungsmenü, öffnet ARGVUS TODO dafür ein Terminalfenster über `argvus tui-terminal`. Dafür wird das Paket `argvus` benötigt.
 

@@ -114,7 +114,7 @@ Caps Lock ne modifie pas ces touches dans les terminaux qui prennent en charge l
 3. Sans ARGVUS, le réglage `interface` dans `config.toml`.
 4. La fenêtre, lorsqu'un écran est disponible (`WAYLAND_DISPLAY` ou `DISPLAY`) ; sinon l'interface en terminal.
 
-Avec ARGVUS installé, le choix est celui du Centre de contrôle ARGVUS : Apparence → Style d'application → Interfaces des applications → ARGVUS TODO (ou `argvus control-center appearance todo`). Le réglage **Interface ouverte par défaut** modifie la même valeur et affiche « Partagé avec le Centre de contrôle ARGVUS ». Si ARGVUS refuse la valeur, l'application affiche une erreur et conserve le choix précédent. En mode Fenêtres flottantes d'ARGVUS, la fenêtre s'ouvre à la place de l'interface en terminal.
+Avec ARGVUS installé, le choix est celui du Centre de contrôle ARGVUS : Apparence → Style d'application → Interfaces des applications → ARGVUS TODO (ou `argvus control-center appearance todo`). Le réglage **Interface ouverte par défaut** modifie la même valeur et affiche « Partagé avec le Centre de contrôle ARGVUS ». Si ARGVUS refuse la valeur, l'application affiche une erreur et conserve le choix précédent.
 
 Lorsque l'interface en terminal est lancée hors d'un terminal, par exemple depuis le menu des applications, ARGVUS TODO ouvre une fenêtre de terminal pour elle via `argvus tui-terminal`. Cela nécessite le paquet `argvus`.
 

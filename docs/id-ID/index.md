@@ -114,7 +114,7 @@ Caps Lock tidak mengubah tombol-tombol ini di terminal yang mendukung protokol k
 3. Tanpa ARGVUS, pengaturan `interface` di `config.toml`.
 4. Jendela, jika layar tersedia (`WAYLAND_DISPLAY` atau `DISPLAY`); jika tidak, antarmuka terminal.
 
-Jika ARGVUS terpasang, yang berlaku adalah pilihan di Pusat Kendali ARGVUS: Penampilan → Gaya Aplikasi → Antarmuka aplikasi → ARGVUS TODO (atau `argvus control-center appearance todo`). Pengaturan **Antarmuka yang dibuka secara default** mengubah nilai yang sama dan menampilkan «Dibagikan dengan Pusat Kendali ARGVUS». Jika ARGVUS menolak nilai tersebut, aplikasi menampilkan galat dan mempertahankan pilihan sebelumnya. Dalam mode Floating Windows ARGVUS, jendela terbuka menggantikan antarmuka terminal.
+Jika ARGVUS terpasang, yang berlaku adalah pilihan di Pusat Kendali ARGVUS: Penampilan → Gaya Aplikasi → Antarmuka aplikasi → ARGVUS TODO (atau `argvus control-center appearance todo`). Pengaturan **Antarmuka yang dibuka secara default** mengubah nilai yang sama dan menampilkan «Dibagikan dengan Pusat Kendali ARGVUS». Jika ARGVUS menolak nilai tersebut, aplikasi menampilkan galat dan mempertahankan pilihan sebelumnya.
 
 Ketika antarmuka terminal dimulai di luar terminal, misalnya dari menu aplikasi, ARGVUS TODO membuka jendela terminal untuknya melalui `argvus tui-terminal`. Ini memerlukan paket `argvus`.
 

@@ -114,7 +114,7 @@ Caps Lock does not change these keys in terminals that support the kitty keyboar
 3. Without ARGVUS, the `interface` setting in `config.toml`.
 4. The window when a display is available (`WAYLAND_DISPLAY` or `DISPLAY`), otherwise the terminal interface.
 
-With ARGVUS installed, the choice is the one in the ARGVUS Control Center: Appearance → Application Style → Application Interfaces → ARGVUS TODO (or `argvus control-center appearance todo`). The **Interface opened by default** setting changes the same value and shows "Shared with the ARGVUS Control Center". If ARGVUS refuses the value, the app shows an error and keeps the previous choice. With ARGVUS in Floating Windows mode, the window opens instead of the terminal interface.
+With ARGVUS installed, the choice is the one in the ARGVUS Control Center: Appearance → Application Style → Application Interfaces → ARGVUS TODO (or `argvus control-center appearance todo`). The **Interface opened by default** setting changes the same value and shows "Shared with the ARGVUS Control Center". If ARGVUS refuses the value, the app shows an error and keeps the previous choice. The saved interface choice applies in both window modes.
 
 When the terminal interface is started outside a terminal, for example from the application menu, ARGVUS TODO opens a terminal window for it through `argvus tui-terminal`. That needs the `argvus` package.
 

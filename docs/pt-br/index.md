@@ -114,7 +114,7 @@ O Caps Lock não altera essas teclas em terminais que suportam o protocolo de te
 3. Sem o ARGVUS, a configuração `interface` no `config.toml`.
 4. A janela, quando há uma tela disponível (`WAYLAND_DISPLAY` ou `DISPLAY`); caso contrário, a interface de terminal.
 
-Com o ARGVUS instalado, vale a escolha da Central de Controle do ARGVUS: Aparência → Estilo dos aplicativos → Interfaces dos aplicativos → ARGVUS TODO (ou `argvus control-center appearance todo`). A configuração **Interface aberta por padrão** altera o mesmo valor e mostra «Compartilhado com a Central de Controle do ARGVUS». Se o ARGVUS recusar o valor, o app mostra um erro e mantém a escolha anterior. No modo Janelas flutuantes do ARGVUS, a janela abre no lugar da interface de terminal.
+Com o ARGVUS instalado, vale a escolha da Central de Controle do ARGVUS: Aparência → Estilo dos aplicativos → Interfaces dos aplicativos → ARGVUS TODO (ou `argvus control-center appearance todo`). A configuração **Interface aberta por padrão** altera o mesmo valor e mostra «Compartilhado com a Central de Controle do ARGVUS». Se o ARGVUS recusar o valor, o app mostra um erro e mantém a escolha anterior. A interface escolhida é usada nos dois modos de janela do ARGVUS.
 
 Quando a interface de terminal é iniciada fora de um terminal, por exemplo pelo menu de aplicativos, o ARGVUS TODO abre uma janela de terminal para ela por meio de `argvus tui-terminal`. Isso precisa do pacote `argvus`.
 
