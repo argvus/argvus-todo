@@ -4,9 +4,14 @@
 //! theme's colors. Text is drawn as text: nothing in a description can move
 //! the cursor or change the terminal.
 
-use argvus_todo_core::markdown::{self, Block, BlockKind, Inline};
+use argvus_todo_core::markdown::{self, Block, BlockKind, Inline, ListMarker};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
+
+/// The same outlined Nerd Font pair used by the Control Center.
+pub(crate) fn checkbox_mark(on: bool) -> &'static str {
+  if on { "󰱒" } else { "󰄱" }
+}
 
 /// The colors the description uses.
 #[derive(Debug, Clone, Copy)]
@@ -60,7 +65,10 @@ fn block_lines(block: &Block, palette: Palette) -> Vec<Line<'static>> {
       format!(
         "{}{}",
         "  ".repeat(depth.saturating_sub(1)),
-        markdown::marker_text(marker)
+        match marker {
+          ListMarker::Task(on) => format!("{} ", checkbox_mark(on)),
+          _ => markdown::marker_text(marker),
+        }
       ),
       Style::new(),
     ),
@@ -154,7 +162,7 @@ mod tests {
         "",
         "• um",
         "  • dois",
-        "[x] feito",
+        "󰱒 feito",
         "",
         "│ citação",
         "",

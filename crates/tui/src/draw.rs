@@ -2,18 +2,20 @@
 
 use crate::app::{App, BackupRow, BoardRow, Overlay, Page, Pane, ProjectRow, SettingsRow};
 use crate::hints;
-use crate::markdown::{self, Palette};
+use crate::markdown::{self, Palette, checkbox_mark};
 use argvus_theme::Theme;
 use argvus_todo_core::config::Interface;
 use argvus_todo_core::prompts;
 use argvus_tui::chrome::{centered, draw_help, draw_live_header, draw_too_small};
 use argvus_tui::confirm::{ConfirmDialog, draw_confirm};
-use argvus_tui::picker;
+use argvus_tui::{picker, screen};
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Margin, Rect};
 use ratatui::style::{Modifier, Style, Stylize};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, BorderType, Clear, List, ListItem, ListState, Paragraph, Wrap};
+use ratatui::widgets::{
+  Block, BorderType, Borders, Clear, List, ListItem, ListState, Paragraph, Wrap,
+};
 
 pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) {
   // Filled again by the task page when it is drawn.
@@ -33,7 +35,11 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) {
     );
     return;
   }
-  let inner = area.inner(Margin::new(1, 0));
+  let inner = if app.page == Page::Task && app.task_form.is_some() {
+    area.inner(Margin::new(1, 0))
+  } else {
+    screen::draw_frame(frame, area, theme).inner(Margin::new(1, 0))
+  };
   let footer_hints = hints::footer(app);
   let footer_labels: Vec<(&str, &str)> = footer_hints
     .iter()
@@ -62,9 +68,8 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) {
     Some(&totals),
   );
   match (app.page, &app.task_form) {
-    // The whole width, so the text starts at the first column and the
-    // terminal's selection copies no margin with it.
     (Page::Task, Some(form)) => {
+      // Keep the editor at column zero for copying text without a margin.
       let wide = Rect {
         x: area.x,
         width: area.width,
@@ -191,18 +196,13 @@ fn footer_height(hints: &[(&str, &str)], width: u16) -> u16 {
 }
 
 pub(crate) fn panel<'a>(theme: &Theme, title: String, focused: bool) -> Block<'a> {
-  let corners = if theme.rounded_corners {
-    BorderType::Rounded
-  } else {
-    BorderType::Plain
-  };
   let border = if focused {
     theme.border_active
   } else {
     theme.border
   };
-  Block::bordered()
-    .border_type(corners)
+  Block::new()
+    .borders(Borders::TOP)
     .border_style(Style::new().fg(border))
     .title(Span::styled(format!(" {title} "), Style::new().bold()))
 }
@@ -353,14 +353,18 @@ fn board_item<'a>(app: &App, row: BoardRow, theme: &Theme, width: usize) -> List
     BoardRow::Task(id) => {
       let task = view.task(id);
       let title = task.map_or(String::new(), |task| task.title.clone());
-      let mut lines = vec![Line::raw(format!("  [ ] {}", fit(&title, 8)))];
+      let mut lines = vec![Line::raw(format!(
+        "  {} {}",
+        checkbox_mark(false),
+        fit(&title, 6)
+      ))];
       // The first line of the description, plain, as the window shows it
       // under the title.
       if let Some(excerpt) = task
         .and_then(|task| task.description.as_deref())
         .and_then(description_excerpt)
       {
-        lines.push(Line::styled(format!("      {}", fit(&excerpt, 10)), muted));
+        lines.push(Line::styled(format!("    {}", fit(&excerpt, 8)), muted));
       }
       ListItem::new(lines)
     }
@@ -396,8 +400,11 @@ fn board_item<'a>(app: &App, row: BoardRow, theme: &Theme, width: usize) -> List
         .task(id)
         .map_or(String::new(), |task| task.title.clone());
       ListItem::new(Line::from(vec![
-        Span::styled("    [x] ", Style::new().fg(theme.success)),
-        Span::styled(fit(&title, 10), muted.add_modifier(Modifier::CROSSED_OUT)),
+        Span::styled(
+          format!("  {} ", checkbox_mark(true)),
+          Style::new().fg(theme.accent),
+        ),
+        Span::styled(fit(&title, 6), muted.add_modifier(Modifier::CROSSED_OUT)),
       ]))
     }
     BoardRow::AddSection => ListItem::new(Line::styled(

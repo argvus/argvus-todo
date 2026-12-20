@@ -473,7 +473,7 @@ fn v_shows_the_formatted_description() {
   press(&mut app, KeyCode::Char('v'));
   assert!(matches!(app.overlay, Some(Overlay::Description { .. })));
   let shown = screen(&app, 100, 30);
-  for expected in ["Plan", "• bold item", "[x] done"] {
+  for expected in ["Plan", "• bold item", "󰱒 done"] {
     assert!(shown.contains(expected), "{expected} missing");
   }
   assert!(!shown.contains("**"), "the markup is not shown");
