@@ -43,9 +43,9 @@ const EXTRA_CSS: &str = "
   .argvus-picker row.todo-task .row-title { font-weight: normal; }
   .argvus-picker row.todo-task .detail { opacity: .6; font-size: 13px; }
   .argvus-picker row.todo-done .row-title { text-decoration: line-through; opacity: .5; }
-  .argvus-picker .todo-board check { background: transparent; background-image: none; box-shadow: none; border: 1px solid alpha(currentColor, .45); border-radius: 3px; min-width: 14px; min-height: 14px; color: inherit; }
+  .argvus-picker .todo-board check { background: transparent; background-image: none; box-shadow: none; border: 1px solid alpha(currentColor, .45); border-radius: 2px; min-width: 14px; min-height: 14px; color: inherit; }
   .argvus-picker .todo-board check:hover { border-color: alpha(currentColor, .8); }
-  .argvus-picker row.todo-done check { opacity: .55; }
+  .argvus-picker .todo-board check:checked { border-color: currentColor; }
   .argvus-picker row.todo-toggle .row-title { font-weight: normal; font-size: 13px; opacity: .6; }
   .argvus-picker row.todo-toggle .row-icon { opacity: .6; -gtk-icon-size: 12px; }
   .argvus-picker row.todo-info { opacity: .45; font-style: italic; font-size: 13px; }
@@ -54,6 +54,7 @@ const EXTRA_CSS: &str = "
   .argvus-picker row.todo-add .row-title { font-weight: normal; opacity: .75; }
   .argvus-picker button.todo-action, .argvus-picker menubutton.todo-action > button { padding: 2px; min-width: 26px; min-height: 26px; color: inherit; background: none; box-shadow: none; }
   .argvus-picker button.todo-action:hover, .argvus-picker menubutton.todo-action > button:hover { background: alpha(currentColor, .1); }
+  .argvus-picker button.todo-action:focus-visible, .argvus-picker menubutton.todo-action > button:focus-visible { background: alpha(currentColor, .16); outline: 1px solid currentColor; outline-offset: -1px; }
   .argvus-picker .accent-editor textview { border: 1px solid alpha(currentColor, .35); border-radius: 6px; padding: 6px; background: transparent; }
   .argvus-picker .accent-editor textview text { background: transparent; color: inherit; }
   .argvus-picker popover button { padding: 4px 12px; }
