@@ -13,6 +13,7 @@ use argvus_todo_tui::{
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
+use ratatui::buffer::Buffer;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -906,4 +907,191 @@ fn accented_letters_are_typed_and_saved() {
   let task = &app.view.as_ref().expect("view").sections[0].active[0];
   assert_eq!(task.title, "first ação é");
   assert_eq!(task.description.as_deref(), Some("Ãü ç"));
+}
+
+/// Fills the store with one project whose sections have the given names and
+/// numbers of pending and completed tasks, all collapsed.
+fn board(app: &mut App, project: &str, sections: &[(&str, usize, usize)]) {
+  let project = app.store.create_project(project).expect("project").id;
+  for &(name, pending, completed) in sections {
+    let section = app.store.create_section(project, name).expect("section").id;
+    for index in 0..pending + completed {
+      let task = app
+        .store
+        .create_task(section, &format!("task {index}"), None)
+        .expect("task");
+      if index >= pending {
+        app.store.toggle_task(task.id).expect("complete");
+      }
+    }
+  }
+  app
+    .store
+    .set_sections_collapsed(project, true)
+    .expect("collapse");
+  app.reload();
+}
+
+fn draw(app: &App, theme: &argvus_theme::Theme, width: u16, height: u16) -> Buffer {
+  let mut terminal = Terminal::new(TestBackend::new(width, height)).expect("terminal");
+  terminal
+    .draw(|frame| argvus_todo_tui::draw_for_test(frame, app, theme))
+    .expect("draw");
+  terminal.backend().buffer().clone()
+}
+
+/// The symbols of row `y`, one per cell.
+fn row_cells(buffer: &Buffer, y: u16) -> Vec<&str> {
+  (0..buffer.area.width)
+    .map(|x| buffer[(x, y)].symbol())
+    .collect()
+}
+
+/// The row that shows `text`.
+fn row_of(buffer: &Buffer, text: &str) -> u16 {
+  (0..buffer.area.height)
+    .find(|y| row_cells(buffer, *y).concat().contains(text))
+    .unwrap_or_else(|| panic!("{text:?} is not on the screen"))
+}
+
+/// The cells of row `y`, from `from` on, that show a digit.
+fn digits(buffer: &Buffer, y: u16, from: u16) -> Vec<(u16, String)> {
+  (from..buffer.area.width)
+    .filter(|x| {
+      buffer[(*x, y)]
+        .symbol()
+        .chars()
+        .all(|character| character.is_ascii_digit())
+    })
+    .map(|x| (x, buffer[(x, y)].symbol().to_owned()))
+    .collect()
+}
+
+#[test]
+fn section_counts_are_aligned_and_colored_by_state() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  let long = "A very long section name ".repeat(4);
+  board(
+    &mut app,
+    "ARGVUS",
+    &[
+      ("Selected", 1, 1),
+      ("Plain", 2, 0),
+      ("セクション", 0, 3),
+      (long.trim(), 4, 5),
+    ],
+  );
+  let theme = argvus_theme::Theme::load();
+  let buffer = draw(&app, &theme, 100, 30);
+  let sidebar = 26;
+  let rows: Vec<Vec<(u16, String)>> = ["Plain", "セ", "A very long"]
+    .iter()
+    .map(|name| digits(&buffer, row_of(&buffer, name), sidebar))
+    .collect();
+  let numbers: Vec<Vec<&str>> = rows
+    .iter()
+    .map(|row| row.iter().map(|(_, digit)| digit.as_str()).collect())
+    .collect();
+  assert_eq!(numbers, [["2", "0"], ["0", "3"], ["4", "5"]]);
+  let columns = [rows[0][0].0, rows[0][1].0];
+  for row in &rows {
+    assert_eq!([row[0].0, row[1].0], columns, "{rows:?}");
+  }
+  // The numbers end under the end of their titles.
+  let header = row_cells(&buffer, row_of(&buffer, "Section  ")).concat();
+  for (title, column) in ["Pending", "Completed"].iter().zip(columns) {
+    let end = header.rfind(title).expect("title") + title.len();
+    let end = header[..end].chars().count() - 1;
+    assert_eq!(end, usize::from(column), "{title}");
+  }
+  let plain = row_of(&buffer, "Plain");
+  let japanese = row_of(&buffer, "セ");
+  assert_eq!(buffer[(columns[0], plain)].fg, theme.warning);
+  assert_eq!(buffer[(columns[1], plain)].fg, theme.muted, "zero");
+  assert_eq!(buffer[(columns[0], japanese)].fg, theme.muted, "zero");
+  assert_eq!(buffer[(columns[1], japanese)].fg, theme.success);
+
+  // The selected row of the pane with the keyboard uses the selection colors.
+  press(&mut app, KeyCode::Tab);
+  let buffer = draw(&app, &theme, 100, 30);
+  let selected = &buffer[(columns[0], row_of(&buffer, "Selected"))];
+  assert_eq!(selected.fg, theme.selected_foreground);
+  assert_eq!(selected.bg, theme.selected_background);
+}
+
+#[test]
+fn the_header_and_the_project_show_their_totals_and_progress() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  board(&mut app, "ARGVUS", &[("One", 2, 25)]);
+  board(&mut app, "Other", &[("Two", 4, 2)]);
+  let rows = screen_rows(&app, 100, 30);
+  assert!(rows[1].contains("Pending 6   Completed 27   Total 33"));
+  assert!(
+    rows
+      .iter()
+      .any(|row| row.contains("Pending 2   Completed 25   Total 27"))
+  );
+  assert!(rows.iter().any(|row| row.contains("█▊  93% complete")));
+  // Without room for the summary, the percentage goes to the title.
+  let rows = screen_rows(&app, 60, 18);
+  assert!(rows.iter().any(|row| row.contains("ARGVUS · 93%")));
+  assert!(!rows.iter().any(|row| row.contains('█')));
+}
+
+#[test]
+fn rules_join_the_frame_except_in_the_task_editor() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  // The divider starts at the header and ends at the footer, also with a
+  // status message.
+  select(&mut app, |row| matches!(row, BoardRow::Task(_)));
+  press(&mut app, KeyCode::Char('v'));
+  assert!(app.status.is_some());
+  let theme = argvus_theme::Theme::load();
+  let buffer = draw(&app, &theme, 100, 30);
+  let find = |symbol: &str| {
+    (0..30)
+      .flat_map(|y| (0..100).map(move |x| (x, y)))
+      .filter(|position| buffer[*position].symbol() == symbol)
+      .collect::<Vec<_>>()
+  };
+  let (top, bottom) = (find("┬"), find("┴"));
+  assert_eq!((top.len(), bottom.len()), (1, 1));
+  let ((x, first), (last_x, last)) = (top[0], bottom[0]);
+  assert_eq!(x, last_x);
+  assert!((first + 1..last).all(|y| buffer[(x, y)].symbol() == "│"));
+  assert_eq!(find("├"), [(0, first), (0, last)]);
+  assert_eq!(find("┤"), [(99, first), (99, last)]);
+
+  edit_first_task(&mut app);
+  let shown = screen(&app, 100, 30);
+  assert!(!shown.contains(['├', '┤', '┬', '┴', '│']));
+}
+
+#[test]
+fn the_selected_task_stays_in_view_at_every_size() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  for index in 0..40 {
+    press(&mut app, KeyCode::Char('n'));
+    type_text(&mut app, &format!("extra {index}"));
+    press(&mut app, KeyCode::Enter);
+  }
+  for (width, height) in [(60, 18), (80, 24), (100, 30), (160, 45)] {
+    let rows = screen_rows(&app, width, height);
+    assert!(
+      rows
+        .iter()
+        .any(|row| row.contains('›') && row.contains("extra 39")),
+      "{width}x{height}: {rows:#?}"
+    );
+    assert!(
+      rows.iter().any(|row| row.contains("Quit")),
+      "{width}x{height}: the footer ends with Quit: {rows:#?}"
+    );
+  }
 }

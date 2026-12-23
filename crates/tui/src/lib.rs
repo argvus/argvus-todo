@@ -6,6 +6,7 @@
 //! command line shows up here within a tick.
 
 mod app;
+mod board_page;
 mod clipboard;
 mod draw;
 mod field;
