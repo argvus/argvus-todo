@@ -14,6 +14,7 @@ path = "src/lib.rs"
 
 [dependencies]
 argvus-todo-core.workspace = true
+argvus-theme.workspace = true
 argvus-theme-selector.workspace = true
 gtk.workspace = true
 log.workspace = true

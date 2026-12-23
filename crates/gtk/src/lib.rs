@@ -5,6 +5,7 @@
 //! The quick-add overlay is a layer-shell surface. Both only call
 //! `argvus-todo-core`; this crate builds widgets and maps keys.
 
+mod board_header;
 mod markdown;
 mod pages;
 mod quick_add;

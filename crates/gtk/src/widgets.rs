@@ -1,6 +1,14 @@
 //! Small widget builders shared by the window and the quick-add overlay.
 
+use argvus_theme::Theme;
 use gtk::prelude::*;
+
+/// Space between the parts of a row, and between the titles of its columns.
+pub const ROW_SPACING: i32 = 12;
+
+/// Room at the end of the board for its scrollbar, which would cover the row
+/// buttons; the column titles leave the same room.
+pub const SCROLLBAR_ROOM: i32 = 14;
 
 /// CSS for what the shared picker frame does not style. Colors come from the
 /// theme (`currentColor`, the picker's accent on selected rows); the error red
@@ -27,19 +35,22 @@ const EXTRA_CSS: &str = "
   .argvus-picker .todo-sidebar row.todo-utility { margin-top: 4px; }
   .argvus-picker .todo-count { min-width: 24px; }
   .argvus-picker .todo-sidebar row.todo-separated { margin-top: 10px; }
-  .argvus-picker .todo-sidebar row.todo-separated:not(:selected) { border-top-color: alpha(currentColor, .12); }
-  .argvus-picker .todo-count { opacity: .55; }
-  .argvus-picker row:selected .todo-count { opacity: .9; }
+  .argvus-picker .todo-sidebar row.todo-separated:not(:selected):not(:first-child) { border-top-color: alpha(currentColor, .22); }
+  .argvus-picker .todo-zero { opacity: .55; }
 
-  .argvus-picker .todo-project-header { padding: 2px 10px 14px; border-bottom: 1px solid alpha(currentColor, .12); margin-bottom: 6px; }
+  .argvus-picker .todo-project-header { padding: 2px 10px 10px; }
   .argvus-picker .todo-project-header .row-icon { -gtk-icon-size: 32px; }
-  .argvus-picker .todo-counts { opacity: .6; }
+  .argvus-picker .todo-progress-line { padding: 0 10px 14px; }
+  .argvus-picker .todo-progress trough, .argvus-picker .todo-progress progress { min-height: 10px; border: none; border-radius: 3px; box-shadow: none; background-image: none; }
+  .argvus-picker .todo-progress trough { background-color: alpha(currentColor, .2); }
+  .argvus-picker .todo-progress progress { margin: 0; background-color: currentColor; }
+  .argvus-picker .todo-column-titles { padding: 8px 11px; border-top: 1px solid alpha(currentColor, .22); border-bottom: 1px solid alpha(currentColor, .22); }
+  .argvus-picker .todo-column-titles label { font-weight: bold; opacity: .65; }
+  .argvus-picker .todo-column { min-width: 120px; }
+  .argvus-picker row .todo-column { font-weight: bold; }
 
-  .argvus-picker .todo-board list row.todo-section { margin-top: 10px; padding-top: 10px; }
-  .argvus-picker .todo-board list row.todo-section:first-child { margin-top: 0; }
-  .argvus-picker .todo-board list row.todo-section:not(:selected):not(:first-child) { border-top-color: alpha(currentColor, .12); }
+  .argvus-picker .todo-board list row.todo-section:not(:selected):not(:first-child) { border-top-color: alpha(currentColor, .22); }
   .argvus-picker row.todo-section .row-title { font-weight: bold; }
-  .argvus-picker .todo-section-counts { opacity: .5; }
   .argvus-picker row.todo-task .row-title { font-weight: normal; }
   .argvus-picker row.todo-task .detail { opacity: .6; font-size: 13px; }
   .argvus-picker row.todo-done .row-title { text-decoration: line-through; opacity: .5; }
@@ -49,15 +60,15 @@ const EXTRA_CSS: &str = "
   .argvus-picker row.todo-toggle .row-title { font-weight: normal; font-size: 13px; opacity: .6; }
   .argvus-picker row.todo-toggle .row-icon { opacity: .6; -gtk-icon-size: 12px; }
   .argvus-picker row.todo-info { opacity: .45; font-style: italic; font-size: 13px; }
-  .argvus-picker .todo-board list row.todo-add { margin-top: 10px; }
-  .argvus-picker .todo-board list row.todo-add:not(:selected) { border-top-color: alpha(currentColor, .12); }
+  .argvus-picker .todo-board list row.todo-add:not(:selected) { border-top-color: alpha(currentColor, .22); }
   .argvus-picker row.todo-add .row-title { font-weight: normal; opacity: .75; }
   .argvus-picker button.todo-action, .argvus-picker menubutton.todo-action > button { padding: 2px; min-width: 26px; min-height: 26px; color: inherit; background: none; box-shadow: none; }
   .argvus-picker button.todo-action:hover, .argvus-picker menubutton.todo-action > button:hover { background: alpha(currentColor, .1); }
   .argvus-picker button.todo-action:focus-visible, .argvus-picker menubutton.todo-action > button:focus-visible { background: alpha(currentColor, .16); outline: 1px solid currentColor; outline-offset: -1px; }
   .argvus-picker .accent-editor textview { border: 1px solid alpha(currentColor, .35); border-radius: 6px; padding: 6px; background: transparent; }
   .argvus-picker .accent-editor textview text { background: transparent; color: inherit; }
-  .argvus-picker popover button { padding: 4px 12px; }
+  .argvus-picker popover button { padding: 4px 12px; color: inherit; background: none; }
+  .argvus-picker popover button:hover, .argvus-picker popover button:focus-visible { background: alpha(currentColor, .12); }
 
   .argvus-picker row.todo-task .todo-markdown { opacity: .7; font-size: 13px; }
   .argvus-picker row.todo-done .todo-markdown { opacity: .45; }
@@ -65,7 +76,7 @@ const EXTRA_CSS: &str = "
   .argvus-picker .todo-markdown-hint { opacity: .55; font-size: 12px; }
   .argvus-picker .accent-editor stackswitcher button { padding: 2px 12px; min-height: 24px; opacity: .7; }
   .argvus-picker .accent-editor stackswitcher button:checked { opacity: 1; background: alpha(currentColor, .16); border-color: alpha(currentColor, .6); font-weight: bold; }
-  .argvus-picker button.todo-collapse-all { padding: 2px 10px; }
+  .argvus-picker button.todo-header-button { padding: 5px 14px; border: 1px solid alpha(currentColor, .45); border-radius: 3px; }
   .argvus-picker .todo-markdown link, .argvus-picker .todo-preview-text link { color: inherit; }
   .argvus-picker row.todo-task check { margin-top: 2px; }
 
@@ -84,7 +95,18 @@ const EXTRA_CSS: &str = "
 
 pub fn install_css(window: &gtk::Window) {
   let provider = gtk::CssProvider::new();
-  provider.load_from_string(EXTRA_CSS);
+  // The colors the terminal interface gives the same counts. Both have a
+  // light and a dark variant, picked by the theme. The menus take the theme
+  // too: GTK's own light or dark setting can differ from it, which left light
+  // text on a light menu.
+  let theme = Theme::load();
+  provider.load_from_string(&format!(
+    "{EXTRA_CSS}
+  .argvus-picker .todo-pending {{ color: {}; }}
+  .argvus-picker .todo-completed {{ color: {}; }}
+  .argvus-picker popover > contents, .argvus-picker popover > arrow {{ background: {}; color: {}; border: 1px solid {}; }}",
+    theme.warning, theme.success, theme.background, theme.foreground, theme.border
+  ));
   gtk::style_context_add_provider_for_display(
     &WidgetExt::display(window),
     &provider,

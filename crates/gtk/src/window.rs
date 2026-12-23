@@ -2,6 +2,7 @@
 //! editing, confirming, backups and settings. All data goes through the
 //! shared `Store`; this module builds widgets and maps keys and clicks.
 
+use crate::board_header::{self, BoardHeader};
 use crate::markdown;
 use crate::pages::{self, BACKUPS, CONFIRM, ConfirmPage, EDIT, EditPage, ListPage, MAIN, SETTINGS};
 use crate::widgets::{self, MenuItem};
@@ -13,7 +14,8 @@ use argvus_todo_core::paths::Paths;
 use argvus_todo_core::prompts::{self, Prompt};
 use argvus_todo_core::texts::Texts;
 use argvus_todo_core::{
-  Direction, Error, ProjectId, ProjectSummary, ProjectView, SectionId, Store, TaskId, export,
+  Counts, Direction, Error, ProjectId, ProjectSummary, ProjectView, SectionId, SectionView, Store,
+  TaskId, export,
 };
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
@@ -115,10 +117,7 @@ pub struct Ui {
   pages: gtk::Stack,
   sidebar: gtk::ListBox,
   board: gtk::ListBox,
-  board_title: gtk::Label,
-  board_counts: gtk::Label,
-  /// "Collapse all" or "Expand all" in the project header.
-  collapse_all: gtk::Button,
+  header: BoardHeader,
   notice: gtk::Label,
   footer: gtk::Box,
   edit: EditPage,
@@ -168,29 +167,11 @@ impl Ui {
     let board = gtk::ListBox::builder()
       .selection_mode(gtk::SelectionMode::Single)
       .build();
-    let board_title = widgets::label("", "heading");
-    let board_counts = widgets::label("", "todo-counts");
-    let project_icon = gtk::Image::from_icon_name("folder-symbolic");
-    project_icon.add_css_class("row-icon");
-    project_icon.set_valign(gtk::Align::Center);
-    let titles = gtk::Box::new(gtk::Orientation::Vertical, 2);
-    titles.set_hexpand(true);
-    titles.append(&board_title);
-    titles.append(&board_counts);
-    let collapse_all = gtk::Button::builder()
-      .has_frame(false)
-      .focusable(false)
-      .valign(gtk::Align::Center)
-      .css_classes(["todo-action", "todo-collapse-all"])
-      .build();
-    let project_header = gtk::Box::new(gtk::Orientation::Horizontal, 14);
-    project_header.add_css_class("todo-project-header");
-    project_header.append(&project_icon);
-    project_header.append(&titles);
-    project_header.append(&collapse_all);
+    let header = BoardHeader::new(&texts);
+    board.set_margin_end(widgets::SCROLLBAR_ROOM);
     let board_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
     board_box.add_css_class("todo-board");
-    board_box.append(&project_header);
+    board_box.append(&header.root);
     board_box.append(&picker::scroll(&board));
 
     let paned = gtk::Paned::builder()
@@ -234,9 +215,7 @@ impl Ui {
       pages: stack,
       sidebar,
       board,
-      board_title,
-      board_counts,
-      collapse_all,
+      header,
       notice,
       footer,
       edit,
@@ -368,9 +347,15 @@ impl Ui {
     });
 
     let ui = Rc::downgrade(self);
-    self.collapse_all.connect_clicked(move |_| {
+    self.header.collapse_all.connect_clicked(move |_| {
       if let Some(ui) = ui.upgrade() {
         ui.toggle_all_sections();
+      }
+    });
+    let ui = Rc::downgrade(self);
+    self.header.new_section.connect_clicked(move |_| {
+      if let Some(ui) = ui.upgrade() {
+        ui.new_section();
       }
     });
 
@@ -588,14 +573,14 @@ impl Ui {
         "list-add-symbolic",
         "project.new",
         "p",
-        "todo-utility",
+        "todo-separated",
       ),
       (
         SidebarRow::Backups,
         "document-save-symbolic",
         "backup.title",
         "b",
-        "todo-separated",
+        "todo-utility",
       ),
       (
         SidebarRow::Settings,
@@ -637,30 +622,17 @@ impl Ui {
       } else {
         "project.none_selected"
       };
-      self.board_title.set_text(&self.texts.tr("app.name"));
-      self.board_counts.set_text(&self.texts.tr(hint));
-      self.collapse_all.set_visible(false);
+      self
+        .header
+        .show_hint(&self.texts.tr("app.name"), &self.texts.tr(hint));
       drop(state);
       self.state.borrow_mut().board_rows.clear();
       return;
     };
-    self.board_title.set_text(&view.project.name);
-    self
-      .board_counts
-      .set_text(&prompts::counts(&self.texts, view.counts()));
+    self.header.show_project(&self.texts, view);
     self
       .board
       .update_property(&[gtk::accessible::Property::Label(&view.project.name)]);
-    let label = self.texts.tr(if board::collapse_all_target(view) {
-      "section.collapse_all"
-    } else {
-      "section.expand_all"
-    });
-    self.collapse_all.set_label(&label);
-    self
-      .collapse_all
-      .set_tooltip_text(Some(&format!("{label} (Shift+C)")));
-    self.collapse_all.set_visible(!view.sections.is_empty());
     // A "+" on each section header adds a task (and `n` does), so the window
     // leaves out the per-section "Add task" rows of the shared board.
     let rows: Vec<BoardRow> = board::rows(view, |id| {
@@ -709,16 +681,7 @@ impl Ui {
       BoardRow::Section(id) => {
         let section = view.section(id);
         let name = section.map_or(String::new(), |section| section.section.name.clone());
-        let (pending, completed) = section.map_or((0, 0), |section| {
-          (section.active.len(), section.completed.len())
-        });
-        let counts = texts.tr_args(
-          "counts.section",
-          [
-            ("pending", pending.to_string()),
-            ("completed", completed.to_string()),
-          ],
-        );
+        let counts = section.map_or(Counts::default(), SectionView::counts);
         let collapsed = section.is_some_and(|section| section.section.collapsed);
         // Only a sign of the state: a click anywhere on the header collapses
         // or expands it. CSS turns the arrow to the side when collapsed.
@@ -735,9 +698,7 @@ impl Ui {
           chevron.add_css_class("turning");
         }
         let title = widgets::label(&name, "row-title");
-        title.set_hexpand(false);
-        let detail = widgets::label(&counts, "todo-section-counts");
-        detail.set_hexpand(true);
+        title.set_hexpand(true);
         let ui = Rc::downgrade(self);
         let add = widgets::action_button("list-add-symbolic", &texts.tr("task.new"), move || {
           if let Some(ui) = ui.upgrade() {
@@ -758,16 +719,31 @@ impl Ui {
           &texts.tr("section.menu"),
           self.section_actions(id, collapsed),
         );
-        let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        let actions = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        actions.append(&add);
+        actions.append(&rename);
+        actions.append(&menu);
+        // The numbers alone do not say what they count.
+        let description = texts.tr_args(
+          "counts.section",
+          [
+            ("pending", counts.pending.to_string()),
+            ("completed", counts.completed.to_string()),
+          ],
+        );
+        let content = gtk::Box::new(gtk::Orientation::Horizontal, widgets::ROW_SPACING);
         content.append(&chevron);
         content.append(&title);
-        content.append(&detail);
-        content.append(&add);
-        content.append(&rename);
-        content.append(&menu);
+        self
+          .header
+          .columns
+          .append_section(&content, counts, &description, &actions);
         let widget = gtk::ListBoxRow::builder().child(&content).build();
         widget.add_css_class("todo-section");
-        widget.update_property(&[gtk::accessible::Property::Label(&name)]);
+        widget.update_property(&[
+          gtk::accessible::Property::Label(&name),
+          gtk::accessible::Property::Description(&description),
+        ]);
         widget.update_state(&[gtk::accessible::State::Expanded(Some(!collapsed))]);
         // A right click anywhere on the header collapses or expands it.
         let click = gtk::GestureClick::builder()
@@ -785,7 +761,7 @@ impl Ui {
           });
         });
         widget.add_controller(click);
-        widgets::contextual(&widget, vec![add.upcast(), rename.upcast(), menu.upcast()]);
+        widgets::contextual(&widget, vec![actions.upcast()]);
         widget
       }
       BoardRow::Task(id) | BoardRow::CompletedTask(id) => {
@@ -794,10 +770,15 @@ impl Ui {
         };
         let done = task.is_completed();
         // At the top, beside the title, when a description follows it.
+        let align = if task.description.is_some() {
+          gtk::Align::Start
+        } else {
+          gtk::Align::Center
+        };
         let check = gtk::CheckButton::builder()
           .active(done)
           .focusable(false)
-          .valign(gtk::Align::Start)
+          .valign(align)
           .tooltip_text(texts.tr(if done {
             "task.restore"
           } else {
@@ -816,6 +797,7 @@ impl Ui {
         });
         let labels = gtk::Box::new(gtk::Orientation::Vertical, 2);
         labels.set_hexpand(true);
+        labels.set_valign(align);
         labels.append(&widgets::label(&task.title, "row-title"));
         if let Some(description) = &task.description {
           let detail = markdown::label("todo-markdown");
@@ -894,6 +876,7 @@ impl Ui {
     let pending = summary.counts.pending;
     let count = widgets::label(&pending.to_string(), "todo-count");
     count.set_xalign(1.0);
+    board_header::set_count_color(&count, pending, "todo-pending");
     count.set_tooltip_text(Some(
       &self
         .texts
