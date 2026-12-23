@@ -13,7 +13,8 @@ crates/
   gtk/     argvus-todo-gtk: GTK 4 window (window.rs, pages.rs, widgets.rs)
            and the quick-add overlay (quick_add.rs)
   tui/     argvus-todo-tui: Ratatui interface (app.rs state and keys,
-           draw.rs rendering, hints.rs footer hints)
+           draw.rs rendering, hints.rs footer hints, mouse.rs the mouse
+           in the task editor)
   main/    argvus-todo: binary, clap command line (main.rs) and the choice
            of interface (commands.rs)
 packaging/
@@ -88,7 +89,7 @@ The tests live next to the code they check:
 - `crates/core/tests/export.rs`: JSON export and import.
 - `crates/core/tests/catalogs.rs`: every locale catalog has every key of the English catalog, and every key used in the sources exists in the English catalog.
 - `crates/main/tests/cli.rs`: the command line (for example help and version).
-- `crates/tui/tests/app.rs`: the terminal interface behavior.
+- `crates/tui/tests/app.rs`: the terminal interface behavior, including the mouse in the task editor.
 
 Run them all with `make test`, or a single crate with `cargo test -p argvus-todo-core`.
 
@@ -153,6 +154,12 @@ The database is `data/argvus-todo.db` under the data root (see the user guide). 
 ## Markdown descriptions
 
 `crates/core/src/markdown.rs` parses a task description with pulldown-cmark 0.13 (CommonMark, strikethrough and task lists; raw HTML stays literal text) into toolkit-neutral blocks. `crates/gtk/src/markdown.rs` renders the blocks as Pango markup, with every text escaped, and `crates/tui/src/markdown.rs` styles them as terminal lines. Only `http`, `https` and `mailto` links are clickable. The stored description is the raw Markdown.
+
+## Terminal interface mouse
+
+The TUI takes the mouse only while the task editor is open (`crates/tui/src/lib.rs`, `MouseReports`); on every other page the terminal keeps it. It asks for presses and releases (1000), motion with a button down (1002) and coordinates without a limit (1006). It does not use crossterm's `EnableMouseCapture`, whose 1003 mode reports every move with no button down and would wake the loop each time the pointer crosses the window.
+
+A frame is drawn only when the selection or the scroll changes, and at most about 60 times a second for the mouse (`MOUSE_FRAME`), since a fast drag sends more events than a screen can show. `Field::rows` keeps the rows it found for the current text and width, because a drag asks for them at every move and every frame. Code that changes a field's text must drop them, as `Field::edit` and `Field::restore` do. Finding the rows stays a single pass over the text, since typing does it on every key.
 
 ## Translations
 
