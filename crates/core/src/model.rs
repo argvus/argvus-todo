@@ -128,6 +128,27 @@ impl Counts {
   pub fn total(&self) -> usize {
     self.pending + self.completed
   }
+
+  /// How much is completed, rounded. 100 only when nothing is pending, and 0
+  /// only when nothing is completed.
+  pub fn percent_complete(&self) -> usize {
+    self.progress(100)
+  }
+
+  /// The completed part on a scale of `length` steps. A bar drawn with it is
+  /// full only when nothing is pending, and empty only when nothing is
+  /// completed.
+  pub fn progress(&self, length: usize) -> usize {
+    let total = self.total();
+    if self.completed == 0 {
+      return 0;
+    }
+    if self.pending == 0 {
+      return length;
+    }
+    let steps = (self.completed * length + total / 2) / total;
+    steps.clamp(1, length.saturating_sub(1).max(1))
+  }
 }
 
 /// A project with its task counts, as the project list shows it.
@@ -232,5 +253,34 @@ mod tests {
       completed: 3,
     };
     assert_eq!(counts.total(), 5);
+  }
+
+  #[test]
+  fn progress_is_whole_only_when_nothing_is_pending() {
+    for (pending, completed, percent) in [
+      (0, 0, 0),
+      (5, 0, 0),
+      (2, 25, 93),
+      (1, 999, 99),
+      (999, 1, 1),
+      (0, 3, 100),
+    ] {
+      assert_eq!(
+        Counts { pending, completed }.percent_complete(),
+        percent,
+        "{pending} pending, {completed} completed"
+      );
+    }
+  }
+
+  #[test]
+  fn a_progress_bar_always_shows_what_is_left() {
+    for (pending, completed, steps) in [(1, 999, 9), (999, 1, 1), (0, 1, 10), (0, 0, 0)] {
+      assert_eq!(
+        Counts { pending, completed }.progress(10),
+        steps,
+        "{pending} pending, {completed} completed"
+      );
+    }
   }
 }

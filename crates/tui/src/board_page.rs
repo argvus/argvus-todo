@@ -87,30 +87,11 @@ pub(crate) fn counts_line(
   Line::from(spans)
 }
 
-/// How much of the project is completed, rounded. 100 only when nothing is
-/// pending, and 0 only when nothing is completed.
-fn percent_complete(counts: Counts) -> usize {
-  scaled_progress(counts, 100)
-}
-
-/// The completed part of `counts` on a scale of `length` steps.
-fn scaled_progress(counts: Counts, length: usize) -> usize {
-  let total = counts.total();
-  if total == 0 || counts.completed == 0 {
-    return 0;
-  }
-  if counts.pending == 0 {
-    return length;
-  }
-  let steps = (counts.completed * length + total / 2) / total;
-  steps.clamp(1, length.saturating_sub(1).max(1))
-}
-
 fn progress_line(texts: &Texts, theme: &Theme, counts: Counts, width: usize) -> Line<'static> {
   let label = progress_label(texts, counts);
   let room = width.saturating_sub(display_width(&label) + 2);
   let length = (room / BAR_SEGMENT_WIDTH).min(MAX_BAR_SEGMENTS);
-  let done = scaled_progress(counts, length).min(length);
+  let done = counts.progress(length).min(length);
   Line::from(vec![
     Span::styled(BAR_SEGMENT.repeat(done), Style::new().fg(theme.accent)),
     Span::styled(
@@ -124,7 +105,7 @@ fn progress_line(texts: &Texts, theme: &Theme, counts: Counts, width: usize) -> 
 fn progress_label(texts: &Texts, counts: Counts) -> String {
   texts.tr_args(
     "counts.progress",
-    [("percent", percent_complete(counts).to_string())],
+    [("percent", counts.percent_complete().to_string())],
   )
 }
 
@@ -341,7 +322,7 @@ fn draw_board(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     draw_summary(frame, area, app, view, theme)
   } else {
     // The progress moves to the title.
-    let progress = format!(" · {}%", percent_complete(view.counts()));
+    let progress = format!(" · {}%", view.counts().percent_complete());
     let room = usize::from(area.width).saturating_sub(display_width(&progress) + 3);
     let title = format!("{}{progress}", ellipsize(&view.project.name, room));
     let block = panel(theme, title, focused);
@@ -561,36 +542,6 @@ fn description_excerpt(description: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
   use super::*;
-
-  fn counts(pending: usize, completed: usize) -> Counts {
-    Counts { pending, completed }
-  }
-
-  #[test]
-  fn progress_is_whole_only_when_nothing_is_pending() {
-    for (pending, completed, percent) in [
-      (0, 0, 0),
-      (5, 0, 0),
-      (2, 25, 93),
-      (1, 999, 99),
-      (999, 1, 1),
-      (0, 3, 100),
-    ] {
-      assert_eq!(
-        percent_complete(counts(pending, completed)),
-        percent,
-        "{pending} pending, {completed} completed"
-      );
-    }
-  }
-
-  #[test]
-  fn the_bar_always_shows_what_is_left() {
-    assert_eq!(scaled_progress(counts(1, 999), 10), 9);
-    assert_eq!(scaled_progress(counts(999, 1), 10), 1);
-    assert_eq!(scaled_progress(counts(0, 1), 10), 10);
-    assert_eq!(scaled_progress(counts(0, 0), 10), 0);
-  }
 
   #[test]
   fn long_titles_shrink_to_icons_when_names_have_no_room() {
