@@ -258,6 +258,7 @@ dependencies = [
  "log",
  "ratatui",
  "tempfile",
+ "unicode-segmentation",
 ]
 
 [[package]]

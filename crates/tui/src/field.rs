@@ -7,11 +7,19 @@
 //! pasting replaces the selection, and Backspace or Delete removes it.
 //! Ctrl+Z undoes the last change and Ctrl+Y (or Ctrl+Shift+Z) redoes it; a
 //! word typed or a run of deletions is one change.
+//!
+//! The rows are needed for every frame and every move of the mouse, so they
+//! are kept while the text stays the same ([`Field::rows`]) and found in one
+//! pass over it. The grapheme helpers of `argvus_tui` read the whole text on
+//! each call: they suit one step of the cursor, not a loop over the text.
 
 use argvus_tui::text::{display_width, next_grapheme_boundary, previous_grapheme_boundary};
 use argvus_tui::text_editor::text_character;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use std::cell::RefCell;
 use std::ops::Range;
+use std::rc::Rc;
+use unicode_segmentation::UnicodeSegmentation;
 
 /// Cells a tab takes on screen.
 const TAB_WIDTH: usize = 4;
@@ -48,9 +56,20 @@ pub enum FieldOutcome {
   Submit,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// The rows of a text at a width.
+#[derive(Debug, Clone)]
+struct Layout {
+  width: usize,
+  rows: Rc<[Range<usize>]>,
+}
+
+#[derive(Debug, Clone)]
 pub struct Field {
   value: Vec<char>,
+  /// The rows found last: a drag asks for them at every move of the mouse
+  /// and every frame while the text stays the same. Dropped when `value`
+  /// changes ([`Field::edit`] and [`Field::restore`]).
+  layout: RefCell<Option<Layout>>,
   cursor: usize,
   /// The other end of the selection, when there is one.
   anchor: Option<usize>,
@@ -76,6 +95,7 @@ impl Field {
   fn new(text: &str, multiline: bool) -> Self {
     let mut field = Self {
       value: Vec::new(),
+      layout: RefCell::new(None),
       cursor: 0,
       anchor: None,
       column: None,
@@ -96,6 +116,11 @@ impl Field {
 
   pub fn chars(&self) -> &[char] {
     &self.value
+  }
+
+  /// Whether there is nothing to show: no text, or only spaces.
+  pub fn is_blank(&self) -> bool {
+    self.value.iter().all(|character| character.is_whitespace())
   }
 
   /// Where typed text goes, in characters.
@@ -120,6 +145,29 @@ impl Field {
     self.cursor = self.value.len();
     self.column = None;
     self.last_edit = Edit::Other;
+  }
+
+  /// Puts the cursor at `cursor`, with the characters between it and
+  /// `anchor` selected; the same position twice selects nothing. False when
+  /// both were already there.
+  pub fn select(&mut self, anchor: usize, cursor: usize) -> bool {
+    let before = (self.cursor, self.selection());
+    self.cursor = cursor.min(self.value.len());
+    self.anchor = Some(anchor.min(self.value.len()));
+    self.column = None;
+    self.last_edit = Edit::Other;
+    before != (self.cursor, self.selection())
+  }
+
+  /// The character on screen (all of its characters, with its accents) at
+  /// `row` and `column`, in cells, when the rows break at `width`. After the
+  /// end of a row it is empty, at that end; below the last row, at the end
+  /// of the text.
+  pub fn character_at(&self, row: usize, column: usize, width: usize) -> Range<usize> {
+    match self.rows(width).get(row) {
+      Some(row) => self.character_in(row.clone(), column),
+      None => self.value.len()..self.value.len(),
+    }
   }
 
   /// Goes back to the text before the last change; false when there is
@@ -248,6 +296,7 @@ impl Field {
     if self.value == before.value {
       return;
     }
+    self.layout.take();
     if kind == Edit::Other || kind != self.last_edit {
       self.undo.push(before);
       if self.undo.len() > UNDO_STEPS {
@@ -267,17 +316,33 @@ impl Field {
 
   fn restore(&mut self, snapshot: Snapshot) {
     self.value = snapshot.value;
+    self.layout.take();
     self.cursor = snapshot.cursor.min(self.value.len());
     self.anchor = None;
     self.column = None;
     self.last_edit = Edit::Other;
   }
 
+  /// The [`rows`] of the text at `width`, found again only when the text or
+  /// the width changed.
+  pub fn rows(&self, width: usize) -> Rc<[Range<usize>]> {
+    let mut layout = self.layout.borrow_mut();
+    if let Some(layout) = layout.as_ref().filter(|layout| layout.width == width) {
+      return Rc::clone(&layout.rows);
+    }
+    let rows: Rc<[Range<usize>]> = rows(&self.value, width).into();
+    *layout = Some(Layout {
+      width,
+      rows: Rc::clone(&rows),
+    });
+    rows
+  }
+
   /// The row and the column, in cells, where the cursor is drawn when the
   /// rows break at `width`. Past the end of a full row it goes to the start
   /// of the next one.
   pub fn cursor_position(&self, width: usize) -> (usize, usize) {
-    let rows = rows(&self.value, width);
+    let rows = self.rows(width);
     let row = row_of(&rows, self.cursor);
     let column = cells(&self.value[rows[row].start..self.cursor]);
     if column >= width.max(1) {
@@ -320,7 +385,7 @@ impl Field {
   /// The position one row up or down, at the kept column. From the first
   /// row Up goes to the start; from the last one Down goes to the end.
   fn vertical(&mut self, down: bool, width: usize) -> usize {
-    let rows = rows(&self.value, width);
+    let rows = self.rows(width);
     let current = row_of(&rows, self.cursor);
     let start = rows[current].start;
     let column = *self
@@ -340,26 +405,31 @@ impl Field {
 
   /// The position in `row` closest to `column`, without going past it.
   fn at_column(&self, row: Range<usize>, column: usize) -> usize {
+    let character = self.character_in(row.clone(), column);
     // The end of a row broken by the width is the start of the next row, so
     // stop before its last character to stay on this one.
     let wrapped = row.end < self.value.len() && self.value[row.end] != '\n';
-    let limit = if wrapped && row.end > row.start {
+    if wrapped && character.start == row.end && row.end > row.start {
       previous_grapheme_boundary(&self.value, row.end).max(row.start)
     } else {
-      row.end
-    };
-    let mut index = row.start;
-    let mut used = 0;
-    while index < limit {
-      let next = next_grapheme_boundary(&self.value, index).min(limit);
-      let width = cells(&self.value[index..next]);
-      if used + width > column {
-        break;
-      }
-      used += width;
-      index = next;
+      character.start
     }
-    index
+  }
+
+  /// The character on screen that covers `column` of `row`; empty, at the
+  /// end of the row, when the row is shorter.
+  fn character_in(&self, row: Range<usize>, column: usize) -> Range<usize> {
+    let mut start = row.start;
+    let mut used = 0;
+    for length in grapheme_lengths(&self.value[row.clone()]) {
+      let end = start + length;
+      used += cells(&self.value[start..end]);
+      if used > column {
+        return start..end;
+      }
+      start = end;
+    }
+    row.end..row.end
   }
 
   fn line_start(&self) -> usize {
@@ -410,32 +480,62 @@ pub fn shown(character: char) -> String {
   }
 }
 
-/// Cells the characters take on screen.
+/// Cells the characters take on screen, as [`shown`] draws them.
 pub fn cells(characters: &[char]) -> usize {
   characters
     .iter()
-    .map(|character| display_width(&shown(*character)))
+    .map(|&character| match character {
+      '\t' => TAB_WIDTH,
+      _ if character.is_control() => 0,
+      _ => display_width(character.encode_utf8(&mut [0; 4])),
+    })
     .sum()
+}
+
+/// How many characters each grapheme of `text` has, in order: a letter and
+/// its combining accent are one grapheme of two.
+fn grapheme_lengths(text: &[char]) -> Vec<usize> {
+  let text: String = text.iter().collect();
+  text
+    .graphemes(true)
+    .map(|grapheme| grapheme.chars().count())
+    .collect()
+}
+
+/// The first position from which the text up to `cursor` and the cursor
+/// itself fit in `width` cells; `start` when they already fit from there.
+pub fn scrolled_start(text: &[char], start: usize, cursor: usize, width: usize) -> usize {
+  let mut start = start.min(cursor);
+  let mut used = cells(&text[start..cursor]);
+  for length in grapheme_lengths(&text[start..cursor]) {
+    if used < width {
+      break;
+    }
+    used -= cells(&text[start..start + length]);
+    start += length;
+  }
+  start
 }
 
 /// The rows of `text`, as character ranges without the line breaks: a new
 /// row at each line break, and where the next character would pass `width`
 /// cells. A character made of several (a letter and its accent) stays whole.
-pub fn rows(text: &[char], width: usize) -> Vec<Range<usize>> {
+fn rows(text: &[char], width: usize) -> Vec<Range<usize>> {
   let width = width.max(1);
   let mut rows = Vec::new();
   let mut start = 0;
   let mut used = 0;
   let mut index = 0;
-  while index < text.len() {
+  for length in grapheme_lengths(text) {
+    let next = index + length;
+    // A line break is always a grapheme of its own: a field keeps no `\r`.
     if text[index] == '\n' {
       rows.push(start..index);
-      index += 1;
+      index = next;
       start = index;
       used = 0;
       continue;
     }
-    let next = next_grapheme_boundary(text, index);
     let width_here = cells(&text[index..next]);
     if used > 0 && used + width_here > width {
       rows.push(start..index);
@@ -477,6 +577,96 @@ mod tests {
     assert_eq!(rows(&chars("界界界"), 4), [0..2, 2..3], "wide characters");
     // `e` and a combining acute accent stay on the same row.
     assert_eq!(rows(&chars("abce\u{301}f"), 4), [0..5, 5..6]);
+  }
+
+  /// [`rows`] one grapheme at a time, as slow as it is plain: what the
+  /// single pass must match.
+  fn rows_step_by_step(text: &[char], width: usize) -> Vec<Range<usize>> {
+    let (mut rows, mut start, mut used, mut index) = (Vec::new(), 0, 0, 0);
+    while index < text.len() {
+      let next = next_grapheme_boundary(text, index);
+      let width_here: usize = text[index..next]
+        .iter()
+        .map(|character| display_width(&shown(*character)))
+        .sum();
+      if text[index] == '\n' {
+        rows.push(start..index);
+        (start, used) = (next, 0);
+      } else {
+        if used > 0 && used + width_here > width {
+          rows.push(start..index);
+          (start, used) = (index, 0);
+        }
+        used += width_here;
+      }
+      index = next;
+    }
+    rows.push(start..text.len());
+    rows
+  }
+
+  #[test]
+  fn rows_match_a_step_by_step_layout_at_every_width() {
+    let text = chars("ação e\u{301}é\n\n日本語 中文\tfim 🌍🇧🇷🇵🇹 x\n한국어 ends\n");
+    for width in 1..30 {
+      assert_eq!(
+        rows(&text, width),
+        rows_step_by_step(&text, width),
+        "{width}"
+      );
+    }
+  }
+
+  #[test]
+  fn every_change_of_the_text_or_the_width_finds_the_rows_again() {
+    let mut field = Field::multi_line("abcdef");
+    let check = |field: &Field, width: usize| {
+      assert_eq!(*field.rows(width), *rows(field.chars(), width), "{field:?}");
+    };
+    check(&field, 4);
+    check(&field, 5);
+    check(&field, 4);
+    field.paste("gh\ni");
+    check(&field, 4);
+    press(&mut field, KeyCode::Char('j'), KeyModifiers::NONE, 4);
+    check(&field, 4);
+    press(&mut field, KeyCode::Backspace, KeyModifiers::NONE, 4);
+    check(&field, 4);
+    press(&mut field, KeyCode::Enter, KeyModifiers::NONE, 4);
+    check(&field, 4);
+    assert!(field.undo());
+    check(&field, 4);
+    assert!(field.redo());
+    check(&field, 4);
+  }
+
+  #[test]
+  fn finds_the_character_under_a_cell() {
+    // Rows of 5 cells: `ab界x`, `yé` (an `e` and an accent), then `z`.
+    let field = Field::multi_line("ab界xye\u{301}\nz");
+    assert_eq!(field.character_at(0, 1, 5), 1..2);
+    assert_eq!(
+      field.character_at(0, 2, 5),
+      2..3,
+      "both cells of a wide one"
+    );
+    assert_eq!(field.character_at(0, 3, 5), 2..3);
+    assert_eq!(field.character_at(1, 1, 5), 5..7, "a letter and its accent");
+    assert_eq!(
+      field.character_at(1, 4, 5),
+      7..7,
+      "after the end of the row"
+    );
+    assert_eq!(field.character_at(9, 0, 5), 9..9, "below the text");
+  }
+
+  #[test]
+  fn a_long_line_scrolls_only_as_far_as_the_cursor_needs() {
+    let text = chars("abcdefghij");
+    assert_eq!(scrolled_start(&text, 0, 3, 5), 0);
+    assert_eq!(scrolled_start(&text, 0, 10, 5), 6);
+    assert_eq!(scrolled_start(&text, 4, 7, 5), 4, "it stays where it was");
+    assert_eq!(scrolled_start(&text, 4, 2, 5), 2, "back to the cursor");
   }
 
   #[test]

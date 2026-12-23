@@ -14,7 +14,7 @@ pub(crate) fn checkbox_mark(on: bool) -> &'static str {
 }
 
 /// The colors the description uses.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Palette {
   pub accent: Color,
   pub muted: Color,

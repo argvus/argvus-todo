@@ -12,6 +12,7 @@ mod draw;
 mod field;
 mod hints;
 mod markdown;
+mod mouse;
 mod task_page;
 
 pub use app::{
@@ -36,6 +37,10 @@ use std::time::{Duration, Instant};
 
 /// How long the loop waits for a key before it checks the database.
 const TICK: Duration = Duration::from_millis(250);
+
+/// The least time between two frames the mouse asks for, about 60 a second:
+/// a fast drag sends more moves than a screen can show.
+const MOUSE_FRAME: Duration = Duration::from_millis(16);
 
 /// The kitty keyboard protocol, on while no text field has the keyboard.
 ///
@@ -101,32 +106,97 @@ impl Drop for KeyReports {
   }
 }
 
+/// The mouse, taken from the terminal only while the task editor is open.
+///
+/// Elsewhere the terminal keeps it, with its selection, copy and paste. The
+/// modes are presses and releases (1000), moves with a button down (1002)
+/// and coordinates without a limit (1006). crossterm's own capture also
+/// turns on 1003, every move with no button down, which would wake the TUI
+/// each time the pointer crosses the window.
+///
+/// A terminal shows an arrow while a program has the mouse, so the text
+/// pointer is asked for (OSC 22); terminals without that ignore it.
+#[derive(Default)]
+struct MouseReports {
+  active: bool,
+}
+
+impl MouseReports {
+  const ON: &str = "\x1b[?1000h\x1b[?1002h\x1b[?1006h\x1b]22;>text\x1b\\";
+  const OFF: &str = "\x1b]22;<\x1b\\\x1b[?1006l\x1b[?1002l\x1b[?1000l";
+
+  fn set(&mut self, on: bool) -> std::io::Result<()> {
+    if on != self.active {
+      write_escape(if on { Self::ON } else { Self::OFF })?;
+      self.active = on;
+    }
+    Ok(())
+  }
+}
+
+impl Drop for MouseReports {
+  fn drop(&mut self) {
+    // The terminal is being restored: nothing is left to do on an error.
+    let _ = self.set(false);
+  }
+}
+
 /// Erases the rows of the task editor's fields after their text, in the
 /// theme's background, where the frame left the cells out (see
 /// `task_page::leave_tails`). An erased cell is empty to the terminal, so
-/// its mouse selection copies the text without the spaces that would
+/// its own selection copies the text without the spaces that would
 /// otherwise fill the rest of each row.
-fn erase_tails(app: &App, theme: &argvus_theme::Theme) -> std::io::Result<()> {
-  use ratatui::backend::IntoCrossterm;
-  use ratatui::crossterm::cursor::MoveTo;
-  use ratatui::crossterm::queue;
-  use ratatui::crossterm::style::{Color, SetBackgroundColor};
-  use ratatui::crossterm::terminal::{Clear, ClearType};
+///
+/// Keeps what it erased last: frames that change only the text or its
+/// selection, as those of a drag, find the same cells erased already.
+#[derive(Default, PartialEq)]
+struct ErasedTails {
+  tails: Vec<(u16, u16)>,
+  background: ratatui::style::Color,
+  /// The size of the screen: ratatui clears it when it changes.
+  screen: ratatui::layout::Rect,
+}
 
-  let Some(form) = app.task_form.as_ref() else {
-    return Ok(());
-  };
-  let tails = form.tails.borrow();
-  if tails.is_empty() {
-    return Ok(());
+impl ErasedTails {
+  fn update(
+    &mut self,
+    app: &App,
+    theme: &argvus_theme::Theme,
+    screen: ratatui::layout::Rect,
+  ) -> std::io::Result<()> {
+    let wanted = Self {
+      tails: app
+        .task_form
+        .as_ref()
+        .map_or_else(Vec::new, |form| form.tails.borrow().clone()),
+      background: theme.background,
+      screen,
+    };
+    if *self != wanted {
+      wanted.erase()?;
+      *self = wanted;
+    }
+    Ok(())
   }
-  let mut out = std::io::stdout().lock();
-  queue!(out, SetBackgroundColor(theme.background.into_crossterm()))?;
-  for &(x, y) in tails.iter() {
-    queue!(out, MoveTo(x, y), Clear(ClearType::UntilNewLine))?;
+
+  fn erase(&self) -> std::io::Result<()> {
+    use ratatui::backend::IntoCrossterm;
+    use ratatui::crossterm::cursor::MoveTo;
+    use ratatui::crossterm::queue;
+    use ratatui::crossterm::style::{Color, SetBackgroundColor};
+    use ratatui::crossterm::terminal::{Clear, ClearType};
+
+    if self.tails.is_empty() {
+      return Ok(());
+    }
+    let mut out = std::io::stdout().lock();
+    queue!(out, SetBackgroundColor(self.background.into_crossterm()))?;
+    for &(x, y) in &self.tails {
+      queue!(out, MoveTo(x, y), Clear(ClearType::UntilNewLine))?;
+    }
+    queue!(out, SetBackgroundColor(Color::Reset))?;
+    out.flush()
   }
-  queue!(out, SetBackgroundColor(Color::Reset))?;
-  out.flush()
 }
 
 /// What an event asks of the loop.
@@ -134,6 +204,8 @@ fn erase_tails(app: &App, theme: &argvus_theme::Theme) -> std::io::Result<()> {
 enum Outcome {
   Quit,
   Redraw,
+  /// A frame no sooner than [`MOUSE_FRAME`] after the last one.
+  RedrawSoon,
   Nothing,
 }
 
@@ -149,6 +221,7 @@ fn handle(app: &mut App, event: Event) -> Outcome {
       app.paste(&text);
       Outcome::Redraw
     }
+    Event::Mouse(mouse) if app.mouse(mouse, Instant::now()) => Outcome::RedrawSoon,
     Event::Resize(..) => Outcome::Redraw,
     _ => Outcome::Nothing,
   }
@@ -192,40 +265,56 @@ pub fn run(mut app: App) -> std::io::Result<()> {
   install_panic_hook();
   let _quiet = QuietLog::new();
   let mut guard = TerminalGuard::new()?;
-  // The TUI has no mouse controls. Without the capture the terminal keeps
-  // the mouse: its text pointer, its selection and its copy, with no event
-  // reaching the TUI. The task editor has no side borders on its text rows,
-  // so that selection copies the text alone.
+  // The guard captures the mouse on every page; `MouseReports` takes only
+  // what the task editor needs, only there.
   execute!(std::io::stdout(), DisableMouseCapture)?;
-  // Declared after the guard, so it is dropped before the guard restores
+  // Declared after the guard, so they are dropped before the guard restores
   // the terminal.
   let mut key_reports = KeyReports::new()?;
+  let mut mouse_reports = MouseReports::default();
+  let mut erased_tails = ErasedTails::default();
   let mut redraw = true;
+  let mut redraw_soon = false;
+  let mut drawn: Option<Instant> = None;
   // The database and the theme are checked once a tick, not after every
   // event: a drag with the mouse sends dozens of events a second.
   let mut checked: Option<Instant> = None;
   loop {
     key_reports.set(!app.is_typing())?;
+    mouse_reports.set(app.takes_mouse())?;
     if checked.is_none_or(|checked| checked.elapsed() >= TICK) {
       checked = Some(Instant::now());
       redraw |= theme.refresh();
       redraw |= app.refresh_if_changed();
     }
-    if redraw {
+    redraw_soon |= app.autoscroll(Instant::now());
+    let until_mouse_frame = drawn.map_or(Duration::ZERO, |drawn| {
+      MOUSE_FRAME.saturating_sub(drawn.elapsed())
+    });
+    if redraw || (redraw_soon && until_mouse_frame.is_zero()) {
       guard.terminal_mut().draw(|frame| {
         draw::draw(frame, &app, &theme);
         // Runs before ratatui writes the frame, which leaves these cells
         // alone.
-        if let Err(error) = erase_tails(&app, &theme) {
+        if let Err(error) = erased_tails.update(&app, &theme, frame.area()) {
           log::warn!("Could not erase the ends of the editor's rows: {error}");
         }
       })?;
+      drawn = Some(Instant::now());
       redraw = false;
+      redraw_soon = false;
     }
-    let until_check = checked.map_or(Duration::ZERO, |checked| {
+    // Sleep until the next thing to do; without a drag that is the check.
+    let mut wait = checked.map_or(Duration::ZERO, |checked| {
       TICK.saturating_sub(checked.elapsed())
     });
-    if !event::poll(until_check)? {
+    if redraw_soon {
+      wait = wait.min(until_mouse_frame);
+    }
+    if let Some(until_scroll) = app.next_autoscroll(Instant::now()) {
+      wait = wait.min(until_scroll);
+    }
+    if !event::poll(wait)? {
       continue;
     }
     // Handle every event already waiting, then draw once.
@@ -233,6 +322,7 @@ pub fn run(mut app: App) -> std::io::Result<()> {
       match handle(&mut app, event::read()?) {
         Outcome::Quit => return Ok(()),
         Outcome::Redraw => redraw = true,
+        Outcome::RedrawSoon => redraw_soon = true,
         Outcome::Nothing => {}
       }
       if !event::poll(Duration::ZERO)? {
@@ -257,5 +347,15 @@ mod tests {
     // 1 disambiguate + 4 alternate keys + 8 every key as an escape code.
     assert_eq!(KeyReports::sequence(true), "\x1b[=13;1u");
     assert_eq!(KeyReports::sequence(false), "\x1b[=0;1u");
+  }
+
+  #[test]
+  fn the_mouse_is_reported_only_with_a_button_down() {
+    assert!(MouseReports::ON.contains("?1002h"));
+    assert!(!MouseReports::ON.contains("?1003h"));
+    for mode in ["?1000", "?1002", "?1006"] {
+      assert!(MouseReports::ON.contains(&format!("{mode}h")));
+      assert!(MouseReports::OFF.contains(&format!("{mode}l")));
+    }
   }
 }

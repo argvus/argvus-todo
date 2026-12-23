@@ -18,7 +18,9 @@ argvus-theme.workspace = true
 argvus-tui.workspace = true
 crossterm.workspace = true
 log.workspace = true
-ratatui.workspace = true
+# The feature counts the rows a wrapped preview takes, to know where it ends.
+ratatui = { workspace = true, features = ["unstable-rendered-line-info"] }
+unicode-segmentation.workspace = true
 
 [dev-dependencies]
 argvus-theme.workspace = true

@@ -10,12 +10,13 @@ use argvus_todo_tui::{
   App, BoardRow, Clipboard, ClipboardError, DescriptionTab, Flow, Overlay, Page, Pane, TaskField,
   TaskForm,
 };
-use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Instant;
 
 struct Fixture {
   _directory: tempfile::TempDir,
@@ -891,6 +892,319 @@ fn up_and_down_move_through_the_rows_of_a_long_description() {
     "Shift+Down selects a row"
   );
   assert!(app.is_typing());
+}
+
+/// The size of the screen the mouse tests draw on.
+const MOUSE_SCREEN: (u16, u16) = (80, 30);
+
+/// Opens the first task with `description` in its Write tab, the cursor at
+/// the start of it, and draws it, so the mouse knows where things are.
+fn open_description(app: &mut App, description: &str) {
+  sample(app);
+  edit_first_task(app);
+  press(app, KeyCode::Tab);
+  app.paste(description);
+  chord(app, KeyCode::Home, KeyModifiers::CONTROL);
+  screen(app, MOUSE_SCREEN.0, MOUSE_SCREEN.1);
+}
+
+/// A mouse event on the row and the column of the description's box, which
+/// may be outside it, followed by a frame. Returns whether it asked for one.
+fn mouse(app: &mut App, kind: MouseEventKind, column: u16, row: i32) -> bool {
+  let area = form(app).layout.get().description;
+  let event = MouseEvent {
+    kind,
+    column: area.x + column,
+    row: u16::try_from(i32::from(area.y) + row).expect("a row of the screen"),
+    modifiers: KeyModifiers::NONE,
+  };
+  let has_changed = app.mouse(event, Instant::now());
+  screen(app, MOUSE_SCREEN.0, MOUSE_SCREEN.1);
+  has_changed
+}
+
+const PRESS: MouseEventKind = MouseEventKind::Down(MouseButton::Left);
+const DRAG: MouseEventKind = MouseEventKind::Drag(MouseButton::Left);
+const RELEASE: MouseEventKind = MouseEventKind::Up(MouseButton::Left);
+
+fn numbered_lines(count: usize) -> String {
+  let lines: Vec<String> = (0..count).map(|index| format!("line {index:03}")).collect();
+  lines.join("\n")
+}
+
+/// Scrolls under a held drag until there is nothing more to scroll; returns
+/// how many rows it moved.
+fn hold(app: &mut App) -> usize {
+  let mut now = Instant::now();
+  let mut rows = 0;
+  while let Some(wait) = app.next_autoscroll(now) {
+    now += wait;
+    assert!(app.autoscroll(now), "it scrolls when the wait is over");
+    assert!(!app.autoscroll(now), "and only once");
+    screen(app, MOUSE_SCREEN.0, MOUSE_SCREEN.1);
+    rows += 1;
+    assert!(rows < 1000, "the scroll ends");
+  }
+  rows
+}
+
+#[test]
+fn a_drag_selects_only_the_description_and_copies_once() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  let clipboard = FakeClipboard::default();
+  app.set_clipboard(clipboard.clone());
+  open_description(&mut app, "one two\nthree\nfour");
+
+  assert!(mouse(&mut app, PRESS, 4, 0));
+  assert!(mouse(&mut app, DRAG, 2, 1));
+  assert_eq!(
+    form(&app).description.selected_text().as_deref(),
+    Some("two\nthr"),
+    "from the first character to the one under the pointer"
+  );
+  assert!(!mouse(&mut app, DRAG, 2, 1), "no change, no frame");
+  // Far outside the box: up to the end of the text, nothing else.
+  assert!(mouse(&mut app, DRAG, 70, 24));
+  assert_eq!(clipboard.copied().len(), 0, "copied only on release");
+  assert!(mouse(&mut app, RELEASE, 70, 24));
+  assert_eq!(clipboard.copied(), ["two\nthree\nfour"]);
+  assert!(app.status.as_ref().is_some_and(|status| !status.is_error));
+
+  // Backwards, both ends included.
+  mouse(&mut app, PRESS, 2, 1);
+  mouse(&mut app, DRAG, 4, 0);
+  mouse(&mut app, RELEASE, 4, 0);
+  assert_eq!(clipboard.copied().last().expect("copy"), "two\nthr");
+  // The selection is the field's: typing replaces it.
+  type_text(&mut app, "X");
+  assert_eq!(form(&app).description.text(), "one Xee\nfour");
+}
+
+#[test]
+fn a_long_paragraph_is_copied_without_the_breaks_of_the_screen() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  let clipboard = FakeClipboard::default();
+  app.set_clipboard(clipboard.clone());
+  let paragraph = "word ".repeat(40);
+  open_description(&mut app, &paragraph);
+  mouse(&mut app, PRESS, 0, 0);
+  mouse(&mut app, DRAG, 79, 5);
+  mouse(&mut app, RELEASE, 79, 5);
+  assert_eq!(clipboard.copied(), [paragraph]);
+}
+
+#[test]
+fn a_click_moves_the_cursor_and_copies_nothing() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  let clipboard = FakeClipboard::default();
+  app.set_clipboard(clipboard.clone());
+  open_description(&mut app, "one two\nthree");
+  press(&mut app, KeyCode::Tab);
+  assert_eq!(form(&app).field, TaskField::Title);
+
+  mouse(&mut app, PRESS, 3, 1);
+  assert!(!mouse(&mut app, RELEASE, 3, 1));
+  assert_eq!(form(&app).field, TaskField::Description);
+  assert_eq!(form(&app).description.cursor(), 11);
+  assert_eq!(form(&app).description.selection(), None);
+  assert!(clipboard.copied().is_empty());
+  // The rule above the box belongs to no field.
+  assert!(!mouse(&mut app, PRESS, 3, -1));
+  assert!(!mouse(&mut app, DRAG, 3, 1));
+  assert_eq!(form(&app).description.selection(), None);
+}
+
+#[test]
+fn holding_a_drag_at_an_edge_scrolls_to_the_end_of_the_text() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  let text = numbered_lines(100);
+  open_description(&mut app, &text);
+  let height = i32::from(form(&app).layout.get().description.height);
+  let hidden = 100 - usize::try_from(height).expect("height");
+
+  mouse(&mut app, PRESS, 0, 2);
+  assert_eq!(app.next_autoscroll(Instant::now()), None, "not moved yet");
+  mouse(&mut app, DRAG, 0, height - 2);
+  assert_eq!(app.next_autoscroll(Instant::now()), None, "inside the box");
+  // Below the box, over the hints.
+  mouse(&mut app, DRAG, 79, height + 2);
+  assert!(app.next_autoscroll(Instant::now()).is_some());
+  // Back inside, it stops.
+  mouse(&mut app, DRAG, 0, 3);
+  assert_eq!(app.next_autoscroll(Instant::now()), None);
+  assert_eq!(form(&app).scroll.get(), 0);
+
+  mouse(&mut app, DRAG, 79, height + 2);
+  assert_eq!(hold(&mut app), hidden);
+  assert_eq!(form(&app).scroll.get(), hidden);
+  let selected = form(&app).description.selected_text().expect("selection");
+  assert_eq!(selected, text[2 * "line 000\n".len()..]);
+
+  // And up, from the last row to the start of the text.
+  mouse(&mut app, RELEASE, 79, height + 2);
+  let height = i32::from(form(&app).layout.get().description.height);
+  mouse(&mut app, PRESS, 79, height - 1);
+  mouse(&mut app, DRAG, 0, -2);
+  assert!(hold(&mut app) > 0);
+  assert_eq!(form(&app).scroll.get(), 0);
+  assert_eq!(app.next_autoscroll(Instant::now()), None);
+  let range = form(&app).description.selection().expect("selection");
+  assert_eq!(range.start, 0);
+  assert!(range.end > text.chars().count() - 2 * "line 000\n".len());
+}
+
+#[test]
+fn the_wheel_scrolls_the_description_and_a_key_returns_to_the_cursor() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  open_description(&mut app, &numbered_lines(60));
+  assert!(
+    !mouse(&mut app, MouseEventKind::ScrollUp, 0, 1),
+    "at the top"
+  );
+  assert!(mouse(&mut app, MouseEventKind::ScrollDown, 0, 1));
+  assert!(mouse(&mut app, MouseEventKind::ScrollDown, 0, 1));
+  assert_eq!(form(&app).scroll.get(), 6);
+  assert_eq!(form(&app).description.cursor(), 0, "the cursor stays");
+  // A click takes the row it points at, and the text does not jump.
+  mouse(&mut app, PRESS, 0, 1);
+  assert_eq!(form(&app).description.cursor(), 7 * "line 000\n".len());
+  // With the button down the selection grows with the scroll.
+  mouse(&mut app, DRAG, 0, 2);
+  mouse(&mut app, MouseEventKind::ScrollDown, 0, 2);
+  assert_eq!(form(&app).scroll.get(), 9);
+  assert_eq!(form(&app).description.selection(), Some(7 * 9..11 * 9 + 1));
+  mouse(&mut app, RELEASE, 0, 2);
+
+  for _ in 0..40 {
+    mouse(&mut app, MouseEventKind::ScrollDown, 0, 1);
+  }
+  let end = form(&app).layout.get().description_end;
+  assert_eq!(form(&app).scroll.get(), end, "the last row at the bottom");
+  chord(&mut app, KeyCode::Home, KeyModifiers::CONTROL);
+  screen(&app, MOUSE_SCREEN.0, MOUSE_SCREEN.1);
+  assert_eq!(form(&app).scroll.get(), 0);
+}
+
+#[test]
+fn the_preview_selects_the_text_it_shows() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  let clipboard = FakeClipboard::default();
+  app.set_clipboard(clipboard.clone());
+  let items: String = (0..60)
+    .map(|index| format!("- item **{index}**\n"))
+    .collect();
+  open_description(&mut app, &items);
+  chord(&mut app, KeyCode::Char('p'), KeyModifiers::CONTROL);
+  screen(&app, MOUSE_SCREEN.0, MOUSE_SCREEN.1);
+
+  mouse(&mut app, PRESS, 2, 1);
+  mouse(&mut app, DRAG, 40, 2);
+  let theme = argvus_theme::Theme::load();
+  let area = form(&app).layout.get().description;
+  let buffer = draw(&app, &theme, MOUSE_SCREEN.0, MOUSE_SCREEN.1);
+  let selected: Vec<(u16, u16)> = buffer
+    .area
+    .positions()
+    .filter(|position| buffer[*position].bg == theme.selected_background)
+    .filter(|position| area.contains(*position))
+    .map(|position| (position.x - area.x, position.y - area.y))
+    .collect();
+  let expected: Vec<(u16, u16)> = (2..8)
+    .map(|x| (x, 1))
+    .chain((0..8).map(|x| (x, 2)))
+    .collect();
+  assert_eq!(selected, expected, "the text alone is highlighted");
+  mouse(&mut app, RELEASE, 40, 2);
+  assert_eq!(clipboard.copied(), ["item 1\n• item 2"]);
+  // Ctrl+C copies the same selection again; a click clears it.
+  chord(&mut app, KeyCode::Char('c'), KeyModifiers::CONTROL);
+  assert_eq!(clipboard.copied().len(), 2);
+  assert_eq!(clipboard.copied()[1], "item 1\n• item 2");
+  mouse(&mut app, PRESS, 0, 0);
+  mouse(&mut app, RELEASE, 0, 0);
+  chord(&mut app, KeyCode::Char('c'), KeyModifiers::CONTROL);
+  assert_eq!(clipboard.copied()[2], items, "all of it, as written");
+
+  let height = i32::from(area.height);
+  mouse(&mut app, PRESS, 0, 0);
+  mouse(&mut app, DRAG, 79, height + 1);
+  assert!(hold(&mut app) > 0);
+  mouse(&mut app, RELEASE, 79, height + 1);
+  let copied = clipboard.copied()[3].clone();
+  assert_eq!(copied.lines().count(), 60, "the rows out of view too");
+  assert!(copied.starts_with("• item 0\n") && copied.ends_with("\n• item 59"));
+}
+
+#[test]
+fn the_preview_shows_the_text_as_last_written() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  open_description(&mut app, "before");
+  let toggle = |app: &mut App| chord(app, KeyCode::Char('p'), KeyModifiers::CONTROL);
+  toggle(&mut app);
+  assert!(screen(&app, 80, 30).contains("before"));
+  toggle(&mut app);
+  type_text(&mut app, "**new** ");
+  toggle(&mut app);
+  let rows = screen_rows(&app, 80, 30);
+  assert!(rows.iter().any(|row| row == "new before"), "{rows:#?}");
+}
+
+#[test]
+fn a_drag_on_the_title_selects_the_title() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  let clipboard = FakeClipboard::default();
+  app.set_clipboard(clipboard.clone());
+  open_description(&mut app, "notes");
+  let title =
+    i32::from(form(&app).layout.get().title.y) - i32::from(form(&app).layout.get().description.y);
+  mouse(&mut app, PRESS, 1, title);
+  mouse(&mut app, DRAG, 3, title);
+  // Over the description the drag still belongs to the title.
+  mouse(&mut app, DRAG, 2, 0);
+  mouse(&mut app, RELEASE, 2, 0);
+  assert_eq!(form(&app).field, TaskField::Title);
+  assert_eq!(clipboard.copied(), ["ir"]);
+  assert_eq!(form(&app).description.selection(), None);
+
+  // A title wider than the box stays still under the pointer.
+  press(&mut app, KeyCode::End);
+  type_text(&mut app, &" wide".repeat(30));
+  screen(&app, MOUSE_SCREEN.0, MOUSE_SCREEN.1);
+  let start = form(&app).layout.get().title_start;
+  assert!(start > 0);
+  mouse(&mut app, PRESS, 10, title);
+  mouse(&mut app, DRAG, 5, title);
+  assert_eq!(form(&app).layout.get().title_start, start);
+  assert_eq!(form(&app).title.selection(), Some(start + 5..start + 11));
+}
+
+#[test]
+fn the_right_button_pastes_and_other_pages_leave_the_mouse_alone() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  let clipboard = FakeClipboard::default();
+  clipboard.hold("pasted ");
+  app.set_clipboard(clipboard);
+  assert!(!app.takes_mouse(), "the board has no mouse controls");
+  open_description(&mut app, "notes");
+  assert!(app.takes_mouse());
+  assert!(mouse(
+    &mut app,
+    MouseEventKind::Down(MouseButton::Right),
+    0,
+    0
+  ));
+  assert_eq!(form(&app).description.text(), "pasted notes");
+  press(&mut app, KeyCode::Esc);
+  assert!(!app.takes_mouse());
 }
 
 #[test]

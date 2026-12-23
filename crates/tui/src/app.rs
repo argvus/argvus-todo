@@ -5,6 +5,8 @@
 use crate::clipboard::{Clipboard, ClipboardError, SystemClipboard};
 use crate::field::{Field, FieldOutcome};
 use crate::markdown::{self, Palette};
+use crate::mouse::{Drag, PreviewSelection};
+use crate::task_page::FormattedPreview;
 use argvus_todo_core::backup::{self, BackupEntry, BackupKind};
 pub use argvus_todo_core::board::{self, BoardRow};
 use argvus_todo_core::config::Config;
@@ -17,11 +19,12 @@ use argvus_todo_core::{
 };
 use argvus_tui::confirm::{ConfirmOutcome, ConfirmState};
 use argvus_tui::text_editor::{EditorOutcome, TextEditor};
-use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use ratatui::layout::Rect;
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+use ratatui::layout::{Position, Rect};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Flow {
@@ -94,24 +97,42 @@ pub struct TaskForm {
   pub description: Field,
   pub field: TaskField,
   pub tab: DescriptionTab,
-  /// First line of the preview shown.
-  pub preview_scroll: u16,
+  /// First row of the description shown, in the tab in use. The frame moves
+  /// it: to the cursor, or back to the end of a text that got shorter.
+  pub scroll: Cell<usize>,
+  /// Whether the fields scroll to show their cursors. Keys turn it on; the
+  /// mouse turns it off, so the text does not move under the pointer.
+  pub follow_cursor: bool,
+  /// The drag with the left button in progress.
+  pub(crate) drag: Option<Drag>,
+  /// What the mouse selected in the preview. The Write tab and the title
+  /// keep their selection in the field.
+  pub(crate) preview_selection: Option<PreviewSelection>,
+  /// The preview as last drawn. The text changes only in the Write tab, so
+  /// changing tabs drops it.
+  pub(crate) formatted_preview: RefCell<Option<FormattedPreview>>,
   /// Where the page was last drawn.
   pub layout: Cell<FormLayout>,
   /// Where the text of each row of the fields ends, on the last frame. The
   /// rest of those rows is erased by the terminal instead of drawn as
-  /// spaces, so the terminal's mouse selection copies no trailing spaces.
+  /// spaces, so the terminal's own selection (Shift and the mouse) copies
+  /// no trailing spaces.
   pub tails: RefCell<Vec<(u16, u16)>>,
 }
 
-/// Where the task editor drew the description: Up and Down move through
-/// the rows it breaks into at its width.
+/// Where the task editor drew its fields: Up and Down move through the rows
+/// the description breaks into at its width, and the mouse points at cells.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct FormLayout {
+  /// Inside the title's frame.
+  pub title: Rect,
+  /// The first character of the title shown.
+  pub title_start: usize,
   /// Inside the description's frame.
   pub description: Rect,
-  /// The first row (or preview line) of the description shown.
-  pub description_top: usize,
+  /// The furthest first row of the description: from it the last row is at
+  /// the bottom of the box.
+  pub description_end: usize,
 }
 
 impl FormLayout {
@@ -133,7 +154,11 @@ impl TaskForm {
       description: Field::multi_line(description),
       field: TaskField::Title,
       tab: DescriptionTab::Write,
-      preview_scroll: 0,
+      scroll: Cell::new(0),
+      follow_cursor: true,
+      drag: None,
+      preview_selection: None,
+      formatted_preview: RefCell::new(None),
       layout: Cell::new(FormLayout::default()),
       tails: RefCell::new(Vec::new()),
     }
@@ -162,7 +187,9 @@ impl TaskForm {
   fn show_tab(&mut self, tab: DescriptionTab) {
     if self.tab != tab {
       self.tab = tab;
-      self.preview_scroll = 0;
+      self.scroll.set(0);
+      self.preview_selection = None;
+      self.formatted_preview.take();
     }
     self.field = TaskField::Description;
   }
@@ -176,31 +203,27 @@ impl TaskForm {
 
   /// Scrolls the preview by a key; other keys do nothing there.
   fn scroll_preview(&mut self, code: KeyCode) {
-    match code {
-      KeyCode::Up | KeyCode::Char('k') => self.scroll_preview_by(true, 1),
-      KeyCode::Down | KeyCode::Char('j') => self.scroll_preview_by(false, 1),
-      KeyCode::PageUp => self.scroll_preview_by(true, 10),
-      KeyCode::PageDown => self.scroll_preview_by(false, 10),
-      KeyCode::Home => self.preview_scroll = 0,
-      KeyCode::End => self.scroll_preview_by(false, u16::MAX),
-      _ => {}
-    }
-  }
-
-  fn scroll_preview_by(&mut self, up: bool, rows: u16) {
-    let scroll = self.preview_scroll;
-    self.preview_scroll = if up {
-      scroll.saturating_sub(rows)
-    } else {
-      scroll.saturating_add(rows).min(self.last_preview_line())
+    let rows = match code {
+      KeyCode::Up | KeyCode::Char('k') => -1,
+      KeyCode::Down | KeyCode::Char('j') => 1,
+      KeyCode::PageUp => -10,
+      KeyCode::PageDown => 10,
+      KeyCode::Home => isize::MIN,
+      KeyCode::End => isize::MAX,
+      _ => return,
     };
+    self.scroll_by(rows);
   }
 
-  /// The last line the preview can start at. Formats the whole text, so it
-  /// runs only when the preview moves.
-  fn last_preview_line(&self) -> u16 {
-    let lines = markdown::lines(&self.description.text(), Palette::PLAIN).len();
-    u16::try_from(lines.saturating_sub(1)).unwrap_or(u16::MAX)
+  /// Moves the description by `rows`, down when positive, as far as the
+  /// last frame says the text goes; false when it stays where it was.
+  pub(crate) fn scroll_by(&self, rows: isize) -> bool {
+    let scroll = self.scroll.get();
+    let moved = scroll
+      .saturating_add_signed(rows)
+      .min(self.layout.get().description_end);
+    self.scroll.set(moved);
+    moved != scroll
   }
 }
 
@@ -521,6 +544,63 @@ impl App {
         && self.task_form.as_ref().is_some_and(TaskForm::is_typing))
   }
 
+  /// Whether the TUI handles the mouse now: only in the task editor. On the
+  /// other pages the terminal keeps it.
+  pub fn takes_mouse(&self) -> bool {
+    self.page == Page::Task && self.overlay.is_none() && self.task_form.is_some()
+  }
+
+  /// Handles the mouse in the task editor: a drag selects in the title or
+  /// the description and copies on release, the wheel scrolls the
+  /// description and the right button pastes. False when nothing on screen
+  /// changes.
+  pub fn mouse(&mut self, event: MouseEvent, now: Instant) -> bool {
+    if !self.takes_mouse() {
+      return false;
+    }
+    let Some(form) = self.task_form.as_mut() else {
+      return false;
+    };
+    let at = Position::new(event.column, event.row);
+    match event.kind {
+      MouseEventKind::Down(MouseButton::Left) => form.press(at, now),
+      MouseEventKind::Drag(MouseButton::Left) => form.drag_to(at),
+      MouseEventKind::Up(MouseButton::Left) => {
+        // Without a move before it, this is a click: it selects nothing.
+        let has_changed = form.is_dragging() && form.drag_to(at);
+        let has_selected = form.release();
+        if has_selected {
+          self.copy_from_task_form();
+        }
+        has_changed || has_selected
+      }
+      MouseEventKind::ScrollUp => form.wheel(at, true),
+      MouseEventKind::ScrollDown => form.wheel(at, false),
+      // The ARGVUS terminal pastes with the right button; while the TUI has
+      // the mouse, it does so itself.
+      MouseEventKind::Down(MouseButton::Right) => {
+        self.paste_from_clipboard();
+        true
+      }
+      _ => false,
+    }
+  }
+
+  /// How long until [`App::autoscroll`] has a row to scroll; none unless a
+  /// drag is held at an edge of the description with text beyond it.
+  pub fn next_autoscroll(&self, now: Instant) -> Option<Duration> {
+    self.task_form.as_ref()?.next_autoscroll(now)
+  }
+
+  /// Scrolls the description one row under a drag held at its edge, when
+  /// it is time; false when nothing moved.
+  pub fn autoscroll(&mut self, now: Instant) -> bool {
+    self
+      .task_form
+      .as_mut()
+      .is_some_and(|form| form.autoscroll(now))
+  }
+
   /// Ctrl+V: pastes the clipboard where a bracketed paste would go.
   fn paste_from_clipboard(&mut self) {
     match self.clipboard.paste() {
@@ -538,6 +618,8 @@ impl App {
     if let Some(Overlay::Edit { editor, .. }) = &mut self.overlay {
       editor.paste(text);
     } else if let (Page::Task, Some(form)) = (self.page, &mut self.task_form) {
+      form.follow_cursor = true;
+      form.drag = None;
       match (form.field, form.tab) {
         (TaskField::Title, _) => form.title.paste(text),
         (TaskField::Description, DescriptionTab::Write) => form.description.paste(text),
@@ -903,6 +985,10 @@ impl App {
       return;
     };
     let control = key.modifiers.difference(KeyModifiers::SHIFT) == KeyModifiers::CONTROL;
+    form.drag = None;
+    // Copying moves nothing, so what the mouse scrolled to stays in view.
+    let is_copy = control && matches!(key.code, KeyCode::Char('c' | 'C'));
+    form.follow_cursor |= !is_copy;
     match key.code {
       KeyCode::Esc => self.close_task_form(),
       KeyCode::Char('s' | 'S') if control => self.save_task_form(),
@@ -927,11 +1013,12 @@ impl App {
   }
 
   /// Copies the selection of the field in use, or all of it. In the preview
-  /// that is the description as written, with its Markdown.
+  /// the selection is copied as shown, and all of it is the description as
+  /// written, with its Markdown.
   fn copy_from_task_form(&mut self) {
     let Some(form) = &self.task_form else { return };
     let field = form.focused();
-    let text = field.selected_text().unwrap_or_else(|| field.text());
+    let text = form.selected_text().unwrap_or_else(|| field.text());
     if text.is_empty() {
       return;
     }
