@@ -44,6 +44,7 @@ const EXTRA_CSS: &str = "
   .argvus-picker .todo-progress trough, .argvus-picker .todo-progress progress { min-height: 10px; border: none; border-radius: 3px; box-shadow: none; background-image: none; }
   .argvus-picker .todo-progress trough { background-color: alpha(currentColor, .2); }
   .argvus-picker .todo-progress progress { margin: 0; background-color: currentColor; }
+  .argvus-picker .todo-search { margin: 0 14px 12px 10px; }
   .argvus-picker .todo-column-titles { padding: 8px 11px; border-top: 1px solid alpha(currentColor, .22); border-bottom: 1px solid alpha(currentColor, .22); }
   .argvus-picker .todo-column-titles label { font-weight: bold; opacity: .65; }
   .argvus-picker .todo-column { min-width: 120px; }
@@ -77,6 +78,7 @@ const EXTRA_CSS: &str = "
   .argvus-picker .accent-editor stackswitcher button { padding: 2px 12px; min-height: 24px; opacity: .7; }
   .argvus-picker .accent-editor stackswitcher button:checked { opacity: 1; background: alpha(currentColor, .16); border-color: alpha(currentColor, .6); font-weight: bold; }
   .argvus-picker button.todo-header-button { padding: 5px 14px; border: 1px solid alpha(currentColor, .45); border-radius: 3px; }
+  .argvus-picker button.todo-header-button:disabled { opacity: .4; }
   .argvus-picker .todo-markdown link, .argvus-picker .todo-preview-text link { color: inherit; }
   .argvus-picker row.todo-task check { margin-top: 2px; }
 

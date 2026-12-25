@@ -12,6 +12,7 @@ use argvus_todo_core::board::{self, BoardRow};
 use argvus_todo_core::config::{Config, Interface};
 use argvus_todo_core::paths::Paths;
 use argvus_todo_core::prompts::{self, Prompt};
+use argvus_todo_core::search::Query;
 use argvus_todo_core::texts::Texts;
 use argvus_todo_core::{
   Counts, Direction, Error, ProjectId, ProjectSummary, ProjectView, SectionId, SectionView, Store,
@@ -117,6 +118,8 @@ pub struct Ui {
   pages: gtk::Stack,
   sidebar: gtk::ListBox,
   board: gtk::ListBox,
+  /// In place of the board rows when a search finds nothing.
+  no_results: gtk::Label,
   header: BoardHeader,
   notice: gtk::Label,
   footer: gtk::Box,
@@ -125,6 +128,8 @@ pub struct Ui {
   backups: ListPage,
   settings: ListPage,
   state: RefCell<State>,
+  /// What the search bar asks for, as last applied to the board.
+  query: RefCell<Query>,
   /// Set while lists are rebuilt, so selection signals are ignored.
   rendering: Cell<bool>,
   /// The page a confirmation or the editor returns to.
@@ -166,6 +171,14 @@ impl Ui {
 
     let board = gtk::ListBox::builder()
       .selection_mode(gtk::SelectionMode::Single)
+      .build();
+    let no_results = gtk::Label::builder()
+      .xalign(0.0)
+      .wrap(true)
+      .css_classes(["todo-muted"])
+      .valign(gtk::Align::Start)
+      .margin_top(4)
+      .margin_start(12)
       .build();
     let header = BoardHeader::new(&texts);
     board.set_margin_end(widgets::SCROLLBAR_ROOM);
@@ -215,6 +228,7 @@ impl Ui {
       pages: stack,
       sidebar,
       board,
+      no_results,
       header,
       notice,
       footer,
@@ -223,6 +237,7 @@ impl Ui {
       backups,
       settings,
       state: RefCell::new(State::default()),
+      query: RefCell::new(Query::default()),
       rendering: Cell::new(false),
       return_page: Cell::new(MAIN),
       chevron_turn: RefCell::new(Vec::new()),
@@ -271,7 +286,7 @@ impl Ui {
         .ok()
         .and_then(|index| ui.state.borrow().sidebar_rows.get(index).copied());
       match selected {
-        Some(SidebarRow::Project(_)) => ui.focus_list(&ui.board),
+        Some(SidebarRow::Project(_)) => ui.focus_board(),
         Some(SidebarRow::NewProject) => ui.open_editor(EditTarget::NewProject),
         Some(SidebarRow::Backups) => ui.show_backups(),
         Some(SidebarRow::Settings) => ui.show_settings(),
@@ -359,6 +374,13 @@ impl Ui {
       }
     });
 
+    let ui = Rc::downgrade(self);
+    self.header.search.connect_search_changed(move |_| {
+      if let Some(ui) = ui.upgrade() {
+        ui.apply_search();
+      }
+    });
+
     let keys = gtk::EventControllerKey::new();
     keys.set_propagation_phase(gtk::PropagationPhase::Capture);
     let ui = Rc::downgrade(self);
@@ -439,6 +461,7 @@ impl Ui {
         }
         _ => false,
       },
+      MAIN if self.is_search_focused() => self.search_key(key, modifiers),
       MAIN if !typing => self.main_key(key, modifiers),
       _ => false,
     };
@@ -464,12 +487,23 @@ impl Ui {
     // "Shift+C": with Caps Lock on, "c" arrives as "C" without Shift.
     let shift = modifiers.contains(gdk::ModifierType::SHIFT_MASK);
     match key.to_lower() {
+      gdk::Key::slash | gdk::Key::KP_Divide => {
+        if self.can_search() {
+          self.header.search.grab_focus();
+          // Typing replaces the text of the last search.
+          self.header.search.select_region(0, -1);
+        }
+      }
+      gdk::Key::Escape if self.is_searching() => {
+        self.clear_search();
+        if in_board {
+          self.focus_board();
+        }
+      }
       gdk::Key::Escape if in_board => self.focus_list(&self.sidebar),
       gdk::Key::Escape => self.window.close(),
       gdk::Key::Left if in_board => self.focus_list(&self.sidebar),
-      gdk::Key::Right if !in_board && self.state.borrow().view.is_some() => {
-        self.focus_list(&self.board)
-      }
+      gdk::Key::Right if !in_board && self.state.borrow().view.is_some() => self.focus_board(),
       gdk::Key::Up if alt => self.move_current(Direction::Up),
       gdk::Key::Down if alt => self.move_current(Direction::Down),
       gdk::Key::p => self.open_editor(EditTarget::NewProject),
@@ -486,6 +520,108 @@ impl Ui {
       _ => return false,
     }
     true
+  }
+
+  // Search --------------------------------------------------------------------
+
+  /// Whether the open project has something to search, and so a search bar.
+  fn can_search(&self) -> bool {
+    self
+      .state
+      .borrow()
+      .view
+      .as_ref()
+      .is_some_and(|view| !view.sections.is_empty())
+  }
+
+  /// Whether the board shows only what the search bar asks for.
+  fn is_searching(&self) -> bool {
+    self.can_search() && !self.query.borrow().is_empty()
+  }
+
+  fn is_search_focused(&self) -> bool {
+    GtkWindowExt::focus(&self.window).is_some_and(|widget| widget.is_ancestor(&self.header.search))
+  }
+
+  /// Keys of the search bar that leave it; the entry handles the others.
+  fn search_key(self: &Rc<Self>, key: gdk::Key, modifiers: gdk::ModifierType) -> bool {
+    if modifiers.intersects(gdk::ModifierType::SUPER_MASK | gdk::ModifierType::HYPER_MASK) {
+      return false;
+    }
+    match key {
+      gdk::Key::Escape => self.clear_search(),
+      // The entry reports a change after a short pause: do not wait for it.
+      gdk::Key::Return | gdk::Key::KP_Enter | gdk::Key::Down | gdk::Key::KP_Down => {
+        self.apply_search()
+      }
+      _ => return false,
+    }
+    self.focus_board();
+    true
+  }
+
+  /// Shows what the text of the bar finds, with the cursor on the first item
+  /// found; without a text, the whole board, with the cursor where it was.
+  fn apply_search(self: &Rc<Self>) {
+    let query = Query::new(&self.header.search.text());
+    if query == *self.query.borrow() {
+      return;
+    }
+    self.query.replace(query);
+    let selected = self.current_board_row();
+    let cursor = {
+      let state = self.state.borrow();
+      state.view.as_ref().and_then(|view| {
+        let rows = self.visible_rows(view, &state);
+        if self.is_searching() {
+          board::first_match(view, &rows, &self.query.borrow())
+        } else {
+          selected.and_then(|row| board::visible_or_parent(view, &rows, row))
+        }
+      })
+    };
+    self.state.borrow_mut().board_cursor = cursor;
+    self.rendering.set(true);
+    self.render_board();
+    self.rendering.set(false);
+    self.update_footer();
+  }
+
+  fn clear_search(self: &Rc<Self>) {
+    self.header.search.set_text("");
+    self.apply_search();
+  }
+
+  /// Ends the search without drawing the board, for a change that draws it
+  /// next with a cursor of its own.
+  fn forget_search(&self) {
+    // First the query: the entry can report its new text at once.
+    self.query.replace(Query::default());
+    self.header.search.set_text("");
+    self.update_footer();
+  }
+
+  /// The rows of the board, all of them or what the search finds.
+  fn visible_rows(&self, view: &ProjectView, state: &State) -> Vec<BoardRow> {
+    if self.is_searching() {
+      return board::search_rows(view, &self.query.borrow());
+    }
+    // A "+" on each section header adds a task (and `n` does), so the window
+    // leaves out the per-section "Add task" rows of the shared board.
+    board::rows(view, |id| self.is_completed_shown(state, id))
+      .into_iter()
+      .filter(|row| !matches!(row, BoardRow::AddTask(_)))
+      .collect()
+  }
+
+  /// Whether the Completed area of a section is open; a search opens them all.
+  fn is_completed_shown(&self, state: &State, section: SectionId) -> bool {
+    self.is_searching()
+      || state
+        .completed_shown
+        .get(&section)
+        .copied()
+        .unwrap_or(self.config.borrow().show_completed)
   }
 
   // Data ----------------------------------------------------------------------
@@ -530,7 +666,7 @@ impl Ui {
     self.rendering.set(false);
     if self.current_page() == MAIN {
       match focus {
-        Focus::Board if self.state.borrow().view.is_some() => self.focus_list(&self.board),
+        Focus::Board if self.state.borrow().view.is_some() => self.focus_board(),
         Focus::Board | Focus::Sidebar => self.focus_list(&self.sidebar),
         Focus::Keep => {}
       }
@@ -615,6 +751,8 @@ impl Ui {
 
   fn render_board(self: &Rc<Self>) {
     self.board.remove_all();
+    // Removing every child of the list removes its placeholder too.
+    self.board.set_placeholder(Some(&self.no_results));
     let state = self.state.borrow();
     let Some(view) = state.view.as_ref() else {
       let hint = if state.projects.is_empty() {
@@ -626,6 +764,7 @@ impl Ui {
         .header
         .show_hint(&self.texts.tr("app.name"), &self.texts.tr(hint));
       drop(state);
+      self.no_results.set_text("");
       self.state.borrow_mut().board_rows.clear();
       return;
     };
@@ -633,19 +772,21 @@ impl Ui {
     self
       .board
       .update_property(&[gtk::accessible::Property::Label(&view.project.name)]);
-    // A "+" on each section header adds a task (and `n` does), so the window
-    // leaves out the per-section "Add task" rows of the shared board.
-    let rows: Vec<BoardRow> = board::rows(view, |id| {
-      state
-        .completed_shown
-        .get(&id)
-        .copied()
-        .unwrap_or(self.config.borrow().show_completed)
-    })
-    .into_iter()
-    .filter(|row| !matches!(row, BoardRow::AddTask(_)))
-    .collect();
+    let rows = self.visible_rows(view, &state);
     drop(state);
+    let searching = self.is_searching();
+    self.header.collapse_all.set_sensitive(!searching);
+    if searching {
+      self.header.show_columns(!rows.is_empty());
+    }
+    self.no_results.set_text(&if searching {
+      let query = self.header.search.text();
+      self
+        .texts
+        .tr_args("search.no_results", [("query", query.trim().to_owned())])
+    } else {
+      String::new()
+    });
     for row in &rows {
       self.board.append(&self.board_widget(*row));
     }
@@ -682,7 +823,9 @@ impl Ui {
         let section = view.section(id);
         let name = section.map_or(String::new(), |section| section.section.name.clone());
         let counts = section.map_or(Counts::default(), SectionView::counts);
-        let collapsed = section.is_some_and(|section| section.section.collapsed);
+        // A search shows what it finds inside collapsed sections too.
+        let collapsed =
+          section.is_some_and(|section| section.section.collapsed) && !self.is_searching();
         // Only a sign of the state: a click anywhere on the header collapses
         // or expands it. CSS turns the arrow to the side when collapsed.
         let chevron = gtk::Image::builder()
@@ -840,11 +983,7 @@ impl Ui {
         let count = view
           .section(id)
           .map_or(0, |section| section.completed.len());
-        let shown = state
-          .completed_shown
-          .get(&id)
-          .copied()
-          .unwrap_or(self.config.borrow().show_completed);
+        let shown = self.is_completed_shown(&state, id);
         let icon = if shown {
           "pan-down-symbolic"
         } else {
@@ -918,18 +1057,22 @@ impl Ui {
     } else {
       "section.collapse"
     };
-    vec![
-      self.menu_item("task.new", move |ui| {
-        ui.open_editor(EditTarget::NewTask(id))
-      }),
-      self.menu_item(collapse, move |ui| ui.toggle_section(id)),
-      self.menu_item("section.rename", move |ui| ui.edit_board_row(row)),
-      self.menu_item("section.move_up", move |ui| ui.move_row(row, Direction::Up)),
-      self.menu_item("section.move_down", move |ui| {
+    let searching = self.is_searching();
+    let mut actions = vec![self.menu_item("task.new", move |ui| {
+      ui.open_editor(EditTarget::NewTask(id))
+    })];
+    if !searching {
+      actions.push(self.menu_item(collapse, move |ui| ui.toggle_section(id)));
+    }
+    actions.push(self.menu_item("section.rename", move |ui| ui.edit_board_row(row)));
+    if !searching {
+      actions.push(self.menu_item("section.move_up", move |ui| ui.move_row(row, Direction::Up)));
+      actions.push(self.menu_item("section.move_down", move |ui| {
         ui.move_row(row, Direction::Down)
-      }),
-      self.menu_item("section.delete", move |ui| ui.delete_row(row)),
-    ]
+      }));
+    }
+    actions.push(self.menu_item("section.delete", move |ui| ui.delete_row(row)));
+    actions
   }
 
   fn task_actions(self: &Rc<Self>, id: TaskId, done: bool) -> Vec<MenuItem> {
@@ -945,7 +1088,7 @@ impl Ui {
         ui.open_editor(EditTarget::EditTask(id))
       }),
     ];
-    if !done {
+    if !done && !self.is_searching() {
       actions.push(self.menu_item("task.move_up", move |ui| ui.move_row(row, Direction::Up)));
       actions.push(self.menu_item("task.move_down", move |ui| {
         ui.move_row(row, Direction::Down)
@@ -1037,6 +1180,9 @@ impl Ui {
   }
 
   fn toggle_completed_area(self: &Rc<Self>, section: SectionId) {
+    if self.is_searching() {
+      return;
+    }
     {
       let mut state = self.state.borrow_mut();
       let shown = state
@@ -1065,7 +1211,12 @@ impl Ui {
     }
   }
 
+  /// Collapses or expands a section. Not while searching: every section found
+  /// is open.
   fn toggle_section(self: &Rc<Self>, id: SectionId) {
+    if self.is_searching() {
+      return;
+    }
     let collapsed = {
       let state = self.state.borrow();
       state
@@ -1096,6 +1247,9 @@ impl Ui {
   /// Collapses every section of the project while any is open; expands them
   /// all once every one is collapsed.
   fn toggle_all_sections(self: &Rc<Self>) {
+    if self.is_searching() {
+      return;
+    }
     let request = {
       let state = self.state.borrow();
       state.view.as_ref().map(|view| {
@@ -1142,7 +1296,12 @@ impl Ui {
     }
   }
 
+  /// Moves a board row one place. Not while searching: the items around it can
+  /// be hidden.
   fn move_row(self: &Rc<Self>, row: BoardRow, direction: Direction) {
+    if self.is_searching() {
+      return;
+    }
     let result = match row {
       BoardRow::Section(id) => self.store.borrow_mut().move_section(id, direction),
       BoardRow::Task(id) => self.store.borrow_mut().move_task(id, direction),
@@ -1411,6 +1570,13 @@ impl Ui {
     match result {
       Ok(focus) => {
         self.state.borrow_mut().editing = None;
+        if matches!(
+          target,
+          EditTarget::NewProject | EditTarget::NewSection(_) | EditTarget::NewTask(_)
+        ) {
+          // The search could hide the new item.
+          self.forget_search();
+        }
         widgets::show_notice(&self.notice, None);
         self.show_page(MAIN);
         self.reload(focus);
@@ -1481,9 +1647,19 @@ impl Ui {
     self.pages.set_visible_child_name(MAIN);
     self.update_footer();
     if board && self.state.borrow().view.is_some() && focus != Focus::Sidebar {
-      self.focus_list(&self.board);
+      self.focus_board();
     } else {
       self.focus_list(&self.sidebar);
+    }
+  }
+
+  /// Gives the keyboard to the board, or to the search bar when it found
+  /// nothing.
+  fn focus_board(&self) {
+    if self.is_searching() && self.state.borrow().board_rows.is_empty() {
+      self.header.search.grab_focus();
+    } else {
+      self.focus_list(&self.board);
     }
   }
 
@@ -1529,9 +1705,20 @@ impl Ui {
         hint("Enter", "hint.change"),
         hint("Esc", "hint.back"),
       ],
+      _ if self.is_searching() => vec![
+        hint("↑ ↓", "hint.navigate"),
+        hint("← →", "hint.switch_pane"),
+        hint("/", "hint.search"),
+        hint("Space", "hint.complete_or_restore"),
+        hint("n", "hint.new_task"),
+        hint("e", "hint.edit"),
+        hint("d", "hint.delete"),
+        hint("Esc", "hint.cancel"),
+      ],
       _ => vec![
         hint("↑ ↓", "hint.navigate"),
         hint("← →", "hint.switch_pane"),
+        hint("/", "hint.search"),
         hint("Space", "hint.complete_or_restore"),
         hint("c", "hint.collapse_section"),
         hint("Shift+C", "hint.collapse_all"),

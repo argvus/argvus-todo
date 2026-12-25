@@ -11,6 +11,8 @@ pub struct BoardHeader {
   /// "Collapse all" or "Expand all".
   pub collapse_all: gtk::Button,
   pub new_section: gtk::Button,
+  /// Filters the sections and tasks of the open project.
+  pub search: gtk::SearchEntry,
   pub columns: Columns,
   title: gtk::Label,
   /// Says what to do while no project is open, in place of the counts.
@@ -157,6 +159,15 @@ impl BoardHeader {
     progress.append(&bar);
     progress.append(&fraction);
 
+    let search = gtk::SearchEntry::builder()
+      .placeholder_text(texts.tr("search.placeholder"))
+      .css_classes(["argvus-search", "todo-search"])
+      .build();
+    widgets::compose_dead_keys(&search);
+    let search_label = texts.tr("search.placeholder");
+    search.set_tooltip_text(Some(&format!("{search_label} (/)")));
+    search.update_property(&[gtk::accessible::Property::Label(&search_label)]);
+
     let columns = Columns::new();
     let column_titles = gtk::Box::new(gtk::Orientation::Horizontal, widgets::ROW_SPACING);
     column_titles.add_css_class("todo-column-titles");
@@ -174,11 +185,13 @@ impl BoardHeader {
     let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
     root.append(&project);
     root.append(&progress);
+    root.append(&search);
     root.append(&column_titles);
     Self {
       root,
       collapse_all,
       new_section,
+      search,
       columns,
       title,
       hint,
@@ -238,7 +251,14 @@ impl BoardHeader {
       .set_tooltip_text(Some(&format!("{label} (Shift+C)")));
     let has_sections = !view.sections.is_empty();
     self.collapse_all.set_visible(has_sections);
+    self.search.set_visible(has_sections);
     self.column_titles.set_visible(has_sections);
+  }
+
+  /// Shows or hides the titles of the columns: a search without results has
+  /// no rows under them.
+  pub fn show_columns(&self, visible: bool) {
+    self.column_titles.set_visible(visible);
   }
 
   /// Shows `hint` under `title` while no project is open.
@@ -247,6 +267,7 @@ impl BoardHeader {
     self.title.set_text(title);
     self.hint.set_text(hint);
     self.collapse_all.set_visible(false);
+    self.search.set_visible(false);
     self.column_titles.set_visible(false);
   }
 
