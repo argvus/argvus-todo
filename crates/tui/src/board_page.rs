@@ -33,7 +33,8 @@ const MIN_PROJECT_NAME_WIDTH: u16 = 12;
 const MIN_SECTION_NAME_WIDTH: u16 = 24;
 /// Below this height the board keeps only its title and the sections.
 const FULL_BOARD_HEIGHT: u16 = 14;
-/// From this height on, a blank row separates the progress from the sections.
+/// From this height on, blank rows separate the progress, the search bar and
+/// the sections.
 const SPACIOUS_BOARD_HEIGHT: u16 = 20;
 const MAX_BAR_SEGMENTS: usize = 26;
 /// A square two cells wide; its last quarter of a cell is the gap to the next.
@@ -332,7 +333,14 @@ fn draw_board(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     let block = panel(theme, title, focused);
     let inner = block.inner(area);
     frame.render_widget(block, area);
-    inner
+    if app.can_search() {
+      let [search, sections] =
+        Layout::vertical([Constraint::Length(1), Constraint::Fill(1)]).areas(inner);
+      draw_search(frame, search, app, theme);
+      sections
+    } else {
+      inner
+    }
   };
   if view.sections.is_empty() {
     let add_section = if focused {
@@ -351,9 +359,6 @@ fn draw_board(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     );
     return;
   }
-  let [search, sections] =
-    Layout::vertical([Constraint::Length(1), Constraint::Fill(1)]).areas(sections);
-  draw_search(frame, search, app, theme);
   let board_rows = app.board_rows();
   if board_rows.is_empty() {
     let query = app.search.field.text();
@@ -443,7 +448,7 @@ fn draw_search(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 }
 
 /// Draws the title, the counts and the progress of the project, then the
-/// title of the sections. Returns the area left for them.
+/// search bar and the title of the sections. Returns the area left for them.
 fn draw_summary(
   frame: &mut Frame,
   area: Rect,
@@ -452,11 +457,15 @@ fn draw_summary(
   theme: &Theme,
 ) -> Rect {
   let focused = app.is_pane_focused(Pane::Board);
-  let [title, counts_area, bar, _, sections] = Layout::vertical([
+  let gap = u16::from(area.height >= SPACIOUS_BOARD_HEIGHT);
+  let search_height = u16::from(app.can_search());
+  let [title, counts_area, bar, _, search, _, sections] = Layout::vertical([
     Constraint::Length(1),
     Constraint::Length(1),
     Constraint::Length(1),
-    Constraint::Length(u16::from(area.height >= SPACIOUS_BOARD_HEIGHT)),
+    Constraint::Length(gap),
+    Constraint::Length(search_height),
+    Constraint::Length(gap * search_height),
     Constraint::Fill(1),
   ])
   .areas(area);
@@ -476,6 +485,9 @@ fn draw_summary(
     progress_line(&app.texts, theme, counts, width),
     bar.inner(margin),
   );
+  if app.can_search() {
+    draw_search(frame, search, app, theme);
+  }
   let block = panel(theme, app.texts.tr("section.list"), focused);
   let inner = block.inner(sections);
   frame.render_widget(block, sections);

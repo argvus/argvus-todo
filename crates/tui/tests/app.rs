@@ -1535,6 +1535,10 @@ fn text_is_pasted_into_the_search_bar_and_drawn_at_every_size() {
       "{width}x{height}:\n{screen}"
     );
   }
+  let rows = screen_rows(&app, 100, 36);
+  let row_of = |text: &str| rows.iter().position(|row| row.contains(text));
+  let bar = row_of("/ dev").expect("search bar");
+  assert!(rows[bar + 2].contains(" Sections ─"), "{rows:#?}");
   app.paste(&"long ".repeat(40));
   assert!(screen(&app, 60, 18).contains("long"), "scrolls sideways");
 }
