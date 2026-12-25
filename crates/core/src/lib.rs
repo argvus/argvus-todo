@@ -19,6 +19,7 @@ mod migrations;
 pub mod model;
 pub mod paths;
 pub mod prompts;
+pub mod search;
 mod store;
 pub mod texts;
 mod time;

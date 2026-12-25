@@ -1,7 +1,8 @@
 //! The rows of an open project, in display order. Both interfaces show the
 //! same list, so a section looks the same in the window and in the terminal.
 
-use crate::model::{ProjectView, SectionId, TaskId};
+use crate::model::{ProjectView, SectionId, Task, TaskId};
+use crate::search::Query;
 
 /// A row of the open project.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -68,6 +69,71 @@ pub fn rows(view: &ProjectView, completed_shown: impl Fn(SectionId) -> bool) -> 
   }
   rows.push(BoardRow::AddSection);
   rows
+}
+
+/// The rows of `view` that `query` finds, under their sections. A section
+/// found by its name keeps all its tasks. Collapsed sections and Completed
+/// areas show what was found in them, and the rows that add items are left out.
+pub fn search_rows(view: &ProjectView, query: &Query) -> Vec<BoardRow> {
+  let mut rows = Vec::new();
+  for section in &view.sections {
+    let id = section.section.id;
+    // A task also counts the words of its section, so a section found by its
+    // name finds all of its tasks here.
+    let found = |tasks: &[Task], row: fn(TaskId) -> BoardRow| -> Vec<BoardRow> {
+      tasks
+        .iter()
+        .filter(|task| query.matches_task(&section.section, task))
+        .map(|task| row(task.id))
+        .collect()
+    };
+    let active = found(&section.active, BoardRow::Task);
+    let completed = found(&section.completed, BoardRow::CompletedTask);
+    if active.is_empty() && completed.is_empty() && !query.matches_section(&section.section) {
+      continue;
+    }
+    rows.push(BoardRow::Section(id));
+    rows.extend(active);
+    if !completed.is_empty() {
+      rows.push(BoardRow::Completed(id));
+      rows.extend(completed);
+    }
+  }
+  rows
+}
+
+/// The first of `rows`, from [`search_rows`], that `query` itself finds: not
+/// a section shown only because of its tasks.
+pub fn first_match(view: &ProjectView, rows: &[BoardRow], query: &Query) -> Option<BoardRow> {
+  rows
+    .iter()
+    .find(|row| match row {
+      BoardRow::Section(id) => view
+        .section(*id)
+        .is_some_and(|section| query.matches_section(&section.section)),
+      _ => row.task().is_some(),
+    })
+    .copied()
+}
+
+/// `row` when it is in `rows`; else the row that hides it: the Completed area
+/// or the header of its section.
+pub fn visible_or_parent(view: &ProjectView, rows: &[BoardRow], row: BoardRow) -> Option<BoardRow> {
+  let section = section_of(view, row)?;
+  [
+    row,
+    BoardRow::Completed(section),
+    BoardRow::Section(section),
+  ]
+  .into_iter()
+  // A pending task is never in the Completed area.
+  .filter(|candidate| {
+    !matches!(
+      (row, candidate),
+      (BoardRow::Task(_), BoardRow::Completed(_))
+    )
+  })
+  .find(|candidate| rows.contains(candidate))
 }
 
 /// Whether every section of `view` is collapsed; `false` without sections.

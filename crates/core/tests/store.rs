@@ -3,6 +3,7 @@
 
 use argvus_todo_core::board::{self, BoardRow};
 use argvus_todo_core::error::Entity;
+use argvus_todo_core::search::Query;
 use argvus_todo_core::validate::{Field, ValidationError};
 use argvus_todo_core::{Direction, Error, ProjectId, SectionId, Store, TaskId};
 use std::path::PathBuf;
@@ -503,4 +504,108 @@ fn collapsing_refuses_unknown_records() {
     store.set_sections_collapsed(ProjectId::new(), true),
     Err(Error::NotFound(Entity::Project))
   ));
+}
+
+/// The names and titles of what `text` finds, in the order of the board.
+fn found(store: &Store, project: ProjectId, text: &str) -> Vec<String> {
+  let view = store.project_view(project).expect("view");
+  board::search_rows(&view, &Query::new(text))
+    .into_iter()
+    .map(|row| match row {
+      BoardRow::Section(id) => view.section(id).expect("section").section.name.clone(),
+      BoardRow::Task(id) => view.task(id).expect("task").title.clone(),
+      BoardRow::CompletedTask(id) => format!("✓ {}", view.task(id).expect("task").title),
+      BoardRow::Completed(_) => "Completed".to_owned(),
+      other => panic!("{other:?} is not a search result"),
+    })
+    .collect()
+}
+
+#[test]
+fn a_search_finds_sections_and_tasks_by_their_words() {
+  let fixture = fixture();
+  let mut store = Store::open(&fixture.database).expect("open");
+  let project = store.create_project("Casa").expect("project").id;
+  let shopping = store
+    .create_section(project, "Compras")
+    .expect("section")
+    .id;
+  let repairs = store
+    .create_section(project, "Manutenção")
+    .expect("section")
+    .id;
+  store.create_section(project, "Vazia").expect("section");
+  store.create_task(shopping, "Leite", None).expect("task");
+  let bread = store
+    .create_task(shopping, "Pão francês", None)
+    .expect("task")
+    .id;
+  store
+    .create_task(repairs, "Torneira", Some("Vedação\nda cozinha"))
+    .expect("task");
+  store.complete_task(bread).expect("complete");
+  // Collapsed sections are searched too.
+  store
+    .set_sections_collapsed(project, true)
+    .expect("collapse");
+
+  assert_eq!(found(&store, project, "LEI"), ["Compras", "Leite"]);
+  assert_eq!(
+    found(&store, project, "pao frances"),
+    ["Compras", "Completed", "✓ Pão francês"]
+  );
+  assert_eq!(
+    found(&store, project, "compras"),
+    ["Compras", "Leite", "Completed", "✓ Pão francês"],
+    "a section found by its name keeps its tasks"
+  );
+  assert_eq!(
+    found(&store, project, "leite compras"),
+    ["Compras", "Leite"],
+    "words of the section and of the task, in any order"
+  );
+  assert_eq!(
+    found(&store, project, "cozinha"),
+    ["Manutenção", "Torneira"]
+  );
+  assert_eq!(found(&store, project, "vaz"), ["Vazia"]);
+  assert!(found(&store, project, "leite torneira").is_empty());
+}
+
+#[test]
+fn a_search_moves_the_cursor_to_what_it_found_and_back() {
+  let fixture = fixture();
+  let mut store = Store::open(&fixture.database).expect("open");
+  let project = store.create_project("Home").expect("project").id;
+  let section = store
+    .create_section(project, "Shopping")
+    .expect("section")
+    .id;
+  let milk = store.create_task(section, "Milk", None).expect("task").id;
+  let bread = store.create_task(section, "Bread", None).expect("task").id;
+  store.complete_task(bread).expect("complete");
+  let view = store.project_view(project).expect("view");
+  let first = |text: &str| {
+    let query = Query::new(text);
+    board::first_match(&view, &board::search_rows(&view, &query), &query)
+  };
+  assert_eq!(first("shop"), Some(BoardRow::Section(section)));
+  assert_eq!(first("milk"), Some(BoardRow::Task(milk)));
+  assert_eq!(first("bread"), Some(BoardRow::CompletedTask(bread)));
+  assert_eq!(first("nothing"), None);
+
+  let rows = board::rows(&view, |_| false);
+  let shown = |rows: &[BoardRow], row| board::visible_or_parent(&view, rows, row);
+  assert_eq!(
+    shown(&rows, BoardRow::Task(milk)),
+    Some(BoardRow::Task(milk))
+  );
+  assert_eq!(
+    shown(&rows, BoardRow::CompletedTask(bread)),
+    Some(BoardRow::Completed(section))
+  );
+  let collapsed = [BoardRow::Section(section), BoardRow::AddSection];
+  for row in [BoardRow::Task(milk), BoardRow::CompletedTask(bread)] {
+    assert_eq!(shown(&collapsed, row), Some(BoardRow::Section(section)));
+  }
 }
