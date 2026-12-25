@@ -32,6 +32,16 @@ Nama proyek dan bagian dapat berisi hingga 120 karakter. Judul dan nama dipangka
 
 **Menghapus** bersifat permanen dan terpisah dari menyelesaikan. ARGVUS TODO selalu meminta konfirmasi terlebih dahulu dan menempatkan fokus pada **Batal**. Menghapus proyek juga menghapus bagian dan tugasnya. Menghapus bagian juga menghapus tugasnya. Konfirmasi menampilkan jumlah bagian dan tugas yang akan dihapus.
 
+## Cari
+
+Tekan **/** di jendela atau di antarmuka terminal untuk pergi ke bilah pencarian di atas bagian. Bilah ini menyaring bagian dan tugas proyek yang terbuka saat Anda mengetik; proyek lain tidak dicari.
+
+- Huruf besar-kecil dan aksen tidak berpengaruh: `secao` menemukan “Seção”. Sebagian kata sudah cukup. Dengan beberapa kata, semuanya harus ditemukan, dalam urutan apa pun, masing-masing di nama bagian, judul tugas, atau deskripsi tugas.
+- Bagian yang ditemukan lewat namanya menampilkan semua tugasnya. Selain itu, hanya tugas yang cocok yang tampil di bawah bagiannya. Tugas yang sudah selesai dan tugas di bagian yang diciutkan juga ditemukan; status ciut yang tersimpan tidak berubah. Jumlah dan kemajuan tetap menampilkan total proyek.
+- **Enter** atau **Bawah** pergi ke hasil, dan **Esc** menghapus pencarian. Menekan **/** lagi memilih teksnya, sehingga ketikan berikutnya menggantinya.
+- Selama pencarian, menyelesaikan, mengedit, dan menghapus berjalan seperti biasa; menciutkan bagian dan memindahkan item dinonaktifkan. Membuat proyek, bagian, atau tugas mengakhiri pencarian. Mengganti proyek mempertahankan teks dan mencari di proyek baru.
+- Bilah pencarian tidak ditampilkan jika proyek tidak punya bagian.
+
 ## Jendela
 
 Jendela dibuka dengan ukuran `1380 × 840`, sama dengan ukuran ARGVUS Control Center; di ARGVUS jendela ini melayang, terpusat di layar. Jendela memiliki bilah sisi dengan daftar **Proyek** yang menampilkan jumlah tugas yang belum selesai di setiap proyek, serta entri **Proyek baru** (p), **Cadangan dan ekspor** (b), dan **Pengaturan** (,). Papan di sebelah kanan dimulai dengan nama dan ringkasan (tugas belum selesai, selesai, dan total) dari proyek yang dipilih. Setiap bagian menampilkan namanya beserta jumlah tugas belum selesai dan selesai. **+** pada header bagian menambahkan tugas ke bagian tersebut (**n** melakukan hal yang sama di bagian saat ini). Ikon pensil di sebelah **+** mengganti nama bagian (sama seperti **e** atau **F2**). Papan juga menampilkan area Selesai dan **Tambah bagian**.
@@ -44,6 +54,7 @@ Pintasan keyboard di jendela, ketika tidak ada kolom teks yang memiliki fokus:
 |---|---|
 | Kiri / Kanan | Berpindah antara bilah sisi dan papan |
 | Atas / Bawah | Memindahkan pilihan |
+| / | Pergi ke bilah pencarian |
 | Spasi | Menyelesaikan atau memulihkan tugas yang dipilih |
 | n | Tugas baru (di papan) atau proyek baru (di bilah sisi) |
 | s | Bagian baru |
@@ -55,7 +66,7 @@ Pintasan keyboard di jendela, ketika tidak ada kolom teks yang memiliki fokus:
 | Koma | Pengaturan |
 | c | Menciutkan atau memperluas bagian dari baris yang dipilih |
 | Shift + C | Menciutkan atau memperluas semua bagian proyek (tombol Shift yang menentukan, bukan Caps Lock) |
-| Esc | Kembali, atau menutup jendela dari bilah sisi |
+| Esc | Hapus pencarian aktif dulu; jika tidak, kembali, atau menutup jendela dari bilah sisi |
 
 Di editor, Tab berpindah ke kolom berikutnya, **Ctrl+S** atau **Ctrl+Enter** menyimpan, dan Esc membatalkan. **Ctrl+P** berpindah antara tab **Tulis** dan **Pratinjau** pada deskripsi tugas. Di halaman cadangan, **c** membuat cadangan dan **x** mengekspor JSON.
 
@@ -86,6 +97,7 @@ Di editor tugas, seret dengan tombol kiri mouse hanya memilih teks di dalam judu
 | Tombol | Aksi |
 |---|---|
 | Atas / Bawah, j / k | Memindahkan pilihan |
+| / | Pergi ke bilah pencarian |
 | Home / End | Pergi ke baris pertama atau terakhir |
 | Tab, Kiri / Kanan | Berpindah antara daftar proyek dan papan |
 | Enter | Membuka proyek; pada header bagian, menciutkan atau memperluas; pada tugas, membuka editor tugas |
@@ -102,7 +114,7 @@ Di editor tugas, seret dengan tombol kiri mouse hanya memilih teks di dalam judu
 | b | Cadangan (c membuat cadangan, x mengekspor JSON) |
 | Koma | Pengaturan |
 | ? | Bantuan |
-| Esc | Kembali, atau keluar dari daftar proyek |
+| Esc | Hapus pencarian aktif dulu; jika tidak, kembali, atau keluar dari daftar proyek |
 | q | Keluar (Ctrl+C juga keluar) |
 
 Caps Lock tidak mengubah tombol-tombol ini di terminal yang mendukung protokol keyboard kitty (kitty mendukungnya); antarmuka mengaktifkan protokol ini selama tidak ada kolom teks yang memegang keyboard. Di terminal lain, Caps Lock mengirim huruf kapital yang berfungsi seperti Shift: dengan Caps Lock aktif, `c` berfungsi sebagai `Shift+C`.

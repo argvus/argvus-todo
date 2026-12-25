@@ -32,6 +32,16 @@ Projekt- und Abschnittsnamen sind bis zu 120 Zeichen lang. Titel und Namen werde
 
 **Löschen** ist dauerhaft und vom Erledigen getrennt. ARGVUS TODO fragt immer nach, und **Abbrechen** hat den Fokus. Wenn du ein Projekt löschst, werden auch seine Abschnitte und Aufgaben gelöscht. Wenn du einen Abschnitt löschst, werden auch seine Aufgaben gelöscht. Die Bestätigung zeigt, wie viele Abschnitte und Aufgaben entfernt werden.
 
+## Suche
+
+Drücke **/** im Fenster oder in der Terminal-Oberfläche, um zur Suchleiste über den Abschnitten zu gelangen. Sie filtert beim Tippen die Abschnitte und Aufgaben des geöffneten Projekts; andere Projekte werden nicht durchsucht.
+
+- Groß- und Kleinschreibung sowie Akzente spielen keine Rolle: `secao` findet „Seção“. Ein Teil eines Wortes genügt. Bei mehreren Wörtern müssen alle gefunden werden, in beliebiger Reihenfolge, jeweils im Abschnittsnamen, im Aufgabentitel oder in der Aufgabenbeschreibung.
+- Ein Abschnitt, der über seinen Namen gefunden wird, zeigt alle seine Aufgaben. Sonst werden nur die passenden Aufgaben unter ihrem Abschnitt angezeigt. Erledigte Aufgaben und Aufgaben in eingeklappten Abschnitten werden ebenfalls gefunden; der gespeicherte Einklappzustand ändert sich nicht. Zähler und Fortschritt zeigen weiterhin die Summen des Projekts.
+- **Enter** oder **Runter** springt zu den Ergebnissen, **Esc** leert die Suche. Ein erneutes **/** markiert den Text, sodass die Eingabe ihn ersetzt.
+- Während einer Suche funktionieren Erledigen, Bearbeiten und Löschen wie gewohnt; Abschnitte ein- und ausklappen und Elemente verschieben ist deaktiviert. Ein neues Projekt, ein neuer Abschnitt oder eine neue Aufgabe beendet die Suche. Beim Wechsel des Projekts bleibt der Text erhalten und wird im neuen Projekt gesucht.
+- Die Suchleiste wird nicht angezeigt, wenn das Projekt keine Abschnitte hat.
+
 ## Fenster
 
 Das Fenster öffnet sich mit `1380 × 840`, der Größe des ARGVUS Control Centers; in ARGVUS schwebt es zentriert auf dem Bildschirm. Das Fenster hat eine Seitenleiste mit der Liste **Projekte**, in der die Anzahl offener Aufgaben je Projekt steht, sowie den Einträgen **Neues Projekt** (p), **Sicherungen und Export** (b) und **Einstellungen** (,). Die Ansicht rechts beginnt mit Name und Zusammenfassung (offene, erledigte und alle Aufgaben) des gewählten Projekts. Jeder Abschnitt zeigt seinen Namen mit der Anzahl offener und erledigter Aufgaben. Das **+** in der Abschnittszeile fügt dem Abschnitt eine Aufgabe hinzu (**n** tut dasselbe im aktuellen Abschnitt). Der Stift neben dem **+** benennt den Abschnitt um (wie **e** oder **F2**). Außerdem zeigt die Ansicht die Bereiche „Erledigt“ und **Abschnitt hinzufügen**.
@@ -44,6 +54,7 @@ Tastenkürzel im Fenster, wenn kein Textfeld den Fokus hat:
 |---|---|
 | Links / Rechts | Zwischen Seitenleiste und Ansicht wechseln |
 | Hoch / Runter | Auswahl bewegen |
+| / | Zur Suchleiste wechseln |
 | Leertaste | Ausgewählte Aufgabe erledigen oder wiederherstellen |
 | n | Neue Aufgabe (in der Ansicht) oder neues Projekt (in der Seitenleiste) |
 | s | Neuer Abschnitt |
@@ -55,7 +66,7 @@ Tastenkürzel im Fenster, wenn kein Textfeld den Fokus hat:
 | Komma | Einstellungen |
 | c | Den Abschnitt der ausgewählten Zeile ein- oder ausklappen |
 | Shift + C | Alle Abschnitte des Projekts ein- oder ausklappen (die Shift-Taste entscheidet, nicht die Feststelltaste) |
-| Esc | Zurück, oder das Fenster aus der Seitenleiste schließen |
+| Esc | Zuerst eine aktive Suche leeren; sonst zurück, oder das Fenster aus der Seitenleiste schließen |
 
 Im Editor wechselt Tab zum nächsten Feld, **Strg+S** oder **Strg+Enter** speichert, und Esc bricht ab. **Strg+P** wechselt bei der Aufgabenbeschreibung zwischen den Tabs **Schreiben** und **Vorschau**. Auf der Sicherungsseite erstellt **c** eine Sicherung und **x** exportiert JSON.
 
@@ -86,6 +97,7 @@ Im Aufgaben-Editor markiert das Ziehen mit der linken Maustaste Text nur im Tite
 | Taste | Aktion |
 |---|---|
 | Hoch / Runter, j / k | Auswahl bewegen |
+| / | Zur Suchleiste wechseln |
 | Pos1 / Ende | Zur ersten oder letzten Zeile springen |
 | Tab, Links / Rechts | Zwischen Projektliste und Ansicht wechseln |
 | Enter | Projekt öffnen; auf einer Abschnittsüberschrift ein- oder ausklappen; auf einer Aufgabe den Aufgaben-Editor öffnen |
@@ -102,7 +114,7 @@ Im Aufgaben-Editor markiert das Ziehen mit der linken Maustaste Text nur im Tite
 | b | Sicherungen (c erstellt eine Sicherung, x exportiert JSON) |
 | Komma | Einstellungen |
 | ? | Hilfe |
-| Esc | Zurück, oder aus der Projektliste beenden |
+| Esc | Zuerst eine aktive Suche leeren; sonst zurück, oder aus der Projektliste beenden |
 | q | Beenden (Strg+C beendet ebenfalls) |
 
 Caps Lock ändert diese Tasten nicht in Terminals, die das kitty-Tastaturprotokoll unterstützen (kitty tut das); die Oberfläche schaltet es ein, solange kein Textfeld die Tastatur hat. In anderen Terminals sendet Caps Lock Großbuchstaben, die wie Shift wirken: Bei aktiviertem Caps Lock wirkt `c` wie `Shift+C`.

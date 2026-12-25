@@ -32,6 +32,16 @@ Les noms de projets et de sections comptent jusqu'à 120 caractères. Les titres
 
 **Supprimer** est définitif et distinct de terminer. ARGVUS TODO demande toujours confirmation et place le focus sur **Annuler**. Supprimer un projet supprime aussi ses sections et ses tâches. Supprimer une section supprime aussi ses tâches. La confirmation indique combien de sections et de tâches seront retirées.
 
+## Recherche
+
+Appuyez sur **/** dans la fenêtre ou dans l'interface en terminal pour aller à la barre de recherche au-dessus des sections. Elle filtre les sections et les tâches du projet ouvert pendant que vous tapez ; les autres projets ne sont pas recherchés.
+
+- La casse et les accents ne comptent pas : `secao` trouve « Seção ». Une partie de mot suffit. Avec plusieurs mots, tous doivent être trouvés, dans n'importe quel ordre, chacun dans le nom de la section, le titre de la tâche ou la description de la tâche.
+- Une section trouvée par son nom affiche toutes ses tâches. Sinon, seules les tâches correspondantes s'affichent sous leur section. Les tâches terminées et celles des sections réduites sont aussi trouvées ; l'état réduit enregistré ne change pas. Les compteurs et la progression affichent toujours les totaux du projet.
+- **Entrée** ou **Bas** mène aux résultats, et **Échap** efface la recherche. Appuyer à nouveau sur **/** sélectionne le texte, pour que la saisie le remplace.
+- Pendant une recherche, terminer, modifier et supprimer fonctionnent comme d'habitude ; réduire les sections et déplacer des éléments sont désactivés. Créer un projet, une section ou une tâche termine la recherche. Changer de projet garde le texte et cherche dans le nouveau projet.
+- La barre de recherche n'est pas affichée si le projet n'a aucune section.
+
 ## Fenêtre
 
 La fenêtre s'ouvre à `1380 × 840`, la taille du Centre de Contrôle d'ARGVUS ; dans ARGVUS, elle flotte, centrée à l'écran. La fenêtre comporte une barre latérale avec la liste **Projets**, qui indique le nombre de tâches en attente de chaque projet, et les entrées **Nouveau projet** (p), **Sauvegardes et export** (b) et **Réglages** (,). Le tableau à droite commence par le nom et le résumé (tâches en attente, terminées et total) du projet sélectionné. Chaque section affiche son nom avec ses nombres de tâches en attente et terminées. Le **+** de l'en-tête d'une section ajoute une tâche à cette section (**n** fait de même dans la section courante). Le crayon à côté du **+** renomme la section (comme **e** ou **F2**). Le tableau affiche aussi les zones des tâches terminées et **Ajouter une section**.
@@ -44,6 +54,7 @@ Raccourcis clavier dans la fenêtre, lorsqu'aucun champ de texte n'a le focus :
 |---|---|
 | Gauche / Droite | Passer de la barre latérale au tableau |
 | Haut / Bas | Déplacer la sélection |
+| / | Aller à la barre de recherche |
 | Espace | Terminer ou restaurer la tâche sélectionnée |
 | n | Nouvelle tâche (dans le tableau) ou nouveau projet (dans la barre latérale) |
 | s | Nouvelle section |
@@ -55,7 +66,7 @@ Raccourcis clavier dans la fenêtre, lorsqu'aucun champ de texte n'a le focus :
 | Virgule | Réglages |
 | c | Réduire ou développer la section de la ligne sélectionnée |
 | Maj + C | Réduire ou développer toutes les sections du projet (c'est la touche Maj qui décide, pas Verr. Maj) |
-| Échap | Revenir en arrière, ou fermer la fenêtre depuis la barre latérale |
+| Esc | Efface d'abord une recherche active ; sinon revenir en arrière, ou fermer la fenêtre depuis la barre latérale |
 
 Dans l'éditeur, Tab passe au champ suivant, **Ctrl+S** ou **Ctrl+Entrée** enregistre, et Échap annule. **Ctrl+P** bascule entre les onglets **Écrire** et **Aperçu** de la description d'une tâche. Sur la page des sauvegardes, **c** crée une sauvegarde et **x** exporte en JSON.
 
@@ -84,6 +95,7 @@ L'éditeur de tâche occupe toute la largeur, et ses champs n'ont pas de bordure
 | Touche | Action |
 |---|---|
 | Haut / Bas, j / k | Déplacer la sélection |
+| / | Aller à la barre de recherche |
 | Début / Fin | Aller à la première ou à la dernière ligne |
 | Tab, Gauche / Droite | Passer de la liste des projets au tableau |
 | Entrée | Ouvrir un projet ; sur l'en-tête d'une section, la réduire ou la développer ; sur une tâche, ouvrir l'éditeur de tâche |
@@ -100,7 +112,7 @@ L'éditeur de tâche occupe toute la largeur, et ses champs n'ont pas de bordure
 | b | Sauvegardes (c crée une sauvegarde, x exporte en JSON) |
 | Virgule | Réglages |
 | ? | Aide |
-| Échap | Revenir en arrière, ou quitter depuis la liste des projets |
+| Esc | Efface d'abord une recherche active ; sinon revenir en arrière, ou quitter depuis la liste des projets |
 | q | Quitter (Ctrl+C quitte aussi) |
 
 Caps Lock ne modifie pas ces touches dans les terminaux qui prennent en charge le protocole clavier de kitty (kitty le fait) ; l'interface l'active tant qu'aucun champ de texte n'a le clavier. Dans les autres terminaux, Verr Maj envoie des majuscules qui agissent comme Maj : avec Verr Maj activé, `c` agit comme `Shift+C`.

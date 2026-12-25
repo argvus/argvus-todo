@@ -32,6 +32,16 @@ Project and section names are up to 120 characters. Titles and names are trimmed
 
 **Deleting** is permanent and separate from completing. ARGVUS TODO always asks first and puts **Cancel** in focus. Deleting a project also deletes its sections and tasks. Deleting a section also deletes its tasks. The confirmation shows how many sections and tasks will be removed.
 
+## Search
+
+Press **/** in the window or in the terminal interface to go to the search bar above the sections. It filters the sections and tasks of the open project as you type; other projects are not searched.
+
+- Case and accents do not matter: `secao` finds “Seção”. Part of a word is enough. With several words, all of them must be found, in any order, each in the section name, the task title or the task description.
+- A section found by its name shows all its tasks. Otherwise only the matching tasks are shown, under their section. Completed tasks and tasks in collapsed sections are found too, and the saved collapsed state does not change. The counts and progress still show the totals of the project.
+- **Enter** or **Down** goes to the results, and **Esc** clears the search. Pressing **/** again selects the text, so typing replaces it.
+- During a search, completing, editing and deleting work as usual, while collapsing sections and moving items are off. Creating a project, section or task ends the search. Changing project keeps the text and searches the new project.
+- The search bar is not shown when the project has no sections.
+
 ## Window
 
 The window opens at `1380 × 840`, the size of the ARGVUS Control Center; in ARGVUS it floats, centered on the screen. The window has a sidebar with a **Projects** list that shows the number of pending tasks in each project, and the entries **New project** (p), **Backups and export** (b) and **Settings** (,). The board on the right starts with the name and summary (pending, completed and total tasks) of the selected project. Each section shows its name with its pending and completed counts. The **+** on a section header adds a task to that section (**n** does the same in the current section). The pencil beside it renames the section (same as **e** or **F2**). The board also shows the Completed areas and **Add section**.
@@ -44,6 +54,7 @@ Keyboard shortcuts in the window, when no text field has focus:
 |---|---|
 | Left / Right | Move between the sidebar and the board |
 | Up / Down | Move the selection |
+| / | Go to the search bar |
 | Space | Complete or restore the selected task |
 | n | New task (on the board) or new project (in the sidebar) |
 | s | New section |
@@ -55,7 +66,7 @@ Keyboard shortcuts in the window, when no text field has focus:
 | comma | Settings |
 | c | Collapse or expand the section of the selected row |
 | Shift + C | Collapse or expand all sections of the project (the Shift key decides, so Caps Lock does not change it) |
-| Esc | Go back, or close the window from the sidebar |
+| Esc | Clear an active search first; otherwise go back, or close the window from the sidebar |
 
 In the editor, Tab moves between fields, **Ctrl+S** or **Ctrl+Enter** saves, and Esc cancels. **Ctrl+P** switches between the Write and Preview tabs of a task description. On the backups page, **c** creates a backup and **x** exports JSON.
 
@@ -84,6 +95,7 @@ The task editor spans the whole width and its fields have no side borders, so a 
 | Key | Action |
 |---|---|
 | Up / Down, j / k | Move the selection |
+| / | Go to the search bar |
 | Home / End | Go to the first or last row |
 | Tab, Left / Right | Switch between the project list and the board |
 | Enter | Open a project; on a section header, collapse or expand it; on a task, open the task editor |
@@ -100,7 +112,7 @@ The task editor spans the whole width and its fields have no side borders, so a 
 | b | Backups (c creates a backup, x exports JSON) |
 | comma | Settings |
 | ? | Help |
-| Esc | Go back, or quit from the project list |
+| Esc | Clear an active search first; otherwise go back, or quit from the project list |
 | q | Quit (Ctrl+C also quits) |
 
 Caps Lock does not change these keys in terminals that support the kitty keyboard protocol (kitty does), which the interface turns on while no text field has the keyboard. In other terminals Caps Lock sends upper-case letters, which act as Shift: with Caps Lock on, `c` acts as `Shift+C`.

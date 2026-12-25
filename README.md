@@ -14,6 +14,7 @@ ARGVUS TODO is an independent project. It works without the ARGVUS desktop. When
 - Tasks with a title (up to 500 characters) and an optional multi-line description (up to 10000 characters).
 - Reversible completion: completed tasks move to a collapsible "Completed" area and keep their original position.
 - Collapsible sections, one at a time or all at once, with the state saved in the database.
+- Search with `/` in both interfaces: the sections and tasks of the open project, by name, title or description, without regard to case or accents.
 - Task descriptions in Markdown: formatted on the board in the window, in a Preview tab while editing (in the window and in the terminal interface's task editor), and in a read-only popup in the terminal interface.
 - Permanent deletion with confirmation, cascading from projects to sections and tasks, and counts shown before you confirm.
 - A GTK 4 window and a terminal interface with the same data and the same actions. Both pick up changes made by the other interface or by the command line within about a second.
@@ -97,6 +98,7 @@ Shortcuts apply when no text field has focus, unless stated otherwise.
 | Key | Window | Terminal interface |
 |---|---|---|
 | Up / Down | Move the selection | Move the selection (`j` / `k` too) |
+| `/` | Go to the search bar | Go to the search bar |
 | Left / Right, Tab | Switch between sidebar and board | Switch between project list and board |
 | Space | Complete or restore the task | Complete or restore the task |
 | Enter | On a section header, collapse or expand it; on a task, edit it | On a section header, collapse or expand it; on a task, open the task editor |
@@ -110,7 +112,7 @@ Shortcuts apply when no text field has focus, unless stated otherwise.
 | Alt + Up / Down | Move the selected item | Move the selected item (`K` / `J` too) |
 | `b` | Backups and export | Backups (`c` creates a backup, `x` exports JSON) |
 | `,` | Settings | Settings |
-| Esc | Back, or close the window | Back, or quit from the project list |
+| Esc | Clear an active search first; otherwise back, or close the window | Clear an active search first; otherwise back, or quit from the project list |
 | `q` | — | Quit (Ctrl+C also quits) |
 | Ctrl+S, Ctrl+Enter | Save in the editor | Ctrl+S saves in the task editor |
 

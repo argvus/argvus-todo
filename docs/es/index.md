@@ -32,6 +32,16 @@ Los nombres de proyectos y secciones tienen hasta 120 caracteres. Los títulos y
 
 **Eliminar** es permanente y es distinto de completar. ARGVUS TODO siempre pide confirmación y deja **Cancelar** con el foco. Eliminar un proyecto elimina también sus secciones y tareas. Eliminar una sección elimina también sus tareas. La confirmación muestra cuántas secciones y tareas se van a quitar.
 
+## Buscar
+
+Pulsa **/** en la ventana o en la interfaz de terminal para ir a la barra de búsqueda sobre las secciones. Filtra las secciones y tareas del proyecto abierto mientras escribes; no busca en otros proyectos.
+
+- No importan las mayúsculas ni los acentos: `secao` encuentra «Seção». Basta con una parte de la palabra. Con varias palabras, todas deben encontrarse, en cualquier orden, cada una en el nombre de la sección, el título de la tarea o la descripción de la tarea.
+- Una sección encontrada por su nombre muestra todas sus tareas. Si no, solo se muestran las tareas que coinciden, bajo su sección. Las tareas completadas y las de secciones contraídas también se encuentran; el estado de contraído guardado no cambia. Los contadores y el progreso siguen mostrando los totales del proyecto.
+- **Intro** o **Abajo** lleva a los resultados, y **Esc** borra la búsqueda. Pulsar **/** de nuevo selecciona el texto, así que al escribir se reemplaza.
+- Durante una búsqueda, completar, editar y eliminar funcionan como siempre; contraer secciones y mover elementos están desactivados. Crear un proyecto, una sección o una tarea termina la búsqueda. Cambiar de proyecto conserva el texto y busca en el nuevo proyecto.
+- La barra de búsqueda no se muestra si el proyecto no tiene secciones.
+
 ## Ventana
 
 La ventana se abre a `1380 × 840`, el tamaño del Centro de Control de ARGVUS; en ARGVUS flota, centrada en la pantalla. La ventana tiene una barra lateral con la lista **Proyectos**, que muestra el número de tareas pendientes de cada proyecto, y las entradas **Nuevo proyecto** (p), **Copias de seguridad y exportación** (b) y **Ajustes** (,). El tablero de la derecha empieza con el nombre y el resumen (tareas pendientes, completadas y totales) del proyecto seleccionado. Cada sección muestra su nombre con sus contadores de pendientes y completadas. El **+** de la cabecera de una sección añade una tarea a esa sección (**n** hace lo mismo en la sección actual). El lápiz junto al **+** renombra la sección (igual que **e** o **F2**). El tablero también muestra las áreas de completadas y **Añadir sección**.
@@ -44,6 +54,7 @@ Atajos de teclado en la ventana, cuando ningún campo de texto tiene el foco:
 |---|---|
 | Izquierda / Derecha | Moverse entre la barra lateral y el tablero |
 | Arriba / Abajo | Mover la selección |
+| / | Ir a la barra de búsqueda |
 | Espacio | Completar o restaurar la tarea seleccionada |
 | n | Nueva tarea (en el tablero) o nuevo proyecto (en la barra lateral) |
 | s | Nueva sección |
@@ -55,7 +66,7 @@ Atajos de teclado en la ventana, cuando ningún campo de texto tiene el foco:
 | Coma | Ajustes |
 | c | Contraer o expandir la sección de la fila seleccionada |
 | Mayús + C | Contraer o expandir todas las secciones del proyecto (decide la tecla Mayús, no Bloq Mayús) |
-| Esc | Volver, o cerrar la ventana desde la barra lateral |
+| Esc | Primero borra una búsqueda activa; si no, volver, o cerrar la ventana desde la barra lateral |
 
 En el editor, Tab pasa al siguiente campo, **Ctrl+S** o **Ctrl+Intro** guarda, y Esc cancela. **Ctrl+P** alterna entre las pestañas **Escribir** y **Vista previa** de la descripción de una tarea. En la página de copias de seguridad, **c** crea una copia y **x** exporta JSON.
 
@@ -84,6 +95,7 @@ El editor de tareas ocupa todo el ancho y sus campos no tienen bordes laterales,
 | Tecla | Acción |
 |---|---|
 | Arriba / Abajo, j / k | Mover la selección |
+| / | Ir a la barra de búsqueda |
 | Inicio / Fin | Ir a la primera o a la última fila |
 | Tab, Izquierda / Derecha | Cambiar entre la lista de proyectos y el tablero |
 | Intro | Abrir un proyecto; sobre la cabecera de una sección, contraerla o expandirla; sobre una tarea, abrir el editor de tareas |
@@ -100,7 +112,7 @@ El editor de tareas ocupa todo el ancho y sus campos no tienen bordes laterales,
 | b | Copias de seguridad (c crea una copia, x exporta JSON) |
 | Coma | Ajustes |
 | ? | Ayuda |
-| Esc | Volver, o salir desde la lista de proyectos |
+| Esc | Primero borra una búsqueda activa; si no, volver, o salir desde la lista de proyectos |
 | q | Salir (Ctrl+C también sale) |
 
 Caps Lock no cambia estas teclas en terminales que admiten el protocolo de teclado de kitty (kitty lo admite); la interfaz lo activa mientras ningún campo de texto tiene el teclado. En otros terminales, Caps Lock envía letras mayúsculas que actúan como Shift: con Caps Lock activado, `c` actúa como `Shift+C`.

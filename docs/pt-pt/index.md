@@ -32,6 +32,16 @@ Os nomes de projetos e secções têm até 120 caracteres. Títulos e nomes são
 
 **Eliminar** é permanente e separado de concluir. O ARGVUS TODO pede sempre confirmação e deixa **Cancelar** com o foco. Eliminar um projeto elimina também as suas secções e tarefas. Eliminar uma secção elimina também as suas tarefas. A confirmação mostra quantas secções e tarefas serão removidas.
 
+## Pesquisar
+
+Prima **/** na janela ou na interface de terminal para ir à barra de pesquisa acima das secções. Filtra as secções e as tarefas do projeto aberto à medida que escreve; outros projetos não são pesquisados.
+
+- Maiúsculas, minúsculas e acentos não contam: `secao` encontra «Seção». Basta uma parte da palavra. Com várias palavras, todas têm de ser encontradas, em qualquer ordem, cada uma no nome da secção, no título da tarefa ou na descrição da tarefa.
+- Uma secção encontrada pelo nome mostra todas as suas tarefas. Caso contrário, só as tarefas correspondentes aparecem sob a sua secção. Tarefas concluídas e tarefas de secções recolhidas também são encontradas; o estado de recolhido guardado não muda. Os contadores e o progresso continuam a mostrar os totais do projeto.
+- **Enter** ou **Baixo** leva aos resultados, e **Esc** limpa a pesquisa. Premir **/** de novo seleciona o texto, pelo que escrever o substitui.
+- Durante uma pesquisa, concluir, editar e eliminar funcionam normalmente; recolher secções e mover itens ficam desativados. Criar um projeto, uma secção ou uma tarefa termina a pesquisa. Mudar de projeto mantém o texto e pesquisa no novo projeto.
+- A barra de pesquisa não é mostrada quando o projeto não tem secções.
+
 ## Janela
 
 A janela abre em `1380 × 840`, o tamanho do Control Center do ARGVUS; no ARGVUS flutua, centrada no ecrã. A janela tem uma barra lateral com a lista **Projetos**, que mostra o número de tarefas pendentes de cada projeto, e as entradas **Novo projeto** (p), **Cópias de segurança e exportação** (b) e **Definições** (,). O quadro à direita começa com o nome e o resumo (tarefas pendentes, concluídas e total) do projeto selecionado. Cada secção mostra o seu nome com as contagens de pendentes e concluídas. O **+** no cabeçalho de uma secção adiciona-lhe uma tarefa (**n** faz o mesmo na secção atual). O lápis ao lado do **+** renomeia a secção (igual a **e** ou **F2**). O quadro mostra também as áreas de concluídas e **Adicionar secção**.
@@ -44,6 +54,7 @@ Atalhos de teclado na janela, quando nenhum campo de texto tem o foco:
 |---|---|
 | Esquerda / Direita | Alternar entre a barra lateral e o quadro |
 | Cima / Baixo | Mover a seleção |
+| / | Ir para a barra de pesquisa |
 | Espaço | Concluir ou restaurar a tarefa selecionada |
 | n | Nova tarefa (no quadro) ou novo projeto (na barra lateral) |
 | s | Nova secção |
@@ -55,7 +66,7 @@ Atalhos de teclado na janela, quando nenhum campo de texto tem o foco:
 | vírgula | Definições |
 | c | Recolher ou expandir a secção da linha selecionada |
 | Shift + C | Recolher ou expandir todas as secções do projeto (a tecla Shift é que decide, não o Caps Lock) |
-| Esc | Voltar, ou fechar a janela a partir da barra lateral |
+| Esc | Primeiro limpa uma pesquisa ativa; senão, voltar, ou fechar a janela a partir da barra lateral |
 
 No editor, Tab passa para o campo seguinte, **Ctrl+S** ou **Ctrl+Enter** guarda, e Esc cancela. **Ctrl+P** alterna entre os separadores **Escrever** e **Pré-visualização** da descrição de uma tarefa. Na página de cópias de segurança, **c** cria uma cópia e **x** exporta JSON.
 
@@ -84,6 +95,7 @@ O editor de tarefas ocupa toda a largura e os seus campos não têm bordas later
 | Tecla | Ação |
 |---|---|
 | Cima / Baixo, j / k | Mover a seleção |
+| / | Ir para a barra de pesquisa |
 | Home / End | Ir para a primeira ou a última linha |
 | Tab, Esquerda / Direita | Alternar entre a lista de projetos e o quadro |
 | Enter | Abrir um projeto; no cabeçalho de uma secção, recolhê-la ou expandi-la; numa tarefa, abrir o editor de tarefas |
@@ -100,7 +112,7 @@ O editor de tarefas ocupa toda a largura e os seus campos não têm bordas later
 | b | Cópias de segurança (c cria uma cópia, x exporta JSON) |
 | Vírgula | Definições |
 | ? | Ajuda |
-| Esc | Voltar, ou sair a partir da lista de projetos |
+| Esc | Primeiro limpa uma pesquisa ativa; senão, voltar, ou sair a partir da lista de projetos |
 | q | Sair (Ctrl+C também sai) |
 
 O Caps Lock não altera estas teclas em terminais que suportam o protocolo de teclado do kitty (o kitty suporta); a interface ativa esse protocolo enquanto nenhum campo de texto tiver o teclado. Noutros terminais, o Caps Lock envia letras maiúsculas, que atuam como Shift: com o Caps Lock ligado, `c` atua como `Shift+C`.

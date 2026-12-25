@@ -32,6 +32,16 @@ I nomi di progetti e sezioni sono lunghi fino a 120 caratteri. Titoli e nomi ven
 
 **Eliminare** è permanente ed è separato dal completare. ARGVUS TODO chiede sempre conferma e mette il fuoco su **Annulla**. Eliminare un progetto elimina anche le sue sezioni e attività. Eliminare una sezione elimina anche le sue attività. La conferma mostra quante sezioni e attività verranno rimosse.
 
+## Ricerca
+
+Premi **/** nella finestra o nell'interfaccia da terminale per andare alla barra di ricerca sopra le sezioni. Mentre scrivi, filtra le sezioni e le attività del progetto aperto; gli altri progetti non vengono cercati.
+
+- Maiuscole e accenti non contano: `secao` trova «Seção». Basta una parte della parola. Con più parole devono essere trovate tutte, in qualsiasi ordine, ciascuna nel nome della sezione, nel titolo dell'attività o nella descrizione dell'attività.
+- Una sezione trovata per nome mostra tutte le sue attività. Altrimenti si mostrano solo le attività corrispondenti, sotto la loro sezione. Anche le attività completate e quelle nelle sezioni compresse vengono trovate; lo stato di compressione salvato non cambia. Contatori e avanzamento mostrano ancora i totali del progetto.
+- **Invio** o **Giù** porta ai risultati, e **Esc** cancella la ricerca. Premere di nuovo **/** seleziona il testo, così la digitazione lo sostituisce.
+- Durante una ricerca, completare, modificare ed eliminare funzionano come al solito; comprimere le sezioni e spostare gli elementi sono disattivati. Creare un progetto, una sezione o un'attività termina la ricerca. Cambiare progetto conserva il testo e cerca nel nuovo progetto.
+- La barra di ricerca non viene mostrata se il progetto non ha sezioni.
+
 ## Finestra
 
 La finestra si apre a `1380 × 840`, la dimensione del Centro di Controllo di ARGVUS; in ARGVUS è flottante e centrata sullo schermo. La finestra ha una barra laterale con l'elenco **Progetti**, che mostra il numero di attività in sospeso di ciascun progetto, e le voci **Nuovo progetto** (p), **Backup ed esportazione** (b) e **Impostazioni** (,). La lavagna a destra si apre con il nome e il riepilogo (attività in sospeso, completate e totali) del progetto selezionato. Ogni sezione mostra il proprio nome con i conteggi di attività in sospeso e completate. Il **+** nell'intestazione di una sezione aggiunge un'attività a quella sezione (**n** fa lo stesso nella sezione corrente). La matita accanto al **+** rinomina la sezione (come **e** o **F2**). La lavagna mostra anche le aree delle completate e **Aggiungi sezione**.
@@ -44,6 +54,7 @@ Scorciatoie da tastiera nella finestra, quando nessun campo di testo ha il fuoco
 |---|---|
 | Sinistra / Destra | Passa tra barra laterale e lavagna |
 | Su / Giù | Sposta la selezione |
+| / | Vai alla barra di ricerca |
 | Spazio | Completa o ripristina l'attività selezionata |
 | n | Nuova attività (sulla lavagna) o nuovo progetto (nella barra laterale) |
 | s | Nuova sezione |
@@ -55,7 +66,7 @@ Scorciatoie da tastiera nella finestra, quando nessun campo di testo ha il fuoco
 | Virgola | Impostazioni |
 | c | Comprimi o espandi la sezione della riga selezionata |
 | Maiusc + C | Comprimi o espandi tutte le sezioni del progetto (decide il tasto Maiusc, non Bloc Maiusc) |
-| Esc | Torna indietro, oppure chiude la finestra dalla barra laterale |
+| Esc | Cancella prima una ricerca attiva; altrimenti torna indietro, oppure chiude la finestra dalla barra laterale |
 
 Nell'editor, Tab passa al campo successivo, **Ctrl+S** o **Ctrl+Invio** salva, ed Esc annulla. **Ctrl+P** passa dalla scheda **Scrivi** alla scheda **Anteprima** della descrizione di un'attività e viceversa. Nella pagina dei backup, **c** crea un backup e **x** esporta in JSON.
 
@@ -84,6 +95,7 @@ L'editor delle attività occupa tutta la larghezza e i suoi campi non hanno bord
 | Tasto | Azione |
 |---|---|
 | Su / Giù, j / k | Sposta la selezione |
+| / | Vai alla barra di ricerca |
 | Home / Fine | Vai alla prima o all'ultima riga |
 | Tab, Sinistra / Destra | Passa tra elenco dei progetti e lavagna |
 | Invio | Apri un progetto; sull'intestazione di una sezione, comprimila o espandila; su un'attività, apri l'editor dell'attività |
@@ -100,7 +112,7 @@ L'editor delle attività occupa tutta la larghezza e i suoi campi non hanno bord
 | b | Backup (c crea un backup, x esporta in JSON) |
 | Virgola | Impostazioni |
 | ? | Aiuto |
-| Esc | Torna indietro, oppure esci dall'elenco dei progetti |
+| Esc | Cancella prima una ricerca attiva; altrimenti torna indietro, oppure esci dall'elenco dei progetti |
 | q | Esci (anche Ctrl+C esce) |
 
 Caps Lock non cambia questi tasti nei terminali che supportano il protocollo di tastiera kitty (kitty lo supporta); l'interfaccia lo attiva finché nessun campo di testo ha la tastiera. In altri terminali, Caps Lock invia lettere maiuscole che agiscono come Shift: con Caps Lock attivo, `c` agisce come `Shift+C`.

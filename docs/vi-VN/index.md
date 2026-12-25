@@ -32,6 +32,16 @@ Tên dự án và phần tối đa 120 ký tự. Tiêu đề và tên được c
 
 **Xóa** là vĩnh viễn và tách biệt với việc hoàn thành. ARGVUS TODO luôn hỏi xác nhận trước và đặt tiêu điểm vào **Hủy**. Xóa một dự án cũng xóa các phần và công việc của dự án đó. Xóa một phần cũng xóa các công việc của phần đó. Hộp xác nhận hiển thị số phần và công việc sẽ bị xóa.
 
+## Tìm kiếm
+
+Nhấn **/** trong cửa sổ hoặc giao diện terminal để chuyển tới thanh tìm kiếm phía trên các phần. Thanh này lọc các phần và công việc của dự án đang mở khi bạn gõ; không tìm trong dự án khác.
+
+- Không phân biệt chữ hoa, chữ thường và dấu: `secao` tìm được «Seção». Chỉ cần một phần của từ. Với nhiều từ, tất cả phải được tìm thấy, theo thứ tự bất kỳ, mỗi từ nằm trong tên phần, tiêu đề công việc hoặc mô tả công việc.
+- Phần được tìm thấy theo tên sẽ hiện tất cả công việc của nó. Nếu không, chỉ các công việc khớp mới hiện dưới phần của nó. Công việc đã hoàn thành và công việc trong phần đang thu gọn cũng được tìm thấy; trạng thái thu gọn đã lưu không thay đổi. Số đếm và tiến độ vẫn hiện tổng của dự án.
+- **Enter** hoặc **Xuống** chuyển tới kết quả, **Esc** xóa tìm kiếm. Nhấn **/** lần nữa sẽ chọn văn bản, nên gõ sẽ thay thế nó.
+- Trong khi tìm kiếm, hoàn thành, sửa và xóa vẫn hoạt động bình thường; thu gọn phần và di chuyển mục bị tắt. Tạo dự án, phần hoặc công việc sẽ kết thúc tìm kiếm. Đổi dự án giữ nguyên văn bản và tìm trong dự án mới.
+- Thanh tìm kiếm không hiện khi dự án không có phần nào.
+
 ## Cửa sổ
 
 Cửa sổ mở với kích thước `1380 × 840`, bằng kích thước của ARGVUS Control Center; trong ARGVUS, cửa sổ nổi và được căn giữa trên màn hình. Cửa sổ có một thanh bên với danh sách **Dự án**, hiển thị số công việc chưa xong của từng dự án, và các mục **Dự án mới** (p), **Sao lưu và xuất** (b) và **Cài đặt** (,). Bảng bên phải bắt đầu bằng tên và tóm tắt (công việc chưa xong, đã hoàn thành và tổng số) của dự án đang chọn. Mỗi phần hiển thị tên cùng số công việc chưa xong và đã hoàn thành. Nút **+** trên tiêu đề phần thêm công việc vào phần đó (**n** làm điều tương tự ở phần hiện tại). Biểu tượng bút chì bên cạnh **+** đổi tên phần (giống **e** hoặc **F2**). Bảng cũng hiển thị khu vực Đã hoàn thành và **Thêm phần**.
@@ -44,6 +54,7 @@ Phím tắt trong cửa sổ, khi không có ô văn bản nào đang có tiêu 
 |---|---|
 | Trái / Phải | Chuyển giữa thanh bên và bảng |
 | Lên / Xuống | Di chuyển vùng chọn |
+| / | Chuyển tới thanh tìm kiếm |
 | Dấu cách | Hoàn thành hoặc khôi phục công việc đã chọn |
 | n | Công việc mới (trên bảng) hoặc dự án mới (trên thanh bên) |
 | s | Phần mới |
@@ -55,7 +66,7 @@ Phím tắt trong cửa sổ, khi không có ô văn bản nào đang có tiêu 
 | Dấu phẩy | Cài đặt |
 | c | Thu gọn hoặc mở rộng phần của dòng đã chọn |
 | Shift + C | Thu gọn hoặc mở rộng tất cả các phần của dự án (phím Shift quyết định, không phải Caps Lock) |
-| Esc | Quay lại, hoặc đóng cửa sổ khi đang ở thanh bên |
+| Esc | Xóa tìm kiếm đang bật trước; nếu không, quay lại, hoặc đóng cửa sổ khi đang ở thanh bên |
 
 Trong trình soạn thảo, Tab chuyển sang ô tiếp theo, **Ctrl+S** hoặc **Ctrl+Enter** lưu, và Esc hủy. **Ctrl+P** chuyển giữa thẻ **Viết** và **Xem trước** của mô tả công việc. Trên trang sao lưu, **c** tạo bản sao lưu và **x** xuất JSON.
 
@@ -86,6 +97,7 @@ Trong trình soạn công việc, kéo bằng nút chuột trái chỉ chọn v�
 | Phím | Hành động |
 |---|---|
 | Lên / Xuống, j / k | Di chuyển lựa chọn |
+| / | Chuyển tới thanh tìm kiếm |
 | Home / End | Đến dòng đầu hoặc dòng cuối |
 | Tab, Trái / Phải | Chuyển giữa danh sách dự án và bảng |
 | Enter | Mở dự án; trên tiêu đề phần thì thu gọn hoặc mở rộng; trên công việc thì mở trình soạn công việc |
@@ -102,7 +114,7 @@ Trong trình soạn công việc, kéo bằng nút chuột trái chỉ chọn v�
 | b | Sao lưu (c tạo bản sao lưu, x xuất JSON) |
 | Dấu phẩy | Cài đặt |
 | ? | Trợ giúp |
-| Esc | Quay lại, hoặc thoát từ danh sách dự án |
+| Esc | Xóa tìm kiếm đang bật trước; nếu không, quay lại, hoặc thoát từ danh sách dự án |
 | q | Thoát (Ctrl+C cũng thoát) |
 
 Caps Lock không thay đổi các phím này trong terminal hỗ trợ giao thức bàn phím kitty (kitty có hỗ trợ); giao diện bật giao thức này khi không có trường nhập văn bản nào đang nhận bàn phím. Ở terminal khác, Caps Lock gửi chữ hoa và hoạt động như Shift: khi Caps Lock bật, `c` hoạt động như `Shift+C`.

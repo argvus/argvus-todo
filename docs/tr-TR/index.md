@@ -32,6 +32,16 @@ Bir görevi **tamamlamak** geri alınabilir. Tamamlanan görev, bulunduğu böl�
 
 **Silme** kalıcıdır ve tamamlamadan ayrıdır. ARGVUS TODO her zaman önce onay ister ve odağı **İptal** düğmesine verir. Bir projeyi silmek, onun bölümlerini ve görevlerini de siler. Bir bölümü silmek, onun görevlerini de siler. Onay penceresi, silinecek bölüm ve görev sayılarını gösterir.
 
+## Arama
+
+Pencerede veya terminal arayüzünde **/** tuşuna basarak bölümlerin üstündeki arama çubuğuna gidin. Yazdıkça açık projenin bölümlerini ve görevlerini süzer; diğer projeler aranmaz.
+
+- Büyük-küçük harf ve aksanlar fark etmez: `secao` “Seção” sonucunu bulur. Kelimenin bir parçası yeter. Birden fazla kelimede hepsinin bulunması gerekir, sıra önemli değildir; her kelime bölüm adında, görev başlığında veya görev açıklamasında olabilir.
+- Adıyla bulunan bölüm tüm görevlerini gösterir. Aksi halde yalnızca eşleşen görevler kendi bölümünün altında görünür. Tamamlanmış görevler ve daraltılmış bölümlerdeki görevler de bulunur; kayıtlı daraltma durumu değişmez. Sayaçlar ve ilerleme yine projenin toplamını gösterir.
+- **Enter** veya **Aşağı** sonuçlara götürür, **Esc** aramayı temizler. **/** tuşuna yeniden basmak metni seçer; yazdığınız metin onun yerine geçer.
+- Arama sırasında tamamlama, düzenleme ve silme olağan şekilde çalışır; bölümleri daraltma ve öğeleri taşıma kapalıdır. Proje, bölüm veya görev oluşturmak aramayı sonlandırır. Proje değiştirmek metni korur ve yeni projede arar.
+- Projede bölüm yoksa arama çubuğu gösterilmez.
+
 ## Pencere
 
 Pencere, ARGVUS Kontrol Merkezi'nin boyutu olan `1380 × 840` ile açılır; ARGVUS'ta yüzer ve ekranın ortasında durur. Pencerede **Projeler** listesinin bulunduğu bir kenar çubuğu vardır; bu liste her projede kaç bekleyen görev olduğunu gösterir. Ayrıca **Yeni proje** (p), **Yedeklemeler ve dışa aktarma** (b) ve **Ayarlar** (,) girişleri bulunur. Sağdaki pano, seçili projenin adı ve özetiyle (bekleyen, tamamlanan ve toplam görevler) başlar. Her bölüm, adının yanında bekleyen ve tamamlanan sayılarını gösterir. Bir bölümün başlığındaki **+** düğmesi o bölüme görev ekler (**n** geçerli bölümde aynısını yapar). Yanındaki kalem düğmesi bölümü yeniden adlandırır (**e** veya **F2** ile aynı). Pano ayrıca tamamlananlar alanlarını ve **Bölüm ekle** düğmesini gösterir.
@@ -44,6 +54,7 @@ Hiçbir metin alanı odakta değilken pencerede kullanılan kısayollar:
 |---|---|
 | Sol / Sağ | Kenar çubuğu ile pano arasında geçiş |
 | Yukarı / Aşağı | Seçimi taşı |
+| / | Arama çubuğuna git |
 | Boşluk | Seçili görevi tamamla veya geri yükle |
 | n | Yeni görev (panoda) veya yeni proje (kenar çubuğunda) |
 | s | Yeni bölüm |
@@ -55,7 +66,7 @@ Hiçbir metin alanı odakta değilken pencerede kullanılan kısayollar:
 | Virgül | Ayarlar |
 | c | Seçili satırın bölümünü daralt veya genişlet |
 | Shift + C | Projenin tüm bölümlerini daralt veya genişlet (Shift tuşu belirler, Caps Lock değil) |
-| Esc | Geri dön; kenar çubuğundayken pencereyi kapat |
+| Esc | Önce etkin aramayı temizler; yoksa geri döner veya kenar çubuğundayken pencereyi kapatır |
 
 Düzenleyicide Tab sonraki alana geçer, **Ctrl+S** veya **Ctrl+Enter** kaydeder, Esc iptal eder. **Ctrl+P**, bir görev açıklamasında **Yaz** ve **Önizleme** sekmeleri arasında geçiş yapar. Yedeklemeler sayfasında **c** yedek oluşturur, **x** ise JSON dışa aktarır.
 
@@ -86,6 +97,7 @@ Görev düzenleyicisinde sol düğmeyle sürükleme yalnızca başlık veya aç�
 | Tuş | İşlem |
 |---|---|
 | Yukarı / Aşağı, j / k | Seçimi taşı |
+| / | Arama çubuğuna git |
 | Home / End | İlk veya son satıra git |
 | Tab, Sol / Sağ | Proje listesi ile pano arasında geç |
 | Enter | Projeyi aç; bölüm başlığında daralt veya genişlet; görevde görev düzenleyicisini aç |
@@ -102,7 +114,7 @@ Görev düzenleyicisinde sol düğmeyle sürükleme yalnızca başlık veya aç�
 | b | Yedeklemeler (c yedek oluşturur, x JSON dışa aktarır) |
 | Virgül | Ayarlar |
 | ? | Yardım |
-| Esc | Geri dön veya proje listesinden çık |
+| Esc | Önce etkin aramayı temizler; yoksa geri döner veya proje listesinden çıkar |
 | q | Çık (Ctrl+C de çıkar) |
 
 Caps Lock, kitty klavye protokolünü destekleyen terminallerde (kitty destekler) bu tuşları değiştirmez; arayüz, hiçbir metin alanı klavyeye sahip değilken bu protokolü açık tutar. Diğer terminallerde Caps Lock, Shift gibi davranan büyük harf gönderir: Caps Lock açıkken `c`, `Shift+C` gibi davranır.
