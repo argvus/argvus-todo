@@ -253,7 +253,7 @@ fn draw_description(
 }
 
 /// The characters of `range`, the selected ones highlighted.
-fn row_line(
+pub(crate) fn row_line(
   text: &[char],
   range: Range<usize>,
   selection: Option<&Range<usize>>,

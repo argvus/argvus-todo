@@ -1409,3 +1409,132 @@ fn the_selected_task_stays_in_view_at_every_size() {
     );
   }
 }
+
+/// Opens the search bar and types `text` in it.
+fn search(app: &mut App, text: &str) {
+  press(app, KeyCode::Char('/'));
+  type_text(app, text);
+}
+
+#[test]
+fn slash_searches_and_every_key_types_in_the_bar() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  press(&mut app, KeyCode::Char('/'));
+  assert!(!app.is_search_focused(), "nothing to search yet");
+  sample(&mut app);
+
+  search(&mut app, "q/");
+  assert!(app.is_search_focused() && app.is_typing());
+  assert_eq!(app.search.field.text(), "q/", "typed, not shortcuts");
+  assert!(app.board_rows().is_empty());
+  assert!(screen(&app, 100, 30).contains("No section or task matches “q/”"));
+  press(&mut app, KeyCode::Enter);
+  assert!(app.is_search_focused(), "there is no result to go to");
+
+  // "/" again selects the text, so typing replaces it.
+  press(&mut app, KeyCode::Esc);
+  search(&mut app, "FIRST");
+  press(&mut app, KeyCode::Down);
+  assert_eq!(app.focus, Pane::Board);
+  assert!(!app.is_search_focused());
+  search(&mut app, "sec");
+  assert_eq!(app.search.field.text(), "sec");
+  assert_eq!(app.board_rows().len(), 2, "the section and the task found");
+  assert!(matches!(app.board_selection(), Some(BoardRow::Task(_))));
+}
+
+#[test]
+fn a_search_looks_in_collapsed_sections_and_leaves_them_collapsed() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  press(&mut app, KeyCode::Char('C'));
+  assert_eq!(collapsed(&app), [true]);
+
+  search(&mut app, "second");
+  let row = app.board_selection();
+  assert!(matches!(row, Some(BoardRow::Task(_))));
+  assert!(screen(&app, 60, 18).contains("second"));
+  press(&mut app, KeyCode::Enter);
+  // Collapsing and moving could act on rows out of sight.
+  for key in ['c', 'C', 'K'] {
+    press(&mut app, KeyCode::Char(key));
+  }
+  assert_eq!(app.board_selection(), row);
+  assert_eq!(collapsed(&app), [true]);
+  assert_eq!(active_titles(&app), ["first", "second"]);
+
+  press(&mut app, KeyCode::Esc);
+  assert!(!app.is_searching());
+  assert_eq!(app.focus, Pane::Board);
+  assert!(
+    matches!(app.board_selection(), Some(BoardRow::Section(_))),
+    "the task is hidden again, so its section takes the cursor"
+  );
+}
+
+#[test]
+fn tasks_found_can_be_completed_and_deleted() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  search(&mut app, "first");
+  press(&mut app, KeyCode::Enter);
+  press(&mut app, KeyCode::Char(' '));
+  assert_eq!(app.totals.completed, 1);
+  assert!(
+    app
+      .board_rows()
+      .iter()
+      .any(|row| matches!(row, BoardRow::CompletedTask(_))),
+    "still found, now completed"
+  );
+  press(&mut app, KeyCode::End);
+  press(&mut app, KeyCode::Char('d'));
+  press(&mut app, KeyCode::Char('y'));
+  assert_eq!(app.totals.total(), 1);
+  assert!(app.is_search_focused(), "nothing left on the board");
+  assert!(app.is_searching());
+}
+
+#[test]
+fn a_new_task_ends_the_search_that_would_hide_it() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  search(&mut app, "first");
+  press(&mut app, KeyCode::Enter);
+  press(&mut app, KeyCode::Char('n'));
+  type_text(&mut app, "other");
+  press(&mut app, KeyCode::Enter);
+  assert!(!app.is_searching());
+  assert!(app.search.field.text().is_empty());
+  let Some(BoardRow::Task(id)) = app.board_selection() else {
+    panic!("the cursor is on the new task");
+  };
+  let view = app.view.as_ref().expect("open project");
+  assert_eq!(view.task(id).expect("task").title, "other");
+}
+
+#[test]
+fn text_is_pasted_into_the_search_bar_and_drawn_at_every_size() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  assert!(screen(&app, 60, 18).contains("/ Search sections and tasks"));
+  press(&mut app, KeyCode::Char('/'));
+  app.paste("dev");
+  assert!(app.is_searching());
+  assert!(matches!(app.board_selection(), Some(BoardRow::Section(_))));
+  for (width, height) in [(60, 18), (100, 30), (200, 60)] {
+    let screen = screen(&app, width, height);
+    assert!(screen.contains("/ dev"), "{width}x{height}:\n{screen}");
+    assert!(
+      screen.contains("Development"),
+      "{width}x{height}:\n{screen}"
+    );
+  }
+  app.paste(&"long ".repeat(40));
+  assert!(screen(&app, 60, 18).contains("long"), "scrolls sideways");
+}

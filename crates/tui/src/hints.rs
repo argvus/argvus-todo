@@ -69,6 +69,9 @@ pub fn footer(app: &App) -> Vec<(&'static str, String)> {
 
 fn main_footer(app: &App, texts: &Texts) -> Vec<(&'static str, String)> {
   let hint = |key: &'static str, label: &str| (key, texts.tr(label));
+  if app.is_search_focused() {
+    return vec![hint("Enter ↓", "hint.select"), hint("Esc", "hint.cancel")];
+  }
   let mut hints = vec![hint("↑↓", "hint.navigate")];
   match app.focus {
     Pane::Projects => {
@@ -116,6 +119,22 @@ fn main_footer(app: &App, texts: &Texts) -> Vec<(&'static str, String)> {
       Some(BoardRow::NoPending(_)) | None => {}
     },
   }
+  if app.is_searching() {
+    if app.focus == Pane::Board {
+      // These do nothing on a filtered board.
+      hints.retain(|(key, _)| !matches!(*key, "c" | "Shift+C" | "J/K"));
+      if matches!(
+        app.board_selection(),
+        Some(BoardRow::Section(_) | BoardRow::Completed(_))
+      ) {
+        hints.retain(|(key, _)| *key != "Enter");
+      }
+    }
+    hints.push(hint("Esc", "hint.cancel"));
+  }
+  if app.can_search() {
+    hints.push(hint("/", "hint.search"));
+  }
   hints.extend([
     hint("Tab", "hint.switch_pane"),
     hint("b", "hint.backups"),
@@ -132,6 +151,7 @@ pub fn help_lines(texts: &Texts) -> Vec<String> {
     ("↑ ↓  j k", "hint.navigate"),
     ("Tab  ← →", "hint.switch_pane"),
     ("Enter", "hint.open"),
+    ("/", "hint.search"),
     ("Space", "hint.complete_or_restore"),
     ("n", "hint.new_task"),
     ("s", "hint.new_section"),

@@ -13,6 +13,7 @@ use argvus_todo_core::config::Config;
 use argvus_todo_core::export;
 use argvus_todo_core::paths::{self, Paths};
 use argvus_todo_core::prompts::{self, Prompt};
+use argvus_todo_core::search::Query;
 use argvus_todo_core::texts::Texts;
 use argvus_todo_core::{
   Counts, Direction, Error, ProjectId, ProjectSummary, ProjectView, SectionId, Store, TaskId,
@@ -249,6 +250,26 @@ fn letter(key: KeyEvent) -> Option<(char, bool)> {
   }
 }
 
+/// The search bar over the sections of the open project.
+#[derive(Debug)]
+pub struct SearchBar {
+  pub field: Field,
+  /// What `field` asks for, kept so the board does not read it at every use.
+  query: Query,
+  /// Whether the bar has the keyboard, instead of the pane in use.
+  focused: bool,
+}
+
+impl SearchBar {
+  fn new() -> Self {
+    Self {
+      field: Field::single_line(""),
+      query: Query::default(),
+      focused: false,
+    }
+  }
+}
+
 /// An operation waiting for confirmation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Pending {
@@ -322,6 +343,7 @@ pub struct App {
   pub task_form: Option<TaskForm>,
   pub overlay: Option<Overlay>,
   pub focus: Pane,
+  pub search: SearchBar,
   pub projects: Vec<ProjectSummary>,
   /// Pending and completed tasks of every project, shown in the header.
   pub totals: Counts,
@@ -353,6 +375,7 @@ impl App {
       task_form: None,
       overlay: None,
       focus: Pane::Projects,
+      search: SearchBar::new(),
       projects: Vec::new(),
       totals: Counts::default(),
       view: None,
@@ -461,16 +484,21 @@ impl App {
       .unwrap_or(0)
   }
 
+  /// Whether the Completed area of a section is open; a search opens them all.
   pub fn is_completed_shown(&self, section: SectionId) -> bool {
-    self
-      .completed_shown
-      .get(&section)
-      .copied()
-      .unwrap_or(self.config.show_completed)
+    self.is_searching()
+      || self
+        .completed_shown
+        .get(&section)
+        .copied()
+        .unwrap_or(self.config.show_completed)
   }
 
   pub fn board_rows(&self) -> Vec<BoardRow> {
     self.view.as_ref().map_or_else(Vec::new, |view| {
+      if self.is_searching() {
+        return board::search_rows(view, &self.search.query);
+      }
       board::rows(view, |id| self.is_completed_shown(id))
     })
   }
@@ -490,6 +518,8 @@ impl App {
     if rows.is_empty() {
       self.board_selection = None;
       self.board_index = 0;
+      // The last row found went away: only the bar is left to use.
+      self.search.focused |= self.is_searching() && self.focus == Pane::Board;
       return;
     }
     if let Some(index) = self
@@ -533,12 +563,98 @@ impl App {
     self.view.as_ref().map(|view| view.project.id)
   }
 
+  // Search
+
+  /// Whether the open project has something to search, and so a search bar.
+  pub fn can_search(&self) -> bool {
+    self
+      .view
+      .as_ref()
+      .is_some_and(|view| !view.sections.is_empty())
+  }
+
+  /// Whether the board shows only what the search bar asks for.
+  pub fn is_searching(&self) -> bool {
+    self.can_search() && !self.search.query.is_empty()
+  }
+
+  /// Whether keys go into the search bar now.
+  pub fn is_search_focused(&self) -> bool {
+    self.search.focused && self.can_search() && self.page == Page::Main && self.overlay.is_none()
+  }
+
+  /// Whether `pane` has the keyboard.
+  pub fn is_pane_focused(&self, pane: Pane) -> bool {
+    self.focus == pane && !self.is_search_focused()
+  }
+
+  fn focus_search(&mut self) {
+    if self.can_search() {
+      self.search.field.select_all();
+      self.search.focused = true;
+    }
+  }
+
+  /// Gives the keyboard to the board, or to the search bar when it found
+  /// nothing.
+  fn focus_board(&mut self) {
+    self.focus = Pane::Board;
+    self.search.focused = self.is_searching() && self.board_rows().is_empty();
+  }
+
+  /// Keys of the search bar: Enter, Down and Tab go to what was found, Esc
+  /// ends the search and the others edit the text.
+  fn search_key(&mut self, key: KeyEvent) {
+    match key.code {
+      KeyCode::Esc => {
+        self.clear_search();
+        self.focus_board();
+      }
+      KeyCode::Enter | KeyCode::Down | KeyCode::Tab => self.focus_board(),
+      _ if is_paste_chord(key) => self.paste_from_clipboard(),
+      _ => {
+        // One line: it scrolls sideways instead of breaking into rows.
+        self.search.field.handle(key, usize::MAX);
+        self.apply_search();
+      }
+    }
+  }
+
+  /// Shows what the text of the bar finds, with the cursor on the first item
+  /// found; without a text, the whole board, with the cursor where it was.
+  fn apply_search(&mut self) {
+    let query = Query::new(&self.search.field.text());
+    if query == self.search.query {
+      return;
+    }
+    self.search.query = query;
+    let rows = self.board_rows();
+    if let Some(view) = &self.view {
+      let selection = if self.is_searching() {
+        board::first_match(view, &rows, &self.search.query)
+      } else {
+        self
+          .board_selection
+          .and_then(|row| board::visible_or_parent(view, &rows, row))
+      };
+      self.board_selection = selection;
+    }
+    self.normalize_board_selection();
+  }
+
+  fn clear_search(&mut self) {
+    self.search.field = Field::single_line("");
+    self.search.focused = false;
+    self.apply_search();
+  }
+
   // Keys
 
-  /// Whether keys go into a text field now: an editor popup, or a field of
-  /// the task editor. Caps Lock must then work as usual.
+  /// Whether keys go into a text field now: an editor popup, the search bar,
+  /// or a field of the task editor. Caps Lock must then work as usual.
   pub fn is_typing(&self) -> bool {
-    matches!(self.overlay, Some(Overlay::Edit { .. }))
+    self.is_search_focused()
+      || matches!(self.overlay, Some(Overlay::Edit { .. }))
       || (self.page == Page::Task
         && self.overlay.is_none()
         && self.task_form.as_ref().is_some_and(TaskForm::is_typing))
@@ -625,6 +741,9 @@ impl App {
         (TaskField::Description, DescriptionTab::Write) => form.description.paste(text),
         (TaskField::Description, DescriptionTab::Preview) => {}
       }
+    } else if self.is_search_focused() {
+      self.search.field.paste(text);
+      self.apply_search();
     }
   }
 
@@ -687,19 +806,25 @@ impl App {
     if modifiers.intersects(KeyModifiers::SUPER | KeyModifiers::HYPER | KeyModifiers::META) {
       return Flow::Continue;
     }
+    if self.is_search_focused() {
+      self.search_key(key);
+      return Flow::Continue;
+    }
     let alt = modifiers.contains(KeyModifiers::ALT);
     if let Some((letter, shift)) = letter(key) {
       return self.letter_key(letter, shift);
     }
     match key.code {
+      KeyCode::Esc if self.is_searching() => self.clear_search(),
       KeyCode::Esc if self.focus == Pane::Board => self.focus = Pane::Projects,
       KeyCode::Esc => return Flow::Quit,
+      KeyCode::Char('/') => self.focus_search(),
       KeyCode::Char('?') => self.overlay = Some(Overlay::Help),
       KeyCode::Char(',') => self.page = Page::Settings,
       KeyCode::Char(' ') => self.toggle_selected(),
       KeyCode::Tab | KeyCode::BackTab => self.switch_pane(),
       KeyCode::Left => self.focus = Pane::Projects,
-      KeyCode::Right if self.view.is_some() => self.focus = Pane::Board,
+      KeyCode::Right if self.view.is_some() => self.focus_board(),
       KeyCode::Up if alt => self.move_selected(Direction::Up),
       KeyCode::Down if alt => self.move_selected(Direction::Down),
       KeyCode::Up => self.step(-1),
@@ -739,10 +864,10 @@ impl App {
   }
 
   fn switch_pane(&mut self) {
-    self.focus = match self.focus {
-      Pane::Projects if self.view.is_some() => Pane::Board,
-      _ => Pane::Projects,
-    };
+    match self.focus {
+      Pane::Projects if self.view.is_some() => self.focus_board(),
+      _ => self.focus = Pane::Projects,
+    }
   }
 
   fn step(&mut self, delta: isize) {
@@ -779,7 +904,7 @@ impl App {
   fn activate(&mut self) {
     match self.focus {
       Pane::Projects => match self.project_selection {
-        ProjectRow::Project(_) => self.focus = Pane::Board,
+        ProjectRow::Project(_) => self.focus_board(),
         ProjectRow::New => self.edit(EditTarget::NewProject, ""),
       },
       // Enter folds a section and opens a task in the task editor; `e`
@@ -798,9 +923,9 @@ impl App {
   }
 
   /// Collapses or expands the section of the selected board row; the cursor
-  /// stays on its header.
+  /// stays on its header. Not while searching: every section found is open.
   fn toggle_selected_section(&mut self) {
-    if self.focus != Pane::Board {
+    if self.focus != Pane::Board || self.is_searching() {
       return;
     }
     let Some(view) = &self.view else { return };
@@ -818,8 +943,11 @@ impl App {
   }
 
   /// Collapses every section of the project while any is open; expands them
-  /// all once every one is collapsed.
+  /// all once every one is collapsed. Not while searching.
   fn toggle_all_sections(&mut self) {
+    if self.is_searching() {
+      return;
+    }
     let Some(view) = &self.view else { return };
     let collapse = board::collapse_all_target(view);
     let project = view.project.id;
@@ -882,6 +1010,9 @@ impl App {
   }
 
   fn toggle_completed_area(&mut self, section: SectionId) {
+    if self.is_searching() {
+      return;
+    }
     let shown = self.is_completed_shown(section);
     self.completed_shown.insert(section, !shown);
   }
@@ -1050,6 +1181,10 @@ impl App {
     };
     match result {
       Ok(id) => {
+        if matches!(form.target, TaskTarget::New(_)) {
+          // The search could hide the new task.
+          self.clear_search();
+        }
         self.close_task_form();
         self.focus = Pane::Board;
         if self.board_selection != Some(BoardRow::CompletedTask(id)) {
@@ -1066,11 +1201,13 @@ impl App {
   fn save_edit(&mut self, target: EditTarget, text: &str) -> bool {
     let result = match target {
       EditTarget::NewProject => self.store.create_project(text).map(|project| {
+        self.clear_search();
         self.project_selection = ProjectRow::Project(project.id);
         self.focus = Pane::Board;
       }),
       EditTarget::RenameProject(id) => self.store.rename_project(id, text),
       EditTarget::NewSection(project) => self.store.create_section(project, text).map(|section| {
+        self.clear_search();
         self.board_selection = Some(BoardRow::AddTask(section.id));
         self.focus = Pane::Board;
       }),
@@ -1106,7 +1243,12 @@ impl App {
     }
   }
 
+  /// Moves the selected item one place. Not on the board while searching: the
+  /// items around it can be hidden.
   fn move_selected(&mut self, direction: Direction) {
+    if self.focus == Pane::Board && self.is_searching() {
+      return;
+    }
     let result = match (self.focus, self.project_selection, self.board_selection) {
       (Pane::Projects, ProjectRow::Project(id), _) => self.store.move_project(id, direction),
       (Pane::Board, _, Some(BoardRow::Section(id))) => self.store.move_section(id, direction),

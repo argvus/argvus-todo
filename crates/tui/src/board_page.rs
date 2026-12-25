@@ -3,7 +3,9 @@
 
 use crate::app::{App, BoardRow, Pane, ProjectRow};
 use crate::draw::panel;
+use crate::field;
 use crate::markdown::{self, Palette, checkbox_mark};
+use crate::task_page::row_line;
 use argvus_theme::Theme;
 use argvus_todo_core::texts::Texts;
 use argvus_todo_core::{Counts, ProjectView};
@@ -15,6 +17,8 @@ use ratatui::style::{Color, Modifier, Style, Styled};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Cell, HighlightSpacing, Paragraph, Row, Table, TableState, Wrap};
 
+/// Before the text of the search bar: the key that goes to it.
+const SEARCH_MARK: &str = "/ ";
 /// Marks the selected row of a list.
 const CURSOR: &str = "› ";
 const CURSOR_WIDTH: u16 = 2;
@@ -249,7 +253,7 @@ fn draw_table<const N: usize>(
 
 fn draw_projects(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
   let texts = &app.texts;
-  let focused = app.focus == Pane::Projects;
+  let focused = app.is_pane_focused(Pane::Projects);
   let block = panel(theme, texts.tr("project.list"), focused);
   let inner = block.inner(area);
   frame.render_widget(block, area);
@@ -299,7 +303,7 @@ fn draw_projects(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 
 fn draw_board(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
   let texts = &app.texts;
-  let focused = app.focus == Pane::Board;
+  let focused = app.is_pane_focused(Pane::Board);
   let Some(view) = &app.view else {
     let hint = if app.projects.is_empty() {
       texts.tr("project.empty")
@@ -347,6 +351,20 @@ fn draw_board(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     );
     return;
   }
+  let [search, sections] =
+    Layout::vertical([Constraint::Length(1), Constraint::Fill(1)]).areas(sections);
+  draw_search(frame, search, app, theme);
+  let board_rows = app.board_rows();
+  if board_rows.is_empty() {
+    let query = app.search.field.text();
+    frame.render_widget(
+      Paragraph::new(texts.tr_args("search.no_results", [("query", query.trim().to_owned())]))
+        .style(Style::new().fg(theme.muted))
+        .wrap(Wrap { trim: true }),
+      sections.inner(Margin::new(CURSOR_WIDTH, u16::from(is_full))),
+    );
+    return;
+  }
   let columns = CountColumns::new(
     sections.width,
     [
@@ -359,8 +377,7 @@ fn draw_board(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
   // A section and its tasks share a band, so an open section reads as a group.
   let mut has_band = true;
   let width = usize::from(sections.width.saturating_sub(CURSOR_WIDTH));
-  let rows = app
-    .board_rows()
+  let rows = board_rows
     .into_iter()
     .map(|row| {
       if matches!(row, BoardRow::Section(_) | BoardRow::AddSection) {
@@ -389,6 +406,42 @@ fn draw_board(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
   );
 }
 
+/// The search bar: its text, or what it searches while it is empty.
+fn draw_search(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
+  let focused = app.is_search_focused();
+  let [mark, input] =
+    Layout::horizontal([Constraint::Length(CURSOR_WIDTH), Constraint::Fill(1)]).areas(area);
+  let mark_style = if focused || app.is_searching() {
+    picker::accent(theme)
+  } else {
+    Style::new().fg(theme.muted)
+  };
+  frame.render_widget(Paragraph::new(SEARCH_MARK).style(mark_style), mark);
+  let field = &app.search.field;
+  let text = field.chars();
+  if text.is_empty() {
+    let width = usize::from(input.width);
+    frame.render_widget(
+      Paragraph::new(ellipsize(&app.texts.tr("search.placeholder"), width))
+        .style(Style::new().fg(theme.muted)),
+      input,
+    );
+  }
+  let cursor = field.cursor();
+  let start = field::scrolled_start(text, 0, cursor, usize::from(input.width.max(1)));
+  let selection = field.selection().filter(|_| focused);
+  if !text.is_empty() {
+    frame.render_widget(
+      Paragraph::new(row_line(text, start..text.len(), selection.as_ref(), theme)),
+      input,
+    );
+  }
+  if focused {
+    let column = u16::try_from(field::cells(&text[start..cursor])).unwrap_or(u16::MAX);
+    frame.set_cursor_position((input.x.saturating_add(column), input.y));
+  }
+}
+
 /// Draws the title, the counts and the progress of the project, then the
 /// title of the sections. Returns the area left for them.
 fn draw_summary(
@@ -398,7 +451,7 @@ fn draw_summary(
   view: &ProjectView,
   theme: &Theme,
 ) -> Rect {
-  let focused = app.focus == Pane::Board;
+  let focused = app.is_pane_focused(Pane::Board);
   let [title, counts_area, bar, _, sections] = Layout::vertical([
     Constraint::Length(1),
     Constraint::Length(1),
@@ -448,7 +501,7 @@ fn board_row(
       let Some(section) = view.section(id) else {
         return Row::default();
       };
-      let arrow = if section.section.collapsed {
+      let arrow = if section.section.collapsed && !app.is_searching() {
         "▸ "
       } else {
         "▾ "
