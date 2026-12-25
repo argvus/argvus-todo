@@ -23,6 +23,9 @@ const MAX_FOOTER_ROWS: usize = 3;
 /// Hints that stay when not all of them fit: the last ones, such as Help and
 /// Quit.
 const KEPT_LAST_HINTS: usize = 2;
+/// Terminal rows from which an empty row separates the rows of key hints.
+/// Shorter terminals keep that space for the page.
+const SPACED_FOOTER_ROWS: u16 = 28;
 
 pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) {
   // Filled again by the task page when it is drawn.
@@ -78,12 +81,13 @@ fn draw_framed(
   let content_width = inner.width.saturating_sub(2);
   let hints = hints::footer(app);
   let footer = footer_rows(&hints, usize::from(content_width));
+  let gap = footer_gap(area);
   let [header, body, rule, status, footer_area] = Layout::vertical([
     Constraint::Length(2),
     Constraint::Fill(1),
     Constraint::Length(1),
     Constraint::Length(status_height(app)),
-    Constraint::Length(rows_height(&footer)),
+    Constraint::Length(rows_height(&footer, gap)),
   ])
   .areas(inner);
   draw_header(frame, header, app, theme);
@@ -103,7 +107,7 @@ fn draw_framed(
   }
   let margin = Margin::new(1, 0);
   draw_status(frame, status.inner(margin), app, theme);
-  draw_footer(frame, footer_area.inner(margin), theme, &footer);
+  draw_footer(frame, footer_area.inner(margin), theme, &footer, gap);
   body
 }
 
@@ -114,16 +118,17 @@ fn draw_unframed(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) -> Rec
   let inner = area.inner(Margin::new(1, 0));
   let hints = hints::footer(app);
   let footer = footer_rows(&hints, usize::from(inner.width));
+  let gap = footer_gap(area);
   let [header, body, status, footer_area] = Layout::vertical([
     Constraint::Length(2),
     Constraint::Fill(1),
     Constraint::Length(status_height(app)),
-    Constraint::Length(rows_height(&footer)),
+    Constraint::Length(rows_height(&footer, gap)),
   ])
   .areas(inner);
   draw_header(frame, header, app, theme);
   draw_status(frame, status, app, theme);
-  draw_footer(frame, footer_area, theme, &footer);
+  draw_footer(frame, footer_area, theme, &footer, gap);
   Rect {
     x: area.x,
     width: area.width,
@@ -220,12 +225,20 @@ fn pack_hints<'a>(hints: &[(&'a str, &'a str)], width: usize) -> Vec<Vec<(&'a st
   rows
 }
 
-fn rows_height(rows: &[Vec<(&str, &str)>]) -> u16 {
-  u16::try_from(rows.len()).unwrap_or(1).max(1)
+/// Empty rows between two rows of hints: without one, the backgrounds of the
+/// keys touch and the rows read as a single block.
+fn footer_gap(screen: Rect) -> u16 {
+  u16::from(screen.height >= SPACED_FOOTER_ROWS)
 }
 
-fn draw_footer(frame: &mut Frame, area: Rect, theme: &Theme, rows: &[Vec<(&str, &str)>]) {
-  for (y, row) in (area.top()..area.bottom()).zip(rows) {
+fn rows_height(rows: &[Vec<(&str, &str)>], gap: u16) -> u16 {
+  let rows = u16::try_from(rows.len()).unwrap_or(1).max(1);
+  rows + (rows - 1) * gap
+}
+
+fn draw_footer(frame: &mut Frame, area: Rect, theme: &Theme, rows: &[Vec<(&str, &str)>], gap: u16) {
+  let lines = (area.top()..area.bottom()).step_by(usize::from(gap) + 1);
+  for (y, row) in lines.zip(rows) {
     // `picker::footer` trims the padding of the first key of a row: draw that
     // cell here and the rest after it.
     let padding = Rect {

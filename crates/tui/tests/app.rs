@@ -1410,6 +1410,26 @@ fn the_selected_task_stays_in_view_at_every_size() {
   }
 }
 
+#[test]
+fn an_empty_row_separates_the_rows_of_hints_in_tall_terminals() {
+  let fixture = fixture();
+  let mut app = app(&fixture.paths);
+  sample(&mut app);
+  // The hints take three rows at this width.
+  for (height, distance) in [(27, 2), (28, 4), (36, 4)] {
+    let rows = screen_rows(&app, 100, height);
+    let row_of = |label: &str| {
+      let found = rows.iter().rposition(|row| row.contains(label));
+      found.unwrap_or_else(|| panic!("{label} is shown: {rows:#?}"))
+    };
+    assert_eq!(
+      row_of("Quit") - row_of("Navigate"),
+      distance,
+      "{height} rows: {rows:#?}"
+    );
+  }
+}
+
 /// Opens the search bar and types `text` in it.
 fn search(app: &mut App, text: &str) {
   press(app, KeyCode::Char('/'));
