@@ -45,7 +45,7 @@ fn every_locale_has_every_key_of_the_english_catalog() {
 
 /// Prefixes of the `todo` keys; a quoted string with one of them in the
 /// sources is a key that the English catalog must define.
-const KEY_PREFIXES: [&str; 19] = [
+const KEY_PREFIXES: [&str; 20] = [
   "app.",
   "backup.",
   "cli.",
@@ -61,6 +61,7 @@ const KEY_PREFIXES: [&str; 19] = [
   "project.",
   "quick_add.",
   "restore.",
+  "search.",
   "section.",
   "settings.",
   "task.",
