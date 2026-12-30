@@ -76,3 +76,6 @@ xalign
 optdepends
 menubutton
 prelight
+cmark
+secao
+seção
