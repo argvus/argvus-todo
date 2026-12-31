@@ -79,3 +79,4 @@ prelight
 cmark
 secao
 seção
+strikethrough
